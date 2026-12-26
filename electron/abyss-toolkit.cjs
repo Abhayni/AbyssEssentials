@@ -333,10 +333,14 @@ async function resolveWithDependencies(slugOrId, mcVersion, loader, modsDir, dow
   if (!primary) return []
 
   const added = []
-  const dest = path.join(modsDir, primary.filename)
+  const fileName = String(primary.filename || '')
+  if (!fileName || fileName !== path.basename(fileName) || /[\\/\0:]/.test(fileName) || fileName === '.' || fileName === '..') {
+    throw new Error('Mod provider returned an invalid file name.')
+  }
+  const dest = path.join(modsDir, fileName)
   if (!fs.existsSync(dest) || fs.statSync(dest).size !== primary.size) {
     await downloadFn(primary.url, dest)
-    added.push(primary.filename)
+    added.push(fileName)
   }
 
   for (const dep of chosen.dependencies || []) {

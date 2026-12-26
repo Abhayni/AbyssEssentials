@@ -301,6 +301,17 @@ export default function SettingsPage({ settings, systemInfo, onUpdateSettings })
         {/* LAUNCHER TAB */}
         {tab === 'launcher' && (
           <div className="space-y-4">
+            <div className="magma-panel rounded-2xl p-5 space-y-2 border border-orange-500/20">
+              <h3 className="text-sm font-black text-white">Abyss Essentials portal URL</h3>
+              <p className="text-[11px] text-slate-400">Leave this empty until the portal domain is confirmed. The launcher accepts HTTPS only and writes the session into the game directory for Minecraft to read.</p>
+              <input
+                value={settings.essentialsPortalUrl || ''}
+                onChange={(event) => onUpdateSettings({ essentialsPortalUrl: event.target.value.trim() })}
+                placeholder="https://confirmed-portal.example"
+                aria-label="Abyss Essentials portal URL"
+                className="w-full max-w-xl px-3 py-2 rounded-xl bg-black/35 border border-white/15 text-xs text-white focus:outline-none focus:border-orange-400"
+              />
+            </div>
             <div className="magma-panel rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 border border-orange-500/25">
               <div className="flex items-center gap-3">
                 <AppWindow className="w-8 h-8 text-orange-400" />

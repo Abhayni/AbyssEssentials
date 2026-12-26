@@ -17,20 +17,48 @@ export function setPortalToken(tok) {
 }
 
 async function portalReq(path, { method = 'GET', body, token = getPortalToken(), authRequired = true } = {}) {
+  let portalUrl
+  try {
+    portalUrl = new URL(`${DEFAULT_PORTAL_URL}${path}`)
+    if (portalUrl.protocol !== 'https:' || portalUrl.username || portalUrl.password || portalUrl.origin !== DEFAULT_PORTAL_URL) {
+      throw new Error('Portal URL is not trusted.')
+    }
+  } catch {
+    throw new Error('A valid HTTPS portal URL is required.')
+  }
   const headers = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (authRequired) {
     if (!token) throw new Error('Please sign in with your Abyss ID & Password first.')
     headers.Authorization = `Bearer ${token}`
   }
-  const res = await fetch(`${DEFAULT_PORTAL_URL}${path}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  })
-  const data = await res.json().catch(() => ({}))
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 10_000)
+  let res
+  let text
+  try {
+    res = await fetch(portalUrl.toString(), {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    })
+    text = await res.text()
+  } catch (cause) {
+    if (cause?.name === 'AbortError') throw new Error('Portal request timed out. Check your connection and try again.')
+    throw new Error('Abyss Portal is offline or unreachable.')
+  } finally {
+    clearTimeout(timer)
+  }
+  let data = {}
+  if (text.trim()) {
+    try { data = JSON.parse(text) } catch {
+      throw new Error(res.ok ? 'Abyss Portal returned invalid JSON.' : `Portal request failed (HTTP ${res.status}) with an invalid response.`)
+    }
+  }
   if (!res.ok) {
-    const err = new Error(data.error || `Portal request failed (HTTP ${res.status})`)
+    if (res.status === 401) setPortalToken(null)
+    const err = new Error(res.status === 401 ? 'Your Abyss session expired. Sign in again.' : (data.error || `Portal request failed (HTTP ${res.status})`))
     err.status = res.status
     throw err
   }

@@ -4,6 +4,7 @@ const fs = require('fs')
 const os = require('os')
 const https = require('https')
 const crypto = require('crypto')
+const net = require('net')
 const { execFile } = require('child_process')
 const { Client, Authenticator } = require('minecraft-launcher-core')
 const abyssToolkit = require('./abyss-toolkit.cjs')
@@ -17,6 +18,48 @@ const RUNTIMES_ROOT = path.join(DATA_ROOT, 'runtimes')
 const SKINS_DIR = path.join(DATA_ROOT, 'skins')
 const CONFIG_FILE = path.join(DATA_ROOT, 'config.json')
 const USER_AGENT = 'AbyssLauncherPC/2.3.0 (https://github.com/Abhayni/AbyssLauncher-PC)'
+
+function resolveInstanceDir(instanceId) {
+  if (typeof instanceId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(instanceId)) {
+    throw new Error('Invalid instance ID.')
+  }
+  const root = path.resolve(INSTANCES_DIR)
+  const target = path.resolve(root, instanceId)
+  if (!target.startsWith(`${root}${path.sep}`)) throw new Error('Instance path is outside the launcher data directory.')
+  return target
+}
+
+function safeFileName(value) {
+  if (typeof value !== 'string' || value.length < 1 || value.length > 180 ||
+      value !== path.basename(value) || value === '.' || value === '..' || /[\\/\0:]/.test(value)) {
+    throw new Error('Invalid file name.')
+  }
+  return value
+}
+
+function parseHttpsUrl(value) {
+  let url
+  try { url = new URL(String(value || '')) } catch { throw new Error('A valid HTTPS URL is required.') }
+  if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) {
+    throw new Error('Only HTTPS URLs without embedded credentials are allowed.')
+  }
+  const hostname = url.hostname.replace(/^\[|\]$/g, '').toLowerCase()
+  if (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname.endsWith('.local')) {
+    throw new Error('Local network URLs are not allowed.')
+  }
+  if (net.isIP(hostname) === 4) {
+    const octets = hostname.split('.').map(Number)
+    const [a, b] = octets
+    if (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)) {
+      throw new Error('Private or reserved IP URLs are not allowed.')
+    }
+  }
+  if (net.isIP(hostname) === 6 && (hostname === '::' || hostname === '::1' || /^(fc|fd|fe[89ab])/i.test(hostname))) {
+    throw new Error('Private or reserved IP URLs are not allowed.')
+  }
+  return url
+}
 
 const CORE_FPS_SLUGS = [
   ['fabric-api', 'Fabric API'],
@@ -61,6 +104,7 @@ function defaultConfig() {
       ignoreJavaEnvVars: true,
       defaultRamMb: Math.min(4096, Math.max(2048, Math.floor((os.totalmem() / 1024 / 1024) * 0.45))),
       closeOnLaunch: false,
+      essentialsPortalUrl: '',
     },
     accounts: [
       {
@@ -135,11 +179,17 @@ function saveConfig(cfg) {
   return cfg
 }
 
-function fetchJson(url) {
+function fetchJson(input, redirects = 0) {
   return new Promise((resolve, reject) => {
+    let url
+    try {
+      url = parseHttpsUrl(input)
+      if (redirects > 5) throw new Error('Too many redirects.')
+    } catch (err) { reject(err); return }
     const req = https.get(url, { headers: { 'User-Agent': USER_AGENT } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-        return resolve(fetchJson(res.headers.location))
+        const nextUrl = new URL(res.headers.location, url).toString()
+        return resolve(fetchJson(nextUrl, redirects + 1))
       }
       if (res.statusCode !== 200) {
         return reject(new Error(`HTTP ${res.statusCode} for ${url}`))
@@ -161,15 +211,21 @@ function fetchJson(url) {
   })
 }
 
-function downloadFile(url, dest) {
+function downloadFile(input, dest, redirects = 0) {
   return new Promise((resolve, reject) => {
+    let url
+    try {
+      url = parseHttpsUrl(input)
+      if (redirects > 5) throw new Error('Too many redirects.')
+    } catch (err) { reject(err); return }
     fs.mkdirSync(path.dirname(dest), { recursive: true })
     const file = fs.createWriteStream(dest)
     const req = https.get(url, { headers: { 'User-Agent': USER_AGENT } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         file.close()
         fs.unlink(dest, () => {})
-        return resolve(downloadFile(res.headers.location, dest))
+        const nextUrl = new URL(res.headers.location, url).toString()
+        return resolve(downloadFile(nextUrl, dest, redirects + 1))
       }
       if (res.statusCode !== 200) {
         file.close()
@@ -179,6 +235,7 @@ function downloadFile(url, dest) {
       res.pipe(file)
       file.on('finish', () => file.close(() => resolve(dest)))
     })
+    req.setTimeout(20000, () => req.destroy(new Error('Download timed out.')))
     req.on('error', (err) => {
       file.close()
       fs.unlink(dest, () => {})
@@ -189,6 +246,31 @@ function downloadFile(url, dest) {
 
 let mainWindow = null
 let activeLauncherProcess = null
+let activeSessionFilePath = null
+
+function clearEssentialsSession(filePath) {
+  if (!filePath) return
+  try { fs.unlinkSync(filePath) } catch (err) { if (err.code !== 'ENOENT') {} }
+}
+
+function writeEssentialsSession(instRoot, configuredPortalUrl, session) {
+  const directory = path.join(instRoot, 'abyss_essentials')
+  const filePath = path.join(directory, 'session.json')
+  clearEssentialsSession(filePath)
+  if (!session?.token || !configuredPortalUrl) return null
+  const configured = parseHttpsUrl(configuredPortalUrl)
+  let supplied
+  try { supplied = parseHttpsUrl(session.portalUrl) } catch { throw new Error('The launcher session portal URL is invalid.') }
+  if (configured.origin !== supplied.origin || configured.pathname !== '/' || supplied.pathname !== '/') {
+    throw new Error('The launcher session portal URL does not match the explicitly configured HTTPS portal.')
+  }
+  if (typeof session.token !== 'string' || session.token.length < 1 || session.token.length > 8192) {
+    throw new Error('The launcher session token is invalid.')
+  }
+  fs.mkdirSync(directory, { recursive: true })
+  fs.writeFileSync(filePath, JSON.stringify({ portalUrl: configured.origin, token: session.token }), { mode: 0o600 })
+  return filePath
+}
 
 function resolveAppIcon() {
   const candidates =
@@ -405,7 +487,7 @@ ipcMain.handle('java:listAll', async () => {
 })
 
 ipcMain.handle('instance:stats', (_e, instanceId) => {
-  const instDir = path.join(INSTANCES_DIR, instanceId)
+  const instDir = resolveInstanceDir(instanceId)
   const count = (sub, fn) => {
     const dir = path.join(instDir, sub)
     if (!fs.existsSync(dir)) return 0
@@ -424,8 +506,8 @@ ipcMain.handle('instance:stats', (_e, instanceId) => {
 })
 
 ipcMain.handle('instance:duplicate', (_e, { sourceId, newId }) => {
-  const src = path.join(INSTANCES_DIR, sourceId)
-  const dst = path.join(INSTANCES_DIR, newId)
+  const src = resolveInstanceDir(sourceId)
+  const dst = resolveInstanceDir(newId)
   if (!fs.existsSync(src)) {
     fs.mkdirSync(dst, { recursive: true })
     return { ok: true, empty: true }
@@ -436,13 +518,15 @@ ipcMain.handle('instance:duplicate', (_e, { sourceId, newId }) => {
 
 // Folders & File Picker
 ipcMain.handle('folder:open', async (_e, subpath = '') => {
-  const target = subpath ? path.join(DATA_ROOT, subpath) : DATA_ROOT
+  const root = path.resolve(DATA_ROOT)
+  const target = subpath ? path.resolve(root, String(subpath)) : root
+  if (target !== root && !target.startsWith(`${root}${path.sep}`)) throw new Error('Folder path is outside launcher data.')
   fs.mkdirSync(target, { recursive: true })
   return shell.openPath(target)
 })
 
 ipcMain.handle('instance:listMods', (_e, instanceId) => {
-  const modsDir = path.join(INSTANCES_DIR, instanceId, 'mods')
+  const modsDir = path.join(resolveInstanceDir(instanceId), 'mods')
   if (!fs.existsSync(modsDir)) return []
   return fs
     .readdirSync(modsDir)
@@ -454,7 +538,8 @@ ipcMain.handle('instance:listMods', (_e, instanceId) => {
 })
 
 ipcMain.handle('instance:toggleMod', (_e, { instanceId, fileName }) => {
-  const modsDir = path.join(INSTANCES_DIR, instanceId, 'mods')
+  const modsDir = path.join(resolveInstanceDir(instanceId), 'mods')
+  fileName = safeFileName(fileName)
   const src = path.join(modsDir, fileName)
   if (!fs.existsSync(src)) return false
   const dst = fileName.endsWith('.disabled')
@@ -465,7 +550,7 @@ ipcMain.handle('instance:toggleMod', (_e, { instanceId, fileName }) => {
 })
 
 ipcMain.handle('instance:deleteMod', (_e, { instanceId, fileName }) => {
-  const target = path.join(INSTANCES_DIR, instanceId, 'mods', fileName)
+  const target = path.join(resolveInstanceDir(instanceId), 'mods', safeFileName(fileName))
   if (fs.existsSync(target)) fs.unlinkSync(target)
   return true
 })
@@ -579,7 +664,7 @@ function sanitizeInstanceFolder(folder) {
 
 ipcMain.handle('instance:listFiles', (_e, { instanceId, folder = 'mods' }) => {
   const safeFolder = sanitizeInstanceFolder(folder)
-  const dir = path.join(INSTANCES_DIR, instanceId, safeFolder)
+  const dir = path.join(resolveInstanceDir(instanceId), safeFolder)
   if (!fs.existsSync(dir)) return []
   const allowedExts = safeFolder === 'mods' ? ['.jar', '.jar.disabled'] : ['.zip', '.zip.disabled', '.jar', '.jar.disabled']
   return fs
@@ -594,7 +679,7 @@ ipcMain.handle('instance:listFiles', (_e, { instanceId, folder = 'mods' }) => {
 
 ipcMain.handle('instance:toggleFile', (_e, { instanceId, folder = 'mods', fileName }) => {
   const safeFolder = sanitizeInstanceFolder(folder)
-  const dir = path.join(INSTANCES_DIR, instanceId, safeFolder)
+  const dir = path.join(resolveInstanceDir(instanceId), safeFolder)
   const src = path.join(dir, path.basename(fileName))
   if (!fs.existsSync(src)) return false
   const dst = fileName.endsWith('.disabled')
@@ -606,7 +691,7 @@ ipcMain.handle('instance:toggleFile', (_e, { instanceId, folder = 'mods', fileNa
 
 ipcMain.handle('instance:deleteFile', (_e, { instanceId, folder = 'mods', fileName }) => {
   const safeFolder = sanitizeInstanceFolder(folder)
-  const target = path.join(INSTANCES_DIR, instanceId, safeFolder, path.basename(fileName))
+  const target = path.join(resolveInstanceDir(instanceId), safeFolder, path.basename(fileName))
   if (fs.existsSync(target)) fs.unlinkSync(target)
   return true
 })
@@ -614,7 +699,7 @@ ipcMain.handle('instance:deleteFile', (_e, { instanceId, folder = 'mods', fileNa
 ipcMain.handle('instance:uploadFiles', async (_e, { instanceId, folder = 'mods' }) => {
   try {
     const safeFolder = sanitizeInstanceFolder(folder)
-    const dir = path.join(INSTANCES_DIR, instanceId, safeFolder)
+    const dir = path.join(resolveInstanceDir(instanceId), safeFolder)
     fs.mkdirSync(dir, { recursive: true })
     const filter =
       safeFolder === 'mods'
@@ -652,7 +737,10 @@ ipcMain.handle('dialog:pickImage', async () => {
   return { name: path.basename(filePath), dataUrl: `data:image/${ext};base64,${b64}` }
 })
 
-ipcMain.handle('external:open', (_e, url) => shell.openExternal(url))
+ipcMain.handle('external:open', (_e, value) => {
+  const url = parseHttpsUrl(value)
+  return shell.openExternal(url.toString())
+})
 
 // Mojang & Fabric Metadata
 ipcMain.handle('mc:versions', async (_e, includeSnapshots = false) => {
@@ -690,7 +778,7 @@ ipcMain.handle('modrinth:search', async (_e, { query = '', mcVersion = '', loade
 
 ipcMain.handle('modrinth:installAsset', async (_e, { instanceId, slugOrId, mcVersion, projectType = 'resourcepack' }) => {
   const folder = projectType === 'shader' ? 'shaderpacks' : 'resourcepacks'
-  const destDir = path.join(INSTANCES_DIR, instanceId, folder)
+  const destDir = path.join(resolveInstanceDir(instanceId), folder)
   fs.mkdirSync(destDir, { recursive: true })
   const versParam = mcVersion ? `?game_versions=${encodeURIComponent(JSON.stringify([mcVersion]))}` : ''
   let versions = await fetchJson(`https://api.modrinth.com/v2/project/${encodeURIComponent(slugOrId)}/version${versParam}`)
@@ -701,13 +789,13 @@ ipcMain.handle('modrinth:installAsset', async (_e, { instanceId, slugOrId, mcVer
   if (!versions || !versions.length) throw new Error(`No downloadable file found for ${slugOrId}`)
   const primary = versions[0].files.find((f) => f.primary) || versions[0].files[0]
   if (!primary?.url) throw new Error(`Missing download URL for ${slugOrId}`)
-  const dest = path.join(destDir, primary.filename)
+  const dest = path.join(destDir, safeFileName(primary.filename))
   await downloadFile(primary.url, dest)
   return { ok: true, filename: primary.filename, folder }
 })
 
 ipcMain.handle('modrinth:install', async (_e, { instanceId, slugOrId, mcVersion, loader = 'fabric' }) => {
-  const modsDir = path.join(INSTANCES_DIR, instanceId, 'mods')
+  const modsDir = path.join(resolveInstanceDir(instanceId), 'mods')
   const added = await abyssToolkit.resolveWithDependencies(slugOrId, mcVersion, loader, modsDir, downloadFile)
   if (!added.length) {
     const loadersParam = encodeURIComponent(JSON.stringify([loader]))
@@ -726,7 +814,7 @@ ipcMain.handle('modrinth:install', async (_e, { instanceId, slugOrId, mcVersion,
 
 // Install Abyss Core 15-Mod FPS Pack + required deps + Wardrobe v1.2.1 dynamically for ANY Fabric MC version
 ipcMain.handle('abyss:installFpsMods', async (_e, { instanceId, mcVersion }) => {
-  const modsDir = path.join(INSTANCES_DIR, instanceId, 'mods')
+  const modsDir = path.join(resolveInstanceDir(instanceId), 'mods')
   fs.mkdirSync(modsDir, { recursive: true })
   const installed = []
   const skipped = []
@@ -764,7 +852,7 @@ ipcMain.handle('abyss:installFpsMods', async (_e, { instanceId, mcVersion }) => 
 
 // ===== Abyss Toolkit IPC (inspired by millida/launcher GPL-3.0) =====
 ipcMain.handle('abyss:autoTune', async (_e, { instanceId }) => {
-  const instDir = path.join(INSTANCES_DIR, instanceId)
+  const instDir = resolveInstanceDir(instanceId)
   const totalRamMb = Math.floor(os.totalmem() / (1024 * 1024))
   return abyssToolkit.computeAutoTuning(instDir, totalRamMb)
 })
@@ -781,22 +869,24 @@ ipcMain.handle('abyss:applyAutoTune', async (_e, { instanceId, ramMb, flags }) =
 })
 
 ipcMain.handle('abyss:fingerprintMods', async (_e, instanceId) => {
-  const instDir = path.join(INSTANCES_DIR, instanceId)
+  const instDir = resolveInstanceDir(instanceId)
   return abyssToolkit.fingerprintMods(instDir)
 })
 
 ipcMain.handle('abyss:checkModUpdates', async (_e, { instanceId, mcVersion, loader = 'fabric' }) => {
-  const instDir = path.join(INSTANCES_DIR, instanceId)
+  const instDir = resolveInstanceDir(instanceId)
   return abyssToolkit.checkModUpdates(instDir, mcVersion, loader)
 })
 
 ipcMain.handle('abyss:updateMod', async (_e, { instanceId, update }) => {
-  const modsDir = path.join(INSTANCES_DIR, instanceId, 'mods')
-  const dest = path.join(modsDir, update.newFilename)
+  const modsDir = path.join(resolveInstanceDir(instanceId), 'mods')
+  const newFilename = safeFileName(update.newFilename)
+  const oldFilename = safeFileName(update.fileName)
+  const dest = path.join(modsDir, newFilename)
   await downloadFile(update.url, dest)
   if (fs.existsSync(dest) && fs.statSync(dest).size > 0) {
-    const oldPath = path.join(modsDir, update.fileName)
-    if (update.fileName !== update.newFilename && fs.existsSync(oldPath)) {
+    const oldPath = path.join(modsDir, oldFilename)
+    if (oldFilename !== newFilename && fs.existsSync(oldPath)) {
       fs.unlinkSync(oldPath)
     }
     return { ok: true }
@@ -805,13 +895,13 @@ ipcMain.handle('abyss:updateMod', async (_e, { instanceId, update }) => {
 })
 
 ipcMain.handle('abyss:analyzeCrash', async (_e, { instanceId, mcVersion }) => {
-  const instDir = path.join(INSTANCES_DIR, instanceId)
+  const instDir = resolveInstanceDir(instanceId)
   const totalRamMb = Math.floor(os.totalmem() / (1024 * 1024))
   return abyssToolkit.analyzeCrashLogs(instDir, mcVersion, totalRamMb)
 })
 
 ipcMain.handle('abyss:applyCrashFix', async (_e, { instanceId, mcVersion, action }) => {
-  const instDir = path.join(INSTANCES_DIR, instanceId)
+  const instDir = resolveInstanceDir(instanceId)
   const modsDir = path.join(instDir, 'mods')
   fs.mkdirSync(modsDir, { recursive: true })
   if (action.kind === 'upgrade-wardrobe') {
@@ -902,7 +992,7 @@ ipcMain.handle('wardrobe:syncCosmetics', async (_e, manifest) => {
     const entries = fs.readdirSync(INSTANCES_DIR, { withFileTypes: true }).filter((d) => d.isDirectory())
     let count = 0
     for (const d of entries) {
-      const wardrobeDir = path.join(INSTANCES_DIR, d.name, 'abyss_wardrobe')
+    const wardrobeDir = path.join(resolveInstanceDir(d.name), 'abyss_wardrobe')
       writeCosmeticsManifest(wardrobeDir, manifest)
       // Also mirror equipped cape PNG into active_cape.png if user equipped a portal vortex/void cape
       const eqCape = manifest?.equipped?.cape
@@ -922,7 +1012,7 @@ ipcMain.handle('wardrobe:syncCosmetics', async (_e, manifest) => {
 
 async function syncWardrobeAndMod(instance, settings, includeModJar = false, cosmeticsManifest = null) {
   try {
-    const instRoot = path.join(INSTANCES_DIR, instance.id)
+    const instRoot = resolveInstanceDir(instance.id)
     const wardrobeDir = path.join(instRoot, 'abyss_wardrobe')
     fs.mkdirSync(path.join(wardrobeDir, 'skins'), { recursive: true })
     fs.mkdirSync(path.join(wardrobeDir, 'capes'), { recursive: true })
@@ -1019,6 +1109,26 @@ async function syncWardrobeAndMod(instance, settings, includeModJar = false, cos
   }
 }
 
+async function installAbyssEssentials(instance) {
+  if (instance.loader !== 'fabric' || instance.mcVersion !== '1.21.4') return { installed: false, reason: 'unsupported-instance' }
+  const modsDir = path.join(resolveInstanceDir(instance.id), 'mods')
+  fs.mkdirSync(modsDir, { recursive: true })
+  const fileName = 'abyss-essentials-1.21.4-0.1.0.jar'
+  const source = path.join(__dirname, '../dist/assets/mods', fileName)
+  if (!fs.existsSync(source)) {
+    throw new Error('Abyss Essentials mod JAR is missing from the launcher build. Build mods/abyss-essentials first.')
+  }
+  const dest = path.join(modsDir, fileName)
+  const existing = fs.readdirSync(modsDir).filter((name) => /^abyss-essentials-.*\.jar$/i.test(name))
+  if (!fs.existsSync(dest) && existing.length === 0) {
+    fs.copyFileSync(source, dest)
+  } else if (!fs.existsSync(dest) && existing.length > 0) {
+    sendEvent('launch:log', '[Abyss] Found an existing Abyss Essentials JAR; leaving it untouched.')
+  }
+  await abyssToolkit.resolveWithDependencies('fabric-api', '1.21.4', 'fabric', modsDir, downloadFile)
+  return { installed: true, fileName }
+}
+
 // Auto-find compatible Java for any MC version
 ipcMain.handle('java:autoFind', async (_e, mcVersion = '1.21.4') => {
   const needed = javaManager.javaMajorForMc(mcVersion)
@@ -1058,13 +1168,15 @@ ipcMain.handle('game:stop', async () => {
 })
 
 // Launch Minecraft Java (Vanilla & Fabric) with real Java auto-detection, JAR verification & shared cache
-ipcMain.handle('game:launch', async (_e, { instance, account, settings, cosmeticsManifest }) => {
+ipcMain.handle('game:launch', async (_e, { instance, account, settings, cosmeticsManifest, portalSession }) => {
+  let sessionFilePath = null
   try {
     if (!instance || !instance.mcVersion) {
       throw new Error('No Minecraft instance selected')
     }
-    const instRoot = path.join(INSTANCES_DIR, instance.id)
+    const instRoot = resolveInstanceDir(instance.id)
     fs.mkdirSync(instRoot, { recursive: true })
+    sessionFilePath = writeEssentialsSession(instRoot, settings?.essentialsPortalUrl, portalSession)
     fs.mkdirSync(SHARED_ROOT, { recursive: true })
     const versionsRoot = path.join(SHARED_ROOT, 'versions')
     fs.mkdirSync(versionsRoot, { recursive: true })
@@ -1089,6 +1201,8 @@ ipcMain.handle('game:launch', async (_e, { instance, account, settings, cosmetic
 
     // 2. Sync active Skin, Abyss Cape PNG & 3D cosmetics manifest cleanly
     await syncWardrobeAndMod(instance, settings || {}, false, cosmeticsManifest || null)
+    const essentialsInstall = await installAbyssEssentials(instance)
+    if (essentialsInstall.installed) sendEvent('launch:log', '[Abyss] Abyss Essentials and Fabric API are ready for this Fabric instance.')
 
     // 3. Resolve Fabric profile JSON (if Fabric)
     let versionObj = { number: instance.mcVersion, type: 'release' }
@@ -1213,6 +1327,8 @@ ipcMain.handle('game:launch', async (_e, { instance, account, settings, cosmetic
     })
     launcher.on('close', (code) => {
       activeLauncherProcess = null
+      clearEssentialsSession(activeSessionFilePath)
+      activeSessionFilePath = null
       if (code && code !== 0) {
         sendEvent('launch:status', { phase: 'error', message: `Minecraft exited with error code ${code}. Open Console or Crash Doctor.`, percent: 0 })
       } else {
@@ -1239,12 +1355,14 @@ ipcMain.handle('game:launch', async (_e, { instance, account, settings, cosmetic
       sendEvent('launch:status', { phase: 'error', message: `Failed to start Java: ${err.message}`, percent: 0 })
     })
     activeLauncherProcess = proc
+    activeSessionFilePath = sessionFilePath
     sendEvent('launch:status', { phase: 'running', message: `Running ${instance.name}`, percent: 100 })
     if (settings?.closeOnLaunch && mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.minimize()
     }
     return { ok: true, javaPath: javaInfo.path, javaMajor: javaInfo.major, bypassedEnv: Object.keys(envBackup) }
   } catch (err) {
+    clearEssentialsSession(sessionFilePath)
     sendEvent('launch:log', `[ERROR] ${err.message}`)
     sendEvent('launch:status', { phase: 'error', message: err.message, percent: 0 })
     return { ok: false, error: err.message }

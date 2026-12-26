@@ -35,6 +35,7 @@ const FALLBACK_CONFIG = {
     ignoreJavaEnvVars: true,
     defaultRamMb: 4096,
     closeOnLaunch: false,
+    essentialsPortalUrl: '',
   },
   accounts: [{ id: 'offline-player', username: 'Player', type: 'offline', uuid: '00000000-0000-3000-8000-000000000000' }],
   activeAccountId: 'offline-player',
@@ -623,6 +624,9 @@ export default function App() {
         instance: inst,
         account: activeAccount,
         settings: config.settings,
+        portalSession: getPortalToken() && config.settings?.essentialsPortalUrl
+          ? { portalUrl: portalClient.url, token: getPortalToken() }
+          : null,
         cosmeticsManifest: ecoUser ? {
           abyssId: ecoUser.abyssId || '',
           username: ecoUser.username || '',

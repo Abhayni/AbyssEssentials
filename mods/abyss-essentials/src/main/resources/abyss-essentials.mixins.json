@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.abysslauncher.essentials.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ScreenInvoker"],
+  "injectors": { "defaultRequire": 1 }
+}
