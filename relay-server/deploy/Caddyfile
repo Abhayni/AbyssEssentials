@@ -1,0 +1,7 @@
+{$RELAY_DOMAIN} {
+    # Public health endpoint ONLY — /internal/* admin endpoints are bound to 127.0.0.1:9090 and never exposed here.
+    handle /healthz {
+        reverse_proxy abyss-relay:8080
+    }
+    respond 404
+}

@@ -35,7 +35,7 @@ const FALLBACK_CONFIG = {
     ignoreJavaEnvVars: true,
     defaultRamMb: 4096,
     closeOnLaunch: false,
-    essentialsPortalUrl: '',
+    essentialsPortalUrl: 'https://abyss-launcher.cloud.run',
   },
   accounts: [{ id: 'offline-player', username: 'Player', type: 'offline', uuid: '00000000-0000-3000-8000-000000000000' }],
   activeAccountId: 'offline-player',
@@ -623,8 +623,11 @@ export default function App() {
       const res = await window.abyssAPI.launchGame({
         instance: inst,
         account: activeAccount,
-        settings: config.settings,
-        portalSession: getPortalToken() && config.settings?.essentialsPortalUrl
+        settings: {
+          ...config.settings,
+          essentialsPortalUrl: (config.settings?.essentialsPortalUrl || portalClient.url).trim(),
+        },
+        portalSession: getPortalToken()
           ? { portalUrl: portalClient.url, token: getPortalToken() }
           : null,
         cosmeticsManifest: ecoUser ? {

@@ -3,34 +3,60 @@ package com.abysslauncher.essentials.api;
 import com.abysslauncher.essentials.auth.PortalSession;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+/**
+ * HTTPS client for the Abyss Portal with strict host pinning, bounded GET retries,
+ * Retry-After support, explicit timeout errors, and 401 auth-expiry tracking.
+ */
 public final class PortalApi {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
-    private final HttpClient client = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+    private static final int MAX_GET_RETRIES = 1;
+    private static final long DEFAULT_RETRY_DELAY_MS = 1_200L;
+    private static final long MAX_RETRY_DELAY_MS = 10_000L;
+    private static final AtomicBoolean AUTH_EXPIRED = new AtomicBoolean(false);
+    private static volatile String LAST_TOKEN = "";
+
+    private final HttpClient client = HttpClient.newBuilder()
+            .connectTimeout(TIMEOUT)
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .build();
     private final PortalSession session;
 
-    public PortalApi(PortalSession session) { this.session = session; }
+    public PortalApi(PortalSession session) {
+        this.session = session;
+        String token = session != null ? session.token() : "";
+        if (!token.equals(LAST_TOKEN)) {
+            LAST_TOKEN = token;
+            AUTH_EXPIRED.set(false);
+        }
+    }
 
-    public CompletableFuture<JsonElement> get(String path) { return request("GET", path, null); }
-    public CompletableFuture<JsonElement> post(String path, String jsonBody) { return request("POST", path, jsonBody); }
+    public static boolean isAuthExpired() { return AUTH_EXPIRED.get(); }
 
-    private CompletableFuture<JsonElement> request(String method, String path, String jsonBody) {
+    public static void clearAuthExpired() { AUTH_EXPIRED.set(false); }
+
+    public CompletableFuture<JsonElement> get(String path) { return request("GET", path, null, 0); }
+    public CompletableFuture<JsonElement> post(String path, String jsonBody) { return request("POST", path, jsonBody, 0); }
+
+    private CompletableFuture<JsonElement> request(String method, String path, String jsonBody, int attempt) {
         URI uri;
         try {
-            if (!path.startsWith("/api/") || path.startsWith("//")) throw new IllegalArgumentException("Invalid portal API path.");
-            uri = session.portalUri().resolve(path);
-            if (!"https".equalsIgnoreCase(uri.getScheme()) || !session.portalUri().getHost().equalsIgnoreCase(uri.getHost())) {
-                throw new IllegalArgumentException("Portal request must stay on the configured HTTPS host.");
-            }
+            uri = validateAndResolve(session.portalUri(), path);
         } catch (RuntimeException ex) {
             return CompletableFuture.failedFuture(new PortalException("Portal URL is invalid or unsafe.", ex));
+        }
+        if (AUTH_EXPIRED.get()) {
+            return CompletableFuture.failedFuture(new PortalException(401, "Your Abyss session expired. Sign in again in the launcher."));
         }
         HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
                 .timeout(TIMEOUT)
@@ -39,20 +65,105 @@ public final class PortalApi {
         if (jsonBody == null) builder.method(method, HttpRequest.BodyPublishers.noBody());
         else builder.header("Content-Type", "application/json").method(method, HttpRequest.BodyPublishers.ofString(jsonBody));
 
+        boolean canRetry = "GET".equals(method) && attempt < MAX_GET_RETRIES;
         return client.sendAsync(builder.build(), HttpResponse.BodyHandlers.ofString())
                 .handle((response, error) -> {
-                    if (error != null) throw new java.util.concurrent.CompletionException(new PortalException("Portal is offline or timed out.", error));
-                    if (response.statusCode() == 401) throw new java.util.concurrent.CompletionException(new PortalException("Your Abyss session expired. Sign in again in the launcher."));
-                    if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                        throw new java.util.concurrent.CompletionException(new PortalException("Portal request failed (HTTP " + response.statusCode() + ")."));
+                    if (error != null) {
+                        Throwable cause = unwrap(error);
+                        boolean timeout = cause instanceof HttpTimeoutException;
+                        if (canRetry) {
+                            return retryAfter(method, path, jsonBody, attempt + 1, DEFAULT_RETRY_DELAY_MS);
+                        }
+                        throw new CompletionException(new PortalException(
+                                timeout ? "Portal request timed out." : "Portal is offline or unreachable.", error));
                     }
-                    try { return response.body().isBlank() ? JsonParser.parseString("{}") : JsonParser.parseString(response.body()); }
-                    catch (RuntimeException ex) { throw new java.util.concurrent.CompletionException(new PortalException("Portal returned invalid JSON.", ex)); }
-                });
+                    int code = response.statusCode();
+                    if (code == 401) {
+                        AUTH_EXPIRED.set(true);
+                        throw new CompletionException(new PortalException(401, "Your Abyss session expired. Sign in again in the launcher."));
+                    }
+                    if (code == 429 || code == 502 || code == 503 || code == 504) {
+                        if (canRetry) {
+                            long delayMs = parseRetryAfterMs(response.headers().firstValue("Retry-After").orElse(""));
+                            return retryAfter(method, path, jsonBody, attempt + 1, delayMs);
+                        }
+                        throw new CompletionException(new PortalException(code,
+                                code == 429 ? "Portal rate limit reached. Please wait." : "Portal temporarily unavailable (HTTP " + code + ")."));
+                    }
+                    if (code < 200 || code >= 300) {
+                        throw new CompletionException(new PortalException(code, "Portal request failed (HTTP " + code + ")."));
+                    }
+                    AUTH_EXPIRED.set(false);
+                    try {
+                        String body = response.body();
+                        JsonElement parsed = (body == null || body.isBlank()) ? JsonParser.parseString("{}") : JsonParser.parseString(body);
+                        return CompletableFuture.completedFuture(parsed);
+                    } catch (RuntimeException ex) {
+                        throw new CompletionException(new PortalException("Portal returned invalid JSON.", ex));
+                    }
+                }).thenCompose(f -> f);
+    }
+
+    private CompletableFuture<JsonElement> retryAfter(String method, String path, String jsonBody, int nextAttempt, long delayMs) {
+        long safeDelay = Math.max(200L, Math.min(MAX_RETRY_DELAY_MS, delayMs));
+        return CompletableFuture.supplyAsync(() -> null,
+                CompletableFuture.delayedExecutor(safeDelay, TimeUnit.MILLISECONDS))
+                .thenCompose(ignored -> request(method, path, jsonBody, nextAttempt));
+    }
+
+    public static URI validateAndResolve(URI base, String path) {
+        if (base == null || path == null || !path.startsWith("/api/") || path.startsWith("//")
+                || path.contains("\r") || path.contains("\n") || path.contains("\\")) {
+            throw new IllegalArgumentException("Invalid portal API path.");
+        }
+        URI uri = base.resolve(path);
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null
+                || !base.getHost().equalsIgnoreCase(uri.getHost())) {
+            throw new IllegalArgumentException("Portal request must stay on the configured HTTPS host.");
+        }
+        return uri;
+    }
+
+    public static long parseRetryAfterMs(String header) {
+        if (header == null || header.isBlank()) return DEFAULT_RETRY_DELAY_MS;
+        try {
+            long seconds = Long.parseLong(header.trim());
+            return Math.max(500L, Math.min(MAX_RETRY_DELAY_MS, seconds * 1000L));
+        } catch (NumberFormatException ignored) {
+            return DEFAULT_RETRY_DELAY_MS;
+        }
+    }
+
+    public static boolean isEndpointMissing(Throwable failure) {
+        int code = statusCodeOf(failure);
+        return code == 404 || code == 405 || code == 501;
+    }
+
+    public static boolean isAuthFailure(Throwable failure) {
+        return statusCodeOf(failure) == 401;
+    }
+
+    public static int statusCodeOf(Throwable failure) {
+        Throwable cursor = failure;
+        while (cursor != null) {
+            if (cursor instanceof PortalException ex && ex.statusCode() > 0) return ex.statusCode();
+            cursor = cursor.getCause();
+        }
+        return 0;
+    }
+
+    private static Throwable unwrap(Throwable error) {
+        Throwable cursor = error;
+        while (cursor instanceof CompletionException && cursor.getCause() != null) cursor = cursor.getCause();
+        return cursor;
     }
 
     public static final class PortalException extends RuntimeException {
-        public PortalException(String message) { super(message); }
-        public PortalException(String message, Throwable cause) { super(message, cause); }
+        private final int statusCode;
+        public PortalException(String message) { this(0, message); }
+        public PortalException(int statusCode, String message) { super(message); this.statusCode = statusCode; }
+        public PortalException(String message, Throwable cause) { super(message, cause); this.statusCode = 0; }
+        public int statusCode() { return statusCode; }
+        public boolean isAuthExpired() { return statusCode == 401; }
     }
 }

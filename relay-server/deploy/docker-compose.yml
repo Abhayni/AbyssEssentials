@@ -1,0 +1,40 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    env_file: .env.relay
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - abyss_net
+
+  abyss-relay:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env.relay
+    ports:
+      - "25569:25569" # Host control tunnel (TLS)
+      - "25570:25570" # Guest gateway (TLS)
+      - "127.0.0.1:9090:9090" # Admin stop/kick (localhost/private VPC ONLY)
+    volumes:
+      # Place renewed fullchain.pem and privkey.pem in ./certs readable by UID 100 (or via certbot/caddy deploy hook)
+      - ./certs:/certs:ro
+    depends_on:
+      - caddy
+    networks:
+      - abyss_net
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  abyss_net:
+    driver: bridge

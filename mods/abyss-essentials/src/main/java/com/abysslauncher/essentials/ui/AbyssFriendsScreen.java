@@ -1,11 +1,15 @@
 package com.abysslauncher.essentials.ui;
 
+import com.abysslauncher.essentials.AbyssEssentialsClient;
 import com.abysslauncher.essentials.api.LauncherApi;
 import com.abysslauncher.essentials.api.PortalApi;
 import com.abysslauncher.essentials.auth.PortalSession;
 import com.abysslauncher.essentials.chat.ChatApi;
 import com.abysslauncher.essentials.config.EssentialsConfig;
 import com.abysslauncher.essentials.friends.FriendsApi;
+import com.abysslauncher.essentials.net.ServerJoinHelper;
+import com.abysslauncher.essentials.party.PartyApi;
+import com.abysslauncher.essentials.party.PartyState;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -27,47 +31,66 @@ public final class AbyssFriendsScreen extends Screen {
     private final LauncherApi launcherApi;
     private final FriendsApi friendsApi;
     private final ChatApi chatApi;
+    private final PartyApi partyApi;
+    private final PartyState partyState = new PartyState();
     private String tab = "friends";
     private String notice = "";
     private String error = "";
     private String activePeer = "";
     private String activePeerName = "";
+    private JsonObject activePeerObject;
     private String confirmRemove = "";
+    private String confirmJoin = "";
+    private String confirmPartyAction = "";
     private JsonObject snapshot = new JsonObject();
     private JsonArray searchResults = new JsonArray();
     private TextFieldWidget searchField;
     private TextFieldWidget messageField;
+    private ButtonWidget dndButton;
     private int scroll;
     private long nextRefreshAt;
     private int errorBackoff = 1;
     private boolean requestPending;
+    private boolean partyRequestPending;
 
     public AbyssFriendsScreen(PortalSession session) {
+        this(session, "friends");
+    }
+
+    public AbyssFriendsScreen(PortalSession session, String initialTab) {
         super(Text.literal("Abyss Essentials"));
         this.session = session;
         this.api = new PortalApi(session);
         this.launcherApi = new LauncherApi(api);
         this.friendsApi = new FriendsApi(api);
         this.chatApi = new ChatApi(api);
+        this.partyApi = new PartyApi(api);
+        if ("requests".equals(initialTab) || "party".equals(initialTab) || "chat".equals(initialTab)) {
+            this.tab = initialTab;
+        }
     }
 
     @Override
     protected void init() {
         int center = width / 2;
-        int buttonWidth = Math.min(104, Math.max(76, (width - 40) / 4));
-        int startX = center - (buttonWidth * 3 + 12) / 2;
+        int buttonWidth = Math.min(88, Math.max(60, (width - 44) / 4));
+        int gap = 6;
+        int startX = center - (buttonWidth * 4 + gap * 3) / 2;
         addDrawableChild(ButtonWidget.builder(Text.literal("Friends"), b -> selectTab("friends"))
                 .dimensions(startX, 34, buttonWidth, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Requests"), b -> selectTab("requests"))
-                .dimensions(startX + buttonWidth + 6, 34, buttonWidth, 20).build());
+                .dimensions(startX + (buttonWidth + gap), 34, buttonWidth, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Party"), b -> selectTab("party"))
+                .dimensions(startX + (buttonWidth + gap) * 2, 34, buttonWidth, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Chat"), b -> selectTab("chat"))
-                .dimensions(startX + (buttonWidth + 6) * 2, 34, buttonWidth, 20).build());
+                .dimensions(startX + (buttonWidth + gap) * 3, 34, buttonWidth, 20).build());
 
-        int alertX = center - 122;
+        int alertX = center - 153;
         addPreferenceButton("DND", "doNotDisturb", alertX);
-        addPreferenceButton("Online", "muteFriendOnline", alertX + 61);
-        addPreferenceButton("Requests", "muteFriendRequest", alertX + 122);
-        addPreferenceButton("Messages", "muteMessage", alertX + 183);
+        addPreferenceButton("Online", "muteFriendOnline", alertX + 62);
+        addPreferenceButton("Requests", "muteFriendRequest", alertX + 124);
+        addPreferenceButton("Messages", "muteMessage", alertX + 186);
+        addPreferenceButton("Party", "mutePartyInvite", alertX + 248);
 
         searchField = new TextFieldWidget(textRenderer, Math.max(12, center - 145), 62, 220, 20, Text.literal("Search players"));
         searchField.setMaxLength(80);
@@ -83,6 +106,7 @@ public final class AbyssFriendsScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.literal("Send"), b -> sendMessage())
                 .dimensions(Math.min(width - 64, center + 81), height - 44, 60, 20).build());
         refresh(true);
+        if ("party".equals(tab)) refreshParty(false);
     }
 
     @Override
@@ -103,6 +127,7 @@ public final class AbyssFriendsScreen extends Screen {
                 nextRefreshAt = System.currentTimeMillis() + (long) REFRESH_MS * errorBackoff;
             } else if (data != null && data.isJsonObject()) {
                 snapshot = data.getAsJsonObject();
+                partyState.updateFromBootstrapIfPresent(snapshot);
                 error = "";
                 errorBackoff = 1;
                 nextRefreshAt = System.currentTimeMillis() + REFRESH_MS;
@@ -113,7 +138,36 @@ public final class AbyssFriendsScreen extends Screen {
         }));
     }
 
-    private void selectTab(String next) { tab = next; scroll = 0; }
+    private void refreshParty(boolean force) {
+        if (partyRequestPending) return;
+        if (!force && partyState.backendStatus == PartyState.BackendStatus.UNAVAILABLE) return;
+        partyRequestPending = true;
+        partyApi.getParty().whenComplete((data, failure) -> client.execute(() -> {
+            partyRequestPending = false;
+            if (failure != null) {
+                if (PartyApi.isEndpointMissing(failure)) {
+                    partyState.markUnavailable();
+                    error = "";
+                    notice = "Party API is not deployed on the portal yet.";
+                } else {
+                    error = messageOf(failure);
+                }
+            } else if (data != null && data.isJsonObject()) {
+                partyState.updateFromResponse(data.getAsJsonObject());
+                error = "";
+                if (force) notice = "Party synced.";
+            }
+        }));
+    }
+
+    private void selectTab(String next) {
+        tab = next;
+        scroll = 0;
+        confirmPartyAction = "";
+        confirmJoin = "";
+        confirmRemove = "";
+        if ("party".equals(next)) refreshParty(false);
+    }
 
     private void search() {
         String query = searchField.getText().trim();
@@ -148,7 +202,7 @@ public final class AbyssFriendsScreen extends Screen {
     }
 
     private void removeFriend(JsonObject friend) {
-        String id = string(friend, "id", "");
+        String id = friendId(friend);
         if (id.isBlank()) { error = "This friend has no ID."; return; }
         friendsApi.remove(id).whenComplete((ignored, failure) -> client.execute(() -> {
             if (failure != null) error = messageOf(failure);
@@ -157,8 +211,10 @@ public final class AbyssFriendsScreen extends Screen {
     }
 
     private void openChat(JsonObject friend) {
-        activePeer = string(friend, "id", "");
+        activePeer = friendId(friend);
         activePeerName = string(friend, "username", "Friend");
+        activePeerObject = friend;
+        confirmJoin = "";
         tab = "chat";
         if (!activePeer.isBlank()) {
             chatApi.messages(activePeer).whenComplete((result, failure) -> client.execute(() -> {
@@ -196,10 +252,13 @@ public final class AbyssFriendsScreen extends Screen {
         context.fill(left, 8, right, height - 8, 0xF3151112);
         context.fill(left, 8, right, 11, 0xFFFF5B24);
         context.drawCenteredTextWithShadow(textRenderer, "Abyss Essentials", width / 2, 16, 0xFFFF7A36);
-        context.drawCenteredTextWithShadow(textRenderer, "Friends  •  Requests  •  Chat", width / 2, 24, 0xFFB8A7A0);
+        context.drawCenteredTextWithShadow(textRenderer, "Friends  •  Requests  •  Party  •  Chat", width / 2, 24, 0xFFB8A7A0);
+        drawPill(context, left + 12, 14, 68, 16, 0xFF2B1C1D, 0xFFFF8A55, "Screenshots", 0xFFFFC49A);
+        drawPill(context, right - 74, 14, 62, 16, 0xFF12343B, 0xFF22D3EE, "Host World", 0xFF9DECF9);
 
         if ("friends".equals(tab)) renderFriends(context, left, right);
         else if ("requests".equals(tab)) renderRequests(context, left, right);
+        else if ("party".equals(tab)) renderParty(context, left, right);
         else renderChat(context, left, right);
         if (!notice.isBlank()) context.drawCenteredTextWithShadow(textRenderer, notice, width / 2, height - 69, 0xFF78E6A2);
         if (!error.isBlank()) context.drawCenteredTextWithShadow(textRenderer, error, width / 2, height - 57, 0xFFFF8D7D);
@@ -209,17 +268,37 @@ public final class AbyssFriendsScreen extends Screen {
     private void renderFriends(DrawContext context, int left, int right) {
         List<JsonObject> friends = objects(snapshot.get("friends"));
         friends.sort(Comparator.comparingInt((JsonObject f) -> statusRank(f)).reversed());
+        String portalHost = session.portalUri().getHost();
         int y = 111;
         int visible = Math.max(1, (height - 190) / 36);
         for (int i = scroll; i < Math.min(friends.size(), scroll + visible); i++) {
             JsonObject friend = friends.get(i);
-            row(context, left + 12, right - 12, y, string(friend, "username", "Player"), status(friend), unread(friend));
-            if (confirmRemove.equals(string(friend, "id", ""))) {
-                context.drawTextWithShadow(textRenderer, "Click Remove again to confirm", left + 22, y + 22, 0xFFFFB6A5);
-            } else {
-                context.drawTextWithShadow(textRenderer, "Click row to chat", left + 22, y + 22, 0xFF92817B);
+            String id = friendId(friend);
+            String joinAddr = ServerJoinHelper.extractJoinableAddress(friend);
+            boolean hasJoin = !joinAddr.isBlank();
+            String sub = confirmRemove.equals(id)
+                    ? "Click Remove again to confirm"
+                    : confirmJoin.equals(id)
+                    ? "Click Join again: " + joinAddr
+                    : status(friend, joinAddr);
+            int maxText = hasJoin ? 26 : 36;
+            row(context, left + 12, right - 12, y, friend, portalHost,
+                    string(friend, "username", "Player"), sub, unread(friend), statusRank(friend), maxText, hasJoin);
+
+            if (hasJoin) {
+                boolean confirmingJoin = confirmJoin.equals(id);
+                drawPill(context, right - 116, y + 9, 48, 16,
+                        confirmingJoin ? 0xFF4A2E0D : 0xFF12382D,
+                        confirmingJoin ? 0xFFF59E0B : 0xFF34D399,
+                        confirmingJoin ? "Join?" : "Join",
+                        confirmingJoin ? 0xFFFDE68A : 0xFF86EFAC);
             }
-            context.drawTextWithShadow(textRenderer, confirmRemove.equals(string(friend, "id", "")) ? "Confirm" : "Remove", right - 58, y + 12, 0xFFFF8A55);
+            boolean confirmingRemove = confirmRemove.equals(id);
+            drawPill(context, right - 64, y + 9, 46, 16,
+                    confirmingRemove ? 0xFF4C1D1D : 0xFF2B1C1D,
+                    confirmingRemove ? 0xFFF87171 : 0xFFFF8A55,
+                    confirmingRemove ? "Confirm" : "Remove",
+                    confirmingRemove ? 0xFFFECACA : 0xFFFFA97A);
             y += 36;
         }
         if (friends.isEmpty()) centered(context, "No friends to show yet.", height / 2 - 3);
@@ -227,13 +306,15 @@ public final class AbyssFriendsScreen extends Screen {
     }
 
     private void renderRequests(DrawContext context, int left, int right) {
+        String portalHost = session.portalUri().getHost();
         List<JsonObject> incoming = objects(snapshot.get("incoming"));
         int y = 112;
         for (JsonObject request : incoming) {
             JsonObject from = object(request.get("from"));
+            JsonObject avatarSource = from != null ? from : request;
             String fromName = string(request, "fromUsername", string(from, "username", "Friend"));
-            row(context, left + 12, right - 12, y, fromName, "Incoming request", 0);
-            context.drawTextWithShadow(textRenderer, "Click left side to accept; right side to reject", left + 22, y + 22, 0xFF92817B);
+            row(context, left + 12, right - 12, y, avatarSource, portalHost,
+                    fromName, "Left: Accept  •  Right: Reject", 0, 1, 36, false);
             y += 38;
         }
         if (incoming.isEmpty()) centered(context, "No incoming requests.", height / 2 - 3);
@@ -244,49 +325,88 @@ public final class AbyssFriendsScreen extends Screen {
             JsonElement el = searchResults.get(i);
             if (!el.isJsonObject()) continue;
             JsonObject result = el.getAsJsonObject();
-            row(context, left + 12, right - 12, resultsY, string(result, "username", "Player"), "Click to send request", 0);
+            row(context, left + 12, right - 12, resultsY, result, portalHost,
+                    string(result, "username", "Player"), "Click to send request", 0, 0, 36, false);
             resultsY += 36;
         }
     }
 
     private void renderChat(DrawContext context, int left, int right) {
+        String portalHost = session.portalUri().getHost();
         List<JsonObject> friends = objects(snapshot.get("friends"));
         int y = 112;
-        int sidebarWidth = Math.max(92, Math.min(145, (right - left) / 3));
+        int sidebarWidth = Math.max(96, Math.min(148, (right - left) / 3));
         for (int i = 0; i < Math.min(friends.size(), Math.max(1, (height - 145) / 32)); i++) {
             JsonObject friend = friends.get(i);
-            context.fill(left + 12, y, left + sidebarWidth, y + 28, 0xFF241B1B);
-            context.drawTextWithShadow(textRenderer, trim(string(friend, "username", "Player"), 13), left + 18, y + 6, 0xFFF6E7E1);
-            if (unread(friend) > 0) context.drawTextWithShadow(textRenderer, String.valueOf(unread(friend)), left + sidebarWidth - 22, y + 6, 0xFFFF7A36);
+            String id = friendId(friend);
+            if (id.equals(activePeer)) activePeerObject = friend;
+            boolean active = !id.isBlank() && id.equals(activePeer);
+            context.fill(left + 12, y, left + sidebarWidth, y + 28, active ? 0xFF33211E : 0xFF241B1B);
+            if (active) context.fill(left + 12, y, left + 14, y + 28, 0xFFFF5B24);
+            PlayerHeadRenderer.draw(context, textRenderer, friend, string(friend, "username", "Player"),
+                    portalHost, left + 18, y + 6, 16, statusRank(friend));
+            context.drawTextWithShadow(textRenderer, trim(string(friend, "username", "Player"), 11), left + 38, y + 10, 0xFFF6E7E1);
+            if (unread(friend) > 0) context.drawTextWithShadow(textRenderer, String.valueOf(unread(friend)), left + sidebarWidth - 16, y + 10, 0xFFFF7A36);
             y += 32;
         }
-        int chatLeft = left + sidebarWidth + 21;
+        int chatLeft = left + sidebarWidth + 14;
         int chatRight = right - 14;
         context.fill(chatLeft, 88, chatRight, height - 76, 0xFF100E0F);
-        context.drawTextWithShadow(textRenderer, activePeerName.isBlank() ? "Choose a friend" : activePeerName, chatLeft + 8, 96, 0xFFFF9B64);
+        if (!activePeer.isBlank()) {
+            PlayerHeadRenderer.draw(context, textRenderer, activePeerObject, activePeerName,
+                    portalHost, chatLeft + 8, 92, 16, statusRank(activePeerObject));
+            context.drawTextWithShadow(textRenderer, trim(activePeerName, 20), chatLeft + 29, 96, 0xFFFF9B64);
+            String joinAddr = ServerJoinHelper.extractJoinableAddress(activePeerObject);
+            if (!joinAddr.isBlank()) {
+                boolean confirmingJoin = confirmJoin.equals(activePeer);
+                drawPill(context, chatRight - 54, 92, 48, 16,
+                        confirmingJoin ? 0xFF4A2E0D : 0xFF12382D,
+                        confirmingJoin ? 0xFFF59E0B : 0xFF34D399,
+                        confirmingJoin ? "Join?" : "Join",
+                        confirmingJoin ? 0xFFFDE68A : 0xFF86EFAC);
+            }
+        } else {
+            context.drawTextWithShadow(textRenderer, "Choose a friend", chatLeft + 8, 96, 0xFFFF9B64);
+        }
         JsonObject conversations = object(snapshot.get("messagesByPeer"));
         JsonArray messages = conversations != null && conversations.has(activePeer) && conversations.get(activePeer).isJsonArray()
                 ? conversations.getAsJsonArray(activePeer) : new JsonArray();
         int msgY = 116;
         int max = Math.max(1, (height - 198) / 16);
         int start = Math.max(0, messages.size() - max);
+        String myUid = selfUid();
         for (int i = start; i < messages.size(); i++) {
             JsonElement message = messages.get(i);
             if (!message.isJsonObject()) continue;
             JsonObject item = message.getAsJsonObject();
-            String sender = string(item, "fromId", "");
-            int color = sender.equals(string(object(snapshot.get("profile")), "uid", "")) ? 0xFFFFB687 : 0xFFE5DAD6;
+            String sender = senderId(item);
+            int color = !myUid.isBlank() && sender.equals(myUid) ? 0xFFFFB687 : 0xFFE5DAD6;
             context.drawTextWithShadow(textRenderer, trim(string(item, "body", ""), Math.max(12, (chatRight - chatLeft) / 6)), chatLeft + 8, msgY, color);
             msgY += 16;
         }
     }
 
-    private void row(DrawContext context, int left, int right, int y, String name, String status, int unread) {
+    private void row(DrawContext context, int left, int right, int y, JsonObject player, String portalHost,
+                     String name, String status, int unread, int statusRank, int maxChars, boolean hasJoin) {
         context.fill(left, y, right, y + 34, 0xFF211A1B);
-        context.fill(left, y, left + 3, y + 34, 0xFFFF5B24);
-        context.drawTextWithShadow(textRenderer, trim(name, 24), left + 12, y + 5, 0xFFFFF4EF);
-        context.drawTextWithShadow(textRenderer, trim(status, 38), left + 12, y + 19, 0xFFB9AAA4);
-        if (unread > 0) context.drawTextWithShadow(textRenderer, "(" + unread + ")", right - 44, y + 12, 0xFFFF904B);
+        context.fill(left, y, left + 3, y + 34, statusRank == 2 ? 0xFF22D3EE : statusRank == 1 ? 0xFF34D399 : 0xFFFF5B24);
+        PlayerHeadRenderer.draw(context, textRenderer, player, name, portalHost, left + 8, y + 7, 20, statusRank);
+        context.drawTextWithShadow(textRenderer, trim(name, Math.min(24, maxChars)), left + 35, y + 6, 0xFFFFF4EF);
+        context.drawTextWithShadow(textRenderer, trim(status, maxChars), left + 35, y + 19, 0xFFB9AAA4);
+        if (unread > 0) {
+            int badgeX = hasJoin ? right - 140 : right - 88;
+            context.drawTextWithShadow(textRenderer, "(" + unread + ")", badgeX, y + 12, 0xFFFF904B);
+        }
+    }
+
+    private void drawPill(DrawContext context, int x, int y, int w, int h, int bg, int border, String label, int textColor) {
+        context.fill(x, y, x + w, y + h, bg);
+        context.fill(x, y, x + w, y + 1, border);
+        context.fill(x, y + h - 1, x + w, y + h, border);
+        context.fill(x, y, x + 1, y + h, border);
+        context.fill(x + w - 1, y, x + w, y + h, border);
+        int textX = x + (w - textRenderer.getWidth(label)) / 2;
+        context.drawTextWithShadow(textRenderer, label, textX, y + (h - 8) / 2, textColor);
     }
 
     private void centered(DrawContext context, String text, int y) {
@@ -299,17 +419,34 @@ public final class AbyssFriendsScreen extends Screen {
         int right = Math.min(width - 10, width / 2 + 190);
         boolean handled = super.mouseClicked(x, y, button);
         if (handled) return true;
+        if (y >= 14 && y <= 30 && x >= left + 12 && x <= left + 80 && client != null) {
+            client.setScreen(new ScreenshotManagerScreen(this));
+            return true;
+        }
+        if (y >= 14 && y <= 30 && x >= right - 74 && x <= right - 12 && client != null) {
+            client.setScreen(new WorldHostingScreen(session));
+            return true;
+        }
         if ("friends".equals(tab) && y >= 111 && x >= left + 12 && x <= right - 12) {
             List<JsonObject> friends = objects(snapshot.get("friends"));
             friends.sort(Comparator.comparingInt((JsonObject f) -> statusRank(f)).reversed());
             int index = scroll + ((int) y - 111) / 36;
             if (index < friends.size()) {
                 JsonObject friend = friends.get(index);
-                String id = string(friend, "id", "");
-                if (x >= right - 74) {
+                String id = friendId(friend);
+                String joinAddr = ServerJoinHelper.extractJoinableAddress(friend);
+                if (x >= right - 64 && x <= right - 18) {
+                    confirmJoin = "";
                     if (confirmRemove.equals(id)) removeFriend(friend);
                     else { confirmRemove = id; notice = "Click Remove again to confirm."; }
-                } else openChat(friend);
+                } else if (!joinAddr.isBlank() && x >= right - 116 && x <= right - 68) {
+                    confirmRemove = "";
+                    handleJoinClick(friend, id, joinAddr);
+                } else {
+                    confirmRemove = "";
+                    confirmJoin = "";
+                    openChat(friend);
+                }
                 return true;
             }
         } else if ("requests".equals(tab) && y >= 112 && x >= left + 12 && x <= right - 12) {
@@ -321,12 +458,287 @@ public final class AbyssFriendsScreen extends Screen {
             if (y >= resultsY && resultIndex >= 0 && resultIndex < searchResults.size() && searchResults.get(resultIndex).isJsonObject()) {
                 sendRequest(searchResults.get(resultIndex).getAsJsonObject()); return true;
             }
-        } else if ("chat".equals(tab) && y >= 112 && x < width / 2 - 45) {
-            List<JsonObject> friends = objects(snapshot.get("friends"));
-            int index = ((int) y - 112) / 32;
-            if (index >= 0 && index < friends.size()) { openChat(friends.get(index)); return true; }
+        } else if ("party".equals(tab)) {
+            if (handlePartyClick(x, y, left, right)) return true;
+        } else if ("chat".equals(tab)) {
+            int sidebarWidth = Math.max(96, Math.min(148, (right - left) / 3));
+            int chatRight = right - 14;
+            if (!activePeer.isBlank() && y >= 92 && y <= 108 && x >= chatRight - 54 && x <= chatRight - 6) {
+                String joinAddr = ServerJoinHelper.extractJoinableAddress(activePeerObject);
+                if (!joinAddr.isBlank()) {
+                    handleJoinClick(activePeerObject, activePeer, joinAddr);
+                    return true;
+                }
+            }
+            if (y >= 112 && x >= left + 12 && x <= left + sidebarWidth) {
+                List<JsonObject> friends = objects(snapshot.get("friends"));
+                int index = ((int) y - 112) / 32;
+                if (index >= 0 && index < friends.size()) { openChat(friends.get(index)); return true; }
+            }
         }
         return false;
+    }
+
+    private void renderParty(DrawContext context, int left, int right) {
+        String portalHost = session.portalUri().getHost();
+        String myUid = selfUid();
+        boolean isLeader = partyState.isLeader(myUid);
+
+        // Header banner
+        context.fill(left + 12, 110, right - 12, 134, 0xFF211A1B);
+        context.fill(left + 12, 110, left + 15, 134,
+                partyState.backendStatus == PartyState.BackendStatus.UNAVAILABLE ? 0xFFF59E0B : 0xFF22D3EE);
+
+        if (partyState.backendStatus == PartyState.BackendStatus.UNAVAILABLE) {
+            context.drawTextWithShadow(textRenderer, "Party backend pending on portal", left + 22, 115, 0xFFFDE68A);
+            context.drawTextWithShadow(textRenderer, "Add /api/party routes to go live", left + 22, 125, 0xFFB9AAA4);
+            drawPill(context, right - 64, 114, 48, 16, 0xFF2E2212, 0xFFF59E0B, "Retry", 0xFFFDE68A);
+        } else if (!partyState.inParty()) {
+            context.drawTextWithShadow(textRenderer, "Not in a party", left + 22, 115, 0xFFFFF4EF);
+            context.drawTextWithShadow(textRenderer, "Create a party to group up & join", left + 22, 125, 0xFFB9AAA4);
+            drawPill(context, right - 68, 114, 52, 16, 0xFF12382D, 0xFF34D399, "Create", 0xFF86EFAC);
+        } else {
+            String role = isLeader ? "LEADER" : "MEMBER";
+            context.drawTextWithShadow(textRenderer, "Party (" + partyState.members.size() + ") • " + role, left + 22, 115, 0xFFFFF4EF);
+            String serverText = partyState.serverIp.isBlank() ? "No server set" : "Server: " + partyState.serverIp;
+            context.drawTextWithShadow(textRenderer, trim(serverText, 30), left + 22, 125, 0xFF9DECF9);
+
+            boolean validServer = ServerJoinHelper.isValidAddress(partyState.serverIp);
+            if (validServer) {
+                boolean confirmingJoin = confirmJoin.equals("party");
+                drawPill(context, right - 122, 114, 46, 16,
+                        confirmingJoin ? 0xFF4A2E0D : 0xFF12382D,
+                        confirmingJoin ? 0xFFF59E0B : 0xFF34D399,
+                        confirmingJoin ? "Join?" : "Join",
+                        confirmingJoin ? 0xFFFDE68A : 0xFF86EFAC);
+            }
+            String leaveKey = isLeader ? "disband" : "leave";
+            boolean confirming = confirmPartyAction.equals(leaveKey);
+            drawPill(context, right - 72, 114, 56, 16,
+                    confirming ? 0xFF4C1D1D : 0xFF2B1C1D,
+                    confirming ? 0xFFF87171 : 0xFFFF8A55,
+                    confirming ? "Confirm" : (isLeader ? "Disband" : "Leave"),
+                    confirming ? 0xFFFECACA : 0xFFFFA97A);
+        }
+
+        int y = 142;
+        if (!partyState.inParty()) {
+            context.drawTextWithShadow(textRenderer, "Incoming party invites", left + 16, y, 0xFF22D3EE);
+            y += 14;
+            if (partyState.incomingInvites.isEmpty()) {
+                context.drawTextWithShadow(textRenderer, "No pending party invites.", left + 20, y + 6, 0xFFA3948E);
+            } else {
+                for (int i = 0; i < Math.min(partyState.incomingInvites.size(), 4); i++) {
+                    JsonObject invite = partyState.incomingInvites.get(i);
+                    String fromName = string(invite, "fromUsername", "Friend");
+                    row(context, left + 12, right - 12, y, invite, portalHost,
+                            fromName, "Party invitation", 0, 1, 26, false);
+                    drawPill(context, right - 118, y + 9, 48, 16, 0xFF12382D, 0xFF34D399, "Accept", 0xFF86EFAC);
+                    drawPill(context, right - 66, y + 9, 48, 16, 0xFF3B1919, 0xFFF87171, "Decline", 0xFFFECACA);
+                    y += 38;
+                }
+            }
+            return;
+        }
+
+        // Members list
+        int maxMembers = Math.min(partyState.members.size(), 4);
+        for (int i = 0; i < maxMembers; i++) {
+            JsonObject member = partyState.members.get(i);
+            String mUid = PartyState.memberUid(member);
+            String mName = string(member, "username", "Member");
+            boolean mLeader = !partyState.leaderUid.isBlank() && mUid.equals(partyState.leaderUid);
+            boolean isSelf = !myUid.isBlank() && mUid.equals(myUid);
+            String sub = mLeader ? "Party Leader" : isSelf ? "You" : "Member";
+            row(context, left + 12, right - 12, y, member, portalHost,
+                    mName, sub, 0, mLeader ? 2 : 1, isLeader && !isSelf ? 20 : 34, false);
+            if (isLeader && !isSelf && !mUid.isBlank()) {
+                boolean confirmPromote = confirmPartyAction.equals("promote:" + mUid);
+                boolean confirmKick = confirmPartyAction.equals("kick:" + mUid);
+                drawPill(context, right - 118, y + 9, 52, 16,
+                        confirmPromote ? 0xFF3A2D0C : 0xFF1B2735,
+                        confirmPromote ? 0xFFF59E0B : 0xFF38BDF8,
+                        confirmPromote ? "Sure?" : "Promote",
+                        confirmPromote ? 0xFFFDE68A : 0xFFBAE6FD);
+                drawPill(context, right - 62, y + 9, 44, 16,
+                        confirmKick ? 0xFF4C1D1D : 0xFF2B1C1D,
+                        confirmKick ? 0xFFF87171 : 0xFFFF8A55,
+                        confirmKick ? "Sure?" : "Kick",
+                        confirmKick ? 0xFFFECACA : 0xFFFFA97A);
+            }
+            y += 36;
+        }
+
+        // Invite online friends not yet in the party
+        List<JsonObject> invitable = invitableFriends();
+        if (y < height - 115) {
+            context.drawTextWithShadow(textRenderer, "Invite online friends", left + 16, y + 2, 0xFFFF7A36);
+            y += 16;
+            int maxInvite = Math.max(0, (height - 82 - y) / 36);
+            if (invitable.isEmpty()) {
+                context.drawTextWithShadow(textRenderer, "No online friends available to invite.", left + 20, y + 4, 0xFFA3948E);
+            } else {
+                for (int i = 0; i < Math.min(invitable.size(), maxInvite); i++) {
+                    JsonObject friend = invitable.get(i);
+                    row(context, left + 12, right - 12, y, friend, portalHost,
+                            string(friend, "username", "Player"), status(friend, ServerJoinHelper.extractJoinableAddress(friend)),
+                            0, statusRank(friend), 26, false);
+                    drawPill(context, right - 66, y + 9, 48, 16, 0xFF1E293B, 0xFF38BDF8, "Invite", 0xFFBAE6FD);
+                    y += 36;
+                }
+            }
+        }
+    }
+
+    private boolean handlePartyClick(double x, double y, int left, int right) {
+        String myUid = selfUid();
+        boolean isLeader = partyState.isLeader(myUid);
+
+        if (y >= 114 && y <= 130) {
+            if (partyState.backendStatus == PartyState.BackendStatus.UNAVAILABLE && x >= right - 64 && x <= right - 16) {
+                refreshParty(true);
+                return true;
+            }
+            if (!partyState.inParty() && partyState.backendStatus != PartyState.BackendStatus.UNAVAILABLE
+                    && x >= right - 68 && x <= right - 16) {
+                runPartyMutation(partyApi.create(), "Party created.");
+                return true;
+            }
+            if (partyState.inParty()) {
+                if (ServerJoinHelper.isValidAddress(partyState.serverIp) && x >= right - 122 && x <= right - 76) {
+                    handleJoinClick(partyState.party, "party", partyState.serverIp);
+                    return true;
+                }
+                if (x >= right - 72 && x <= right - 16) {
+                    String action = isLeader ? "disband" : "leave";
+                    if (confirmPartyAction.equals(action)) {
+                        confirmPartyAction = "";
+                        runPartyMutation(isLeader ? partyApi.disband() : partyApi.leave(),
+                                isLeader ? "Party disbanded." : "Left party.");
+                    } else {
+                        confirmPartyAction = action;
+                        notice = "Click again to " + action + " party.";
+                    }
+                    return true;
+                }
+            }
+        }
+
+        int rowY = 142;
+        if (!partyState.inParty()) {
+            rowY += 14;
+            for (int i = 0; i < Math.min(partyState.incomingInvites.size(), 4); i++) {
+                JsonObject invite = partyState.incomingInvites.get(i);
+                String inviteId = PartyState.inviteId(invite);
+                if (y >= rowY && y <= rowY + 34 && !inviteId.isBlank()) {
+                    if (x >= right - 118 && x <= right - 70) {
+                        runPartyMutation(partyApi.respond(inviteId, "accept"), "Joined party.");
+                        return true;
+                    }
+                    if (x >= right - 66 && x <= right - 18) {
+                        runPartyMutation(partyApi.respond(inviteId, "decline"), "Invite declined.");
+                        return true;
+                    }
+                }
+                rowY += 38;
+            }
+            return false;
+        }
+
+        int maxMembers = Math.min(partyState.members.size(), 4);
+        for (int i = 0; i < maxMembers; i++) {
+            JsonObject member = partyState.members.get(i);
+            String mUid = PartyState.memberUid(member);
+            boolean isSelf = !myUid.isBlank() && mUid.equals(myUid);
+            if (isLeader && !isSelf && !mUid.isBlank() && y >= rowY && y <= rowY + 34) {
+                if (x >= right - 118 && x <= right - 66) {
+                    String key = "promote:" + mUid;
+                    if (confirmPartyAction.equals(key)) {
+                        confirmPartyAction = "";
+                        runPartyMutation(partyApi.promote(mUid), "Leader transferred.");
+                    } else {
+                        confirmPartyAction = key;
+                        notice = "Click Promote again to transfer leadership.";
+                    }
+                    return true;
+                }
+                if (x >= right - 62 && x <= right - 18) {
+                    String key = "kick:" + mUid;
+                    if (confirmPartyAction.equals(key)) {
+                        confirmPartyAction = "";
+                        runPartyMutation(partyApi.kick(mUid), "Member removed.");
+                    } else {
+                        confirmPartyAction = key;
+                        notice = "Click Kick again to remove member.";
+                    }
+                    return true;
+                }
+            }
+            rowY += 36;
+        }
+
+        if (rowY < height - 115) {
+            rowY += 16;
+            List<JsonObject> invitable = invitableFriends();
+            int maxInvite = Math.max(0, (height - 82 - rowY) / 36);
+            for (int i = 0; i < Math.min(invitable.size(), maxInvite); i++) {
+                JsonObject friend = invitable.get(i);
+                String fUid = friendId(friend);
+                if (!fUid.isBlank() && y >= rowY && y <= rowY + 34 && x >= right - 66 && x <= right - 18) {
+                    runPartyMutation(partyApi.invite(fUid), "Invited " + string(friend, "username", "friend") + ".");
+                    return true;
+                }
+                rowY += 36;
+            }
+        }
+        return false;
+    }
+
+    private List<JsonObject> invitableFriends() {
+        List<JsonObject> list = new ArrayList<>();
+        for (JsonObject friend : objects(snapshot.get("friends"))) {
+            String uid = friendId(friend);
+            if (!uid.isBlank() && !partyState.hasMember(uid) && statusRank(friend) > 0) {
+                list.add(friend);
+            }
+        }
+        list.sort(Comparator.comparingInt((JsonObject f) -> statusRank(f)).reversed());
+        return list;
+    }
+
+    private void runPartyMutation(java.util.concurrent.CompletableFuture<JsonElement> call, String successMsg) {
+        call.whenComplete((data, failure) -> client.execute(() -> {
+            if (failure != null) {
+                if (PartyApi.isEndpointMissing(failure)) {
+                    partyState.markUnavailable();
+                    error = "";
+                    notice = "Party API is not deployed on the portal yet.";
+                } else {
+                    error = messageOf(failure);
+                }
+                return;
+            }
+            error = "";
+            notice = successMsg;
+            if (data != null && data.isJsonObject() && (data.getAsJsonObject().has("party") || data.getAsJsonObject().has("invites"))) {
+                partyState.updateFromResponse(data.getAsJsonObject());
+            } else {
+                refreshParty(true);
+            }
+        }));
+    }
+
+    private void handleJoinClick(JsonObject friend, String id, String joinAddr) {
+        if (confirmJoin.equals(id)) {
+            confirmJoin = "";
+            if (client == null) return;
+            String err = ServerJoinHelper.join(client, string(friend, "username", "Friend"), joinAddr);
+            if (err != null) error = err;
+        } else {
+            confirmJoin = id;
+            notice = "Click Join again to connect to " + joinAddr;
+            error = "";
+        }
     }
 
     @Override
@@ -339,15 +751,61 @@ public final class AbyssFriendsScreen extends Screen {
     }
 
     @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        boolean typing = (searchField != null && searchField.isFocused())
+                || (messageField != null && messageField.isFocused());
+        if (!typing) {
+            String targetTab = AbyssEssentialsClient.matchedTab(keyCode, scanCode);
+            if (targetTab != null) {
+                if (targetTab.equals(tab)) close();
+                else selectTab(targetTab);
+                return true;
+            }
+            if (AbyssEssentialsClient.matchesOpenWorldHost(keyCode, scanCode) && client != null) {
+                client.setScreen(new WorldHostingScreen(session));
+                return true;
+            }
+            if (AbyssEssentialsClient.matchesJoinWorldInvite(keyCode, scanCode) && client != null) {
+                AbyssEssentialsClient.joinLatestWorldInvite(client);
+                return true;
+            }
+            if (AbyssEssentialsClient.matchesOpenCosmetics(keyCode, scanCode) && client != null) {
+                client.setScreen(new CosmeticsScreen(session));
+                return true;
+            }
+            if (AbyssEssentialsClient.matchesToggleDnd(keyCode, scanCode) && client != null) {
+                boolean enabled = AbyssEssentialsClient.toggleDnd(client);
+                if (dndButton != null) dndButton.setMessage(Text.literal("DND" + (enabled ? " ✓" : "")));
+                return true;
+            }
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
     public void close() {
         EssentialsConfig.save();
         super.close();
     }
 
-    private String status(JsonObject f) {
-        if (bool(f, "inGame")) return "In game";
+    private String status(JsonObject f, String joinAddr) {
+        if (bool(f, "inGame")) return joinAddr.isBlank() ? "In game" : "In game • " + joinAddr;
+        if (!joinAddr.isBlank()) return "Server • " + joinAddr;
         if (bool(f, "online")) return "Online";
         return "Offline";
+    }
+    private String selfUid() {
+        JsonObject profile = object(snapshot.get("profile"));
+        String uid = string(profile, "uid", "");
+        return uid.isBlank() ? string(profile, "id", "") : uid;
+    }
+    private static String friendId(JsonObject friend) {
+        String id = string(friend, "id", "");
+        return id.isBlank() ? string(friend, "uid", "") : id;
+    }
+    private static String senderId(JsonObject message) {
+        String fromId = string(message, "fromId", "");
+        return fromId.isBlank() ? string(message, "fromUid", "") : fromId;
     }
     private void addPreferenceButton(String label, String key, int x) {
         var settings = EssentialsConfig.get();
@@ -355,20 +813,24 @@ public final class AbyssFriendsScreen extends Screen {
             case "doNotDisturb" -> settings.doNotDisturb;
             case "muteFriendOnline" -> settings.muteFriendOnline;
             case "muteFriendRequest" -> settings.muteFriendRequest;
+            case "mutePartyInvite" -> settings.mutePartyInvite;
             default -> settings.muteMessage;
         };
         String message = label + (enabled ? " ✓" : "");
-        addDrawableChild(ButtonWidget.builder(Text.literal(message), button -> {
+        ButtonWidget widget = ButtonWidget.builder(Text.literal(message), button -> {
             var prefs = EssentialsConfig.get();
             boolean next = switch (key) {
                 case "doNotDisturb" -> prefs.doNotDisturb = !prefs.doNotDisturb;
                 case "muteFriendOnline" -> prefs.muteFriendOnline = !prefs.muteFriendOnline;
                 case "muteFriendRequest" -> prefs.muteFriendRequest = !prefs.muteFriendRequest;
+                case "mutePartyInvite" -> prefs.mutePartyInvite = !prefs.mutePartyInvite;
                 default -> prefs.muteMessage = !prefs.muteMessage;
             };
             EssentialsConfig.save();
             button.setMessage(Text.literal(label + (next ? " ✓" : "")));
-        }).dimensions(x, 84, 58, 18).build());
+        }).dimensions(x, 84, 58, 18).build();
+        if ("doNotDisturb".equals(key)) dndButton = widget;
+        addDrawableChild(widget);
     }
     private int statusRank(JsonObject f) { return bool(f, "inGame") ? 2 : bool(f, "online") ? 1 : 0; }
     private int unread(JsonObject f) { try { return f.get("unreadCount").getAsInt(); } catch (RuntimeException ignored) { return 0; } }

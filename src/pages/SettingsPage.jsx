@@ -303,11 +303,11 @@ export default function SettingsPage({ settings, systemInfo, onUpdateSettings })
           <div className="space-y-4">
             <div className="magma-panel rounded-2xl p-5 space-y-2 border border-orange-500/20">
               <h3 className="text-sm font-black text-white">Abyss Essentials portal URL</h3>
-              <p className="text-[11px] text-slate-400">Leave this empty until the portal domain is confirmed. The launcher accepts HTTPS only and writes the session into the game directory for Minecraft to read.</p>
+              <p className="text-[11px] text-slate-400">Defaults to <span className="text-orange-300 font-mono">https://abyss-launcher.cloud.run</span>. HTTPS only — the launcher writes the signed-in session into the game directory for Minecraft to read and deletes it when the game exits.</p>
               <input
-                value={settings.essentialsPortalUrl || ''}
+                value={settings.essentialsPortalUrl ?? 'https://abyss-launcher.cloud.run'}
                 onChange={(event) => onUpdateSettings({ essentialsPortalUrl: event.target.value.trim() })}
-                placeholder="https://confirmed-portal.example"
+                placeholder="https://abyss-launcher.cloud.run"
                 aria-label="Abyss Essentials portal URL"
                 className="w-full max-w-xl px-3 py-2 rounded-xl bg-black/35 border border-white/15 text-xs text-white focus:outline-none focus:border-orange-400"
               />

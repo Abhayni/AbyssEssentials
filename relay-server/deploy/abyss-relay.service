@@ -1,0 +1,21 @@
+[Unit]
+Description=Abyss Essentials Dedicated Go TCP Relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=abyss
+Group=abyss
+EnvironmentFile=/etc/abyss-relay/env
+ExecStart=/usr/local/bin/abyss-relay
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

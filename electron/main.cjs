@@ -104,7 +104,7 @@ function defaultConfig() {
       ignoreJavaEnvVars: true,
       defaultRamMb: Math.min(4096, Math.max(2048, Math.floor((os.totalmem() / 1024 / 1024) * 0.45))),
       closeOnLaunch: false,
-      essentialsPortalUrl: '',
+      essentialsPortalUrl: DEFAULT_PORTAL_URL,
     },
     accounts: [
       {
@@ -946,7 +946,6 @@ ipcMain.handle('curseforge:search', async (_e, params) => {
 })
 
 const WARDROBE_MOD_RELEASE_BASE = 'https://github.com/Abhayni/AbyssWardrobeMod/releases/download/v1.8.0'
-const DEFAULT_PORTAL_URL = 'https://abyss-launcher.cloud.run'
 
 function writeDataUrlToFile(dataUrl, dest) {
   if (!dataUrl || typeof dataUrl !== 'string') return false

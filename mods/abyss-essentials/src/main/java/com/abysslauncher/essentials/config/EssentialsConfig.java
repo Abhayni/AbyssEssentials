@@ -40,7 +40,14 @@ public final class EssentialsConfig {
         public boolean muteFriendOnline;
         public boolean muteFriendRequest;
         public boolean muteMessage;
+        public boolean mutePartyInvite;
+        public boolean muteWorldInvite;
         public int refreshSeconds = 25;
-        public String openKey = "O";
+        public int maxWorldPlayers = 8;
+        public String savedTunnelAddress = "";
+        public String worldPermission = "invite-only";
+        public String quickEmoteId = "emote_cosmic_wave";
+        public java.util.List<String> favoriteScreenshots = new java.util.ArrayList<>();
+        // Keybindings are managed and persisted by Minecraft's Controls > Key Binds (options.txt).
     }
 }

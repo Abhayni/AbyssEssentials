@@ -1,0 +1,49 @@
+# Fly.io deployment config for Abyss Relay (non-root static Go TCP relay)
+# IMPORTANT: You MUST mount or inject valid TLS certs BEFORE deploying (Dockerfile does not bundle certs).
+#   e.g., use Caddy/certbot sidecar, Fly TLS termination (handlers = ["tls"]), or a mounted volume at /certs.
+#   fly secrets set RELAY_SIGNING_SECRET="<32+ random bytes>" RELAY_ADMIN_SECRET="<32+ random bytes>"
+#   fly secrets set RELAY_TLS_CERT="/certs/fullchain.pem" RELAY_TLS_KEY="/certs/privkey.pem"
+app = "abyss-relay"
+primary_region = "bom" # Mumbai (closest to India players); change as needed
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  RELAY_HOST_ADDR = ":25569"
+  RELAY_GUEST_ADDR = ":25570"
+  RELAY_HEALTH_ADDR = ":8080"
+  RELAY_ADMIN_ADDR = "127.0.0.1:9090" # Keep /internal/* admin endpoints off the public listener (or use private Fly 6PN address)
+  RELAY_MAX_SESSIONS = "100"
+  RELAY_MAX_GUESTS_PER_SESSION = "15"
+  RELAY_DEFAULT_BYTES_PER_MIN = "62914560"
+  RELAY_SESSION_MAX_MINUTES = "240"
+
+[[services]]
+  protocol = "tcp"
+  internal_port = 25569
+  [[services.ports]]
+    port = 25569
+
+[[services]]
+  protocol = "tcp"
+  internal_port = 25570
+  [[services.ports]]
+    port = 25570
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    timeout = "3s"
+    method = "GET"
+    path = "/healthz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

@@ -2,7 +2,15 @@ package com.abysslauncher.essentials;
 
 import com.abysslauncher.essentials.config.EssentialsConfig;
 import com.abysslauncher.essentials.auth.PortalSession;
+import com.abysslauncher.essentials.cosmetics.CosmeticsManager;
+import com.abysslauncher.essentials.net.ServerJoinHelper;
 import com.abysslauncher.essentials.ui.AbyssFriendsScreen;
+import com.abysslauncher.essentials.ui.AccountSwitcherScreen;
+import com.abysslauncher.essentials.ui.CosmeticsScreen;
+import com.abysslauncher.essentials.ui.ScreenshotManagerScreen;
+import com.abysslauncher.essentials.ui.WorldHostingScreen;
+import com.abysslauncher.essentials.world.WorldHostingHelper;
+import com.abysslauncher.essentials.world.WorldInviteInbox;
 import com.abysslauncher.essentials.mixin.ScreenInvoker;
 import com.abysslauncher.essentials.notify.NotificationService;
 import net.fabricmc.api.ClientModInitializer;
@@ -11,6 +19,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
@@ -18,40 +27,249 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 public final class AbyssEssentialsClient implements ClientModInitializer {
+    public static final String CATEGORY = "category.abyss_essentials";
     private static KeyBinding openFriendsKey;
+    private static KeyBinding openRequestsKey;
+    private static KeyBinding openPartyKey;
+    private static KeyBinding openChatKey;
+    private static KeyBinding openWorldHostKey;
+    private static KeyBinding joinWorldInviteKey;
+    private static KeyBinding openCosmeticsKey;
+    private static KeyBinding playEmoteKey;
+    private static KeyBinding openScreenshotsKey;
+    private static KeyBinding openAccountSwitcherKey;
+    private static KeyBinding toggleDndKey;
 
     @Override
     public void onInitializeClient() {
         EssentialsConfig.load();
-        openFriendsKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.abyss_essentials.open_friends",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_O,
-                "category.abyss_essentials"
-        ));
+        ServerJoinHelper.registerClientHooks();
+        WorldHostingHelper.registerServerHooks();
+        openFriendsKey = registerKey("key.abyss_essentials.open_friends", GLFW.GLFW_KEY_O);
+        openRequestsKey = registerKey("key.abyss_essentials.open_requests", GLFW.GLFW_KEY_I);
+        openPartyKey = registerKey("key.abyss_essentials.open_party", GLFW.GLFW_KEY_J);
+        openChatKey = registerKey("key.abyss_essentials.open_chat", GLFW.GLFW_KEY_U);
+        openWorldHostKey = registerKey("key.abyss_essentials.open_world_host", GLFW.GLFW_KEY_H);
+        joinWorldInviteKey = registerKey("key.abyss_essentials.join_world_invite", GLFW.GLFW_KEY_Y);
+        openCosmeticsKey = registerKey("key.abyss_essentials.open_cosmetics", GLFW.GLFW_KEY_G);
+        playEmoteKey = registerKey("key.abyss_essentials.play_emote", GLFW.GLFW_KEY_B);
+        openScreenshotsKey = registerKey("key.abyss_essentials.open_screenshots", GLFW.GLFW_KEY_K);
+        openAccountSwitcherKey = registerKey("key.abyss_essentials.open_account_switcher", GLFW.GLFW_KEY_LEFT_BRACKET);
+        toggleDndKey = registerKey("key.abyss_essentials.toggle_dnd", GLFW.GLFW_KEY_RIGHT_BRACKET);
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> EssentialsConfig.save());
         NotificationService.registerHud();
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+            AccountSwitcherScreen.captureInitialSession(client.getSession());
             if (screen instanceof GameMenuScreen) {
                 int buttonWidth = Math.min(190, scaledWidth - 24);
+                int x = (scaledWidth - buttonWidth) / 2;
+                int half = (buttonWidth - 4) / 2;
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        ButtonWidget.builder(Text.literal("Abyss Friends"), button -> open(client))
-                                .dimensions((scaledWidth - buttonWidth) / 2, scaledHeight - 36, buttonWidth, 20).build());
+                        ButtonWidget.builder(pauseButtonLabel("Abyss Friends", openFriendsKey), button -> open(client, "friends"))
+                                .dimensions(x, scaledHeight - 36, half, 20).build());
+                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
+                        ButtonWidget.builder(pauseButtonLabel("World Host", openWorldHostKey), button -> openWorldHost(client))
+                                .dimensions(x + half + 4, scaledHeight - 36, buttonWidth - half - 4, 20).build());
+            } else if (screen instanceof MultiplayerScreen) {
+                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
+                        ButtonWidget.builder(Text.literal("Accounts"), button -> openAccountSwitcher(client))
+                                .dimensions(8, 6, 78, 20).build());
+                int count = WorldInviteInbox.totalCount();
+                String label = count > 0 ? "Friend Worlds (" + count + ")" : "Friend Worlds";
+                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
+                        ButtonWidget.builder(Text.literal(label), button -> openFriendWorldsFromMenu(client, screen))
+                                .dimensions(scaledWidth - 118, 6, 110, 20).build());
             }
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            AccountSwitcherScreen.captureInitialSession(client.getSession());
             NotificationService.tick(client);
             while (openFriendsKey.wasPressed()) {
-                open(client);
+                open(client, "friends");
+            }
+            while (openRequestsKey.wasPressed()) {
+                open(client, "requests");
+            }
+            while (openPartyKey.wasPressed()) {
+                open(client, "party");
+            }
+            while (openChatKey.wasPressed()) {
+                open(client, "chat");
+            }
+            while (openWorldHostKey.wasPressed()) {
+                openWorldHost(client);
+            }
+            while (joinWorldInviteKey.wasPressed()) {
+                joinLatestWorldInvite(client);
+            }
+            while (openCosmeticsKey.wasPressed()) {
+                openCosmetics(client);
+            }
+            while (playEmoteKey.wasPressed()) {
+                CosmeticsManager.playEmote(client, EssentialsConfig.get().quickEmoteId);
+            }
+            while (openScreenshotsKey.wasPressed()) {
+                openScreenshots(client);
+            }
+            while (openAccountSwitcherKey.wasPressed()) {
+                openAccountSwitcher(client);
+            }
+            while (toggleDndKey.wasPressed()) {
+                toggleDnd(client);
             }
         });
     }
 
-    private static void open(net.minecraft.client.MinecraftClient client) {
+    private static KeyBinding registerKey(String translationKey, int defaultKey) {
+        return KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                translationKey,
+                InputUtil.Type.KEYSYM,
+                defaultKey,
+                CATEGORY
+        ));
+    }
+
+    private static Text pauseButtonLabel(String base, KeyBinding key) {
+        if (key == null || key.isUnbound()) {
+            return Text.literal(base);
+        }
+        return Text.literal(base + " [")
+                .append(key.getBoundKeyLocalizedText())
+                .append("]");
+    }
+
+    public static String joinInviteKeyLabel() {
+        if (joinWorldInviteKey == null || joinWorldInviteKey.isUnbound()) return "Unbound";
+        return joinWorldInviteKey.getBoundKeyLocalizedText().getString();
+    }
+
+    public static String screenshotsKeyLabel() {
+        if (openScreenshotsKey == null || openScreenshotsKey.isUnbound()) return "Unbound";
+        return openScreenshotsKey.getBoundKeyLocalizedText().getString();
+    }
+
+    public static String accountSwitcherKeyLabel() {
+        if (openAccountSwitcherKey == null || openAccountSwitcherKey.isUnbound()) return "Unbound";
+        return openAccountSwitcherKey.getBoundKeyLocalizedText().getString();
+    }
+
+    public static String matchedTab(int keyCode, int scanCode) {
+        if (openFriendsKey != null && openFriendsKey.matchesKey(keyCode, scanCode)) return "friends";
+        if (openRequestsKey != null && openRequestsKey.matchesKey(keyCode, scanCode)) return "requests";
+        if (openPartyKey != null && openPartyKey.matchesKey(keyCode, scanCode)) return "party";
+        if (openChatKey != null && openChatKey.matchesKey(keyCode, scanCode)) return "chat";
+        return null;
+    }
+
+    public static boolean matchesOpenWorldHost(int keyCode, int scanCode) {
+        return openWorldHostKey != null && openWorldHostKey.matchesKey(keyCode, scanCode);
+    }
+
+    public static boolean matchesJoinWorldInvite(int keyCode, int scanCode) {
+        return joinWorldInviteKey != null && joinWorldInviteKey.matchesKey(keyCode, scanCode);
+    }
+
+    public static boolean matchesOpenCosmetics(int keyCode, int scanCode) {
+        return openCosmeticsKey != null && openCosmeticsKey.matchesKey(keyCode, scanCode);
+    }
+
+    public static boolean matchesOpenScreenshots(int keyCode, int scanCode) {
+        return openScreenshotsKey != null && openScreenshotsKey.matchesKey(keyCode, scanCode);
+    }
+
+    public static boolean matchesOpenAccountSwitcher(int keyCode, int scanCode) {
+        return openAccountSwitcherKey != null && openAccountSwitcherKey.matchesKey(keyCode, scanCode);
+    }
+
+    public static boolean matchesToggleDnd(int keyCode, int scanCode) {
+        return toggleDndKey != null && toggleDndKey.matchesKey(keyCode, scanCode);
+    }
+
+    public static void joinLatestWorldInvite(net.minecraft.client.MinecraftClient client) {
+        var latest = WorldInviteInbox.latestAny();
+        if (latest == null) {
+            if (client.player != null) {
+                client.player.sendMessage(Text.literal("No active friend world invite to join."), true);
+            }
+            return;
+        }
+        if (latest.relayInvite() != null) {
+            var relayInv = latest.relayInvite();
+            if (ServerJoinHelper.isValidAddress(relayInv.directAddress())) {
+                String err = ServerJoinHelper.join(client, relayInv.hostName(), relayInv.directAddress());
+                if (err != null && client.player != null) client.player.sendMessage(Text.literal(err), true);
+            } else {
+                WorldHostingHelper.joinRelayInvite(
+                        client,
+                        relayInv.id(),
+                        relayInv.hostName(),
+                        msg -> { if (client.player != null) client.player.sendMessage(Text.literal(msg), true); },
+                        err -> { if (client.player != null) client.player.sendMessage(Text.literal(err), true); }
+                );
+            }
+            return;
+        }
+        var dm = latest.dmInvite();
+        String err = ServerJoinHelper.join(client, dm.hostName(), dm.address());
+        if (err != null && client.player != null) {
+            client.player.sendMessage(Text.literal(err), true);
+        }
+    }
+
+    public static boolean toggleDnd(net.minecraft.client.MinecraftClient client) {
+        var prefs = EssentialsConfig.get();
+        prefs.doNotDisturb = !prefs.doNotDisturb;
+        EssentialsConfig.save();
+        if (client.player != null) {
+            client.player.sendMessage(
+                    Text.literal("Abyss Essentials: Do Not Disturb " + (prefs.doNotDisturb ? "ON" : "OFF")),
+                    true
+            );
+        }
+        return prefs.doNotDisturb;
+    }
+
+    private static void open(net.minecraft.client.MinecraftClient client, String tab) {
         if (client.player == null) return;
         PortalSession.read().ifPresentOrElse(
-                session -> client.setScreen(new AbyssFriendsScreen(session)),
+                session -> client.setScreen(new AbyssFriendsScreen(session, tab)),
                 () -> client.player.sendMessage(Text.literal("Sign in through Abyss Launcher to use Friends."), true)
         );
+    }
+
+    public static void openWorldHost(net.minecraft.client.MinecraftClient client) {
+        if (client.player == null) return;
+        PortalSession.read().ifPresentOrElse(
+                session -> client.setScreen(new WorldHostingScreen(session)),
+                () -> client.player.sendMessage(Text.literal("Sign in through Abyss Launcher to use World Hosting."), true)
+        );
+    }
+
+    public static void openFriendWorldsFromMenu(net.minecraft.client.MinecraftClient client, net.minecraft.client.gui.screen.Screen parent) {
+        PortalSession.read().ifPresentOrElse(
+                session -> client.setScreen(new WorldHostingScreen(session, "invites", parent)),
+                () -> {
+                    // Nothing to show without a launcher session; leave Multiplayer screen active.
+                }
+        );
+    }
+
+    public static void openCosmetics(net.minecraft.client.MinecraftClient client) {
+        if (client.player == null) return;
+        PortalSession.read().ifPresentOrElse(
+                session -> client.setScreen(new CosmeticsScreen(session)),
+                () -> client.player.sendMessage(Text.literal("Sign in through Abyss Launcher to use Cosmetics."), true)
+        );
+    }
+
+    public static void openScreenshots(net.minecraft.client.MinecraftClient client) {
+        if (client == null) return;
+        client.setScreen(new ScreenshotManagerScreen(client.currentScreen));
+    }
+
+    public static void openAccountSwitcher(net.minecraft.client.MinecraftClient client) {
+        if (client == null) return;
+        AccountSwitcherScreen.captureInitialSession(client.getSession());
+        client.setScreen(new AccountSwitcherScreen(client.currentScreen));
     }
 }
