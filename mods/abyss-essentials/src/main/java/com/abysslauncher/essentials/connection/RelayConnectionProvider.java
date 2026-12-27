@@ -353,9 +353,20 @@ public final class RelayConnectionProvider implements ConnectionProvider {
         }
         SSLSocketFactory factory = (SSLSocketFactory) SSLSocketFactory.getDefault();
         SSLSocket tls = (SSLSocket) factory.createSocket();
+        configureTlsParameters(tls);
         tls.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
         tls.startHandshake();
         return tls;
+    }
+
+    /** Enables RFC 2818 / HTTPS hostname verification so valid certs for other hosts are rejected. */
+    static void configureTlsParameters(SSLSocket socket) {
+        javax.net.ssl.SSLParameters params = socket.getSSLParameters();
+        if (params == null) {
+            params = new javax.net.ssl.SSLParameters();
+        }
+        params.setEndpointIdentificationAlgorithm("HTTPS");
+        socket.setSSLParameters(params);
     }
 
     private static void pipe(InputStream in, OutputStream out) throws IOException {

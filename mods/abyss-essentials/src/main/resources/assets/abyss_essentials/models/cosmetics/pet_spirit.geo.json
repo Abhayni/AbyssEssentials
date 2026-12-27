@@ -1,0 +1,47 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.abyss_pet_spirit",
+        "texture_width": 64,
+        "texture_height": 64
+      },
+      "bones": [
+        {
+          "name": "body",
+          "pivot": [0, 3, 0],
+          "cubes": [
+            { "origin": [-2.5, 0.5, -2.5], "size": [5, 5, 5], "uv": [0, 0] },
+            { "origin": [-1.5, 5.2, -1.5], "size": [3, 1.0, 3], "uv": [22, 0] }
+          ]
+        },
+        {
+          "name": "halo_ring",
+          "parent": "body",
+          "pivot": [0, 3.2, 0],
+          "cubes": [
+            { "origin": [-4.0, 2.8, -4.2], "size": [8, 0.8, 0.8], "uv": [0, 12] },
+            { "origin": [-4.0, 2.8, 3.4], "size": [8, 0.8, 0.8], "uv": [0, 16] }
+          ]
+        },
+        {
+          "name": "wing_left",
+          "parent": "body",
+          "pivot": [2.5, 3.2, 0],
+          "cubes": [
+            { "origin": [2.5, 2.2, -0.5], "size": [2.2, 2.0, 1.0], "uv": [20, 12] }
+          ]
+        },
+        {
+          "name": "wing_right",
+          "parent": "body",
+          "pivot": [-2.5, 3.2, 0],
+          "cubes": [
+            { "origin": [-4.7, 2.2, -0.5], "size": [2.2, 2.0, 1.0], "uv": [20, 12], "mirror": true }
+          ]
+        }
+      ]
+    }
+  ]
+}

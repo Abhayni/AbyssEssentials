@@ -1,54 +1,53 @@
 # Abyss Essentials — Phase 1 Security Audit
 
 **Audit Date:** 2026-12-27  
-**Scope:** Existing `mods/abyss-essentials/` (38 main classes), `relay-server/`, `backend-world-share/`, `supabase/migrations/`, plus security requirements for the upcoming 3D Cosmetics, Pets, Emotes, Theme Engine, and Multiplayer Visual Sync expansion.  
-**Hard Rule:** No secrets, tokens, service-role keys, or private credentials appear in source code or client artifacts.
+**Scope:** `mods/abyss-essentials/` (38 main classes), `electron/main.cjs`, `electron/wardrobe-library.cjs`, `src/lib/abyssPortalClient.js`, `src/lib/abyssSupabase.js`, `relay-server/`, `backend-world-share/`, `supabase/migrations/`, and security gates for upcoming Phases 2–7.  
+**Hard Rule:** Zero secrets, private keys, or real tokens appear in source code or this report.
 
 ---
 
-## 1. Existing Surface Security Audit
+## 1. Confirmed Security Findings (Prioritized)
 
-| Domain | Files Audited | Current Controls (Verified) | Gaps / Risks & Severity |
-| --- | --- | --- | --- |
-| **Authentication & Session** | `auth/PortalSession.java`, `api/PortalApi.java` | Requires `https://`, rejects `userInfo` in URL, caps token at `8,192` chars, handles `HTTP 401` expiry explicitly. | **Low:** `session.json` has no client-side `expiresAt` pre-check (discovers expiry on first `401`). **Low:** Ensure `session.json` file permissions stay owner-only (`0600`) when written by launcher. |
-| **Account Switcher** | `accounts/AccountStore.java`, `mixin/MinecraftClientAccessor.java` | **Strict zero-credential design:** never stores Microsoft passwords, OAuth refresh tokens, or access tokens. Only local offline metadata (`^[A-Za-z0-9_]{3,16}$`, max `24` profiles, deterministic `OfflinePlayer:` UUID). Boot session kept in memory only. | **Low:** Offline switching is intentionally unauthenticated for singleplayer/LAN; keep warning visible that Microsoft login happens in Abyss Launcher only. |
-| **World Hosting & Relay** | `net/AddressValidator.java`, `connection/RelayConnectionProvider.java`, `relay-server/` | `28/28` address-injection tests PASS. Relay uses TLS fail-closed (`wss`/TLS, never plaintext fallback), single-use HMAC `jti` replay protection, per-guest buffered writers + `5s` write deadlines, `/kick/<guestUid>`, `RELAY_ADMIN_ADDR` split. | **High (Deployment):** Relay is not deployed yet; live `/api/world-share/*` & `/api/party` return `404`. **Medium:** Ensure production TLS certs auto-rotate cleanly via `certReloader` and admin port is never exposed publicly. |
-| **Supabase / Backend** | `supabase/migrations/*.sql`, `backend-world-share/` | Metadata-only schema; RLS enabled; writes restricted to `service_role`; zero `DROP` statements; aligned with `Abhayni/AbyssBackend` (`profiles`, `friendships`, `user_blocks`). Zero Minecraft packets sent over REST. | **Medium (Deployment):** Migrations not yet applied to production DB. Verify rate limits on `/api/world-share/*` and `/api/party/*` at reverse proxy/app layer before launch. |
-| **File Access (Screenshots)** | `screenshots/ScreenshotStore.java` | `resolveSafe` rejects `/`, `\`, `..`, `\0`, normalizes & verifies `startsWith(root)`, skips symlinks & hidden files, rejects Windows reserved names (`CON`, `PRN`, `NUL`, `COM1–9`, `LPT1–9`), caps filename length (`80`), checks PNG magic header. | **Low:** Add hard IHDR max dimension guard (e.g. `≤8192×8192`) if not already capped in `ScreenshotTextureCache` to avoid decoding malformed huge PNGs. |
-| **Local Manifest Files** | `cosmetics/CosmeticsManager.java` | Reads `abyss_wardrobe/cosmetics_manifest.json` & `cosmetics.json` defensively; catches `IOException` & `RuntimeException` without crashing gameplay. | **Low:** No file-size cap before `Files.readString(source)`. Add a `256 KB` cap when evolving `CosmeticsManager` in Phase 3 to prevent accidental OOM from corrupted/tampered manifests. |
-| **Remote Asset Loading** | `ui/PlayerHeadRenderer.java` | HTTPS-only, `ALLOWED_TEXTURE_HOSTS` allowlist (`textures.minecraft.net`, `crafatar.com`, `mc-heads.net`, `minotar.net`), `Redirect.NEVER`, `512 KB` stream cap, `8s` timeout, `128`-entry LRU, `5 min` failure backoff. | **Good baseline.** Future 3D asset fetcher (`TextureVault` / `ModelCache`) **must** reuse this pattern + add SHA-256 checksum pinning + PNG IHDR check before `NativeImage.read`. |
-| **Text / UI Injection** | `ui/PlainText.java`, `AbyssFriendsScreen`, etc. | Uses `PlainText.fromUntrusted(value)` (`Text.literal(...)`) so untrusted usernames/messages cannot inject hover/click events or translation keys. | **Low:** Enforce `PlainText.fromUntrusted` everywhere future pet nicknames, theme names, and studio presets render. |
-| **Player Privacy** | `connection/*`, `world/*`, `EssentialsConfig` | Supports `relayOnlyMode` so friends never receive the host's residential IP. | **Medium (Future):** For visual sync, use daily-salted truncated `worldHash` instead of sending raw server IPs/hostnames to the backend. |
-| **Resource Cleanup** | `ScreenshotTextureCache.dispose`, `ConnectionSessionManager.clear`, `WorldInviteInbox.clear`, `NotificationService` | Explicit texture disposal on screen close; relay streams & invite inbox cleared on server stop/logout. | **Low:** Verify `CosmeticsManager` + future `ModelCache` / `TextureVault` destroy GL textures on `ClientPlayConnectionEvents.DISCONNECT` and account switch too. |
-
----
-
-## 2. Supply-Chain, Build & Legal Hygiene Findings
-
-| ID | Severity | Finding | Remediation (Scheduled Later) |
-| --- | --- | --- | --- |
-| `SEC-01` | **Medium** | **Missing GPL-3.0 `LICENSE` file** despite `fabric.mod.json` declaring `"license": "GPL-3.0-or-later"`. | Add official GPLv3 `LICENSE` to repo root and `mods/abyss-essentials/` before public release. |
-| `SEC-02` | **Medium** | **Wardrobe JAR version drift:** `public/assets/mods/` ships `abyss-wardrobe-*-1.2.1.jar`, while `electron/main.cjs:948,1083` downloads `v1.8.0` from GitHub Releases without a pinned SHA-256 checksum check in the visible excerpt. | Pin SHA-256 verification for downloaded JARs & sync local bundle version with launcher download URL. |
-| `SEC-03` | **Low** | **Deprecated `HudRenderCallback`** (`NotificationService.java:16,40`). | Migrate to Fabric `1.21.4` `HudLayerRegistrationCallback` in Phase 2. |
-| `SEC-04` | **Low** | **Gradle 10 deprecation warning** (`build.gradle:31`: `exceptionFormat 'full'`). | Change to `exceptionFormat = 'full'` in Phase 2. |
-| `SEC-05` | **Info** | **No telemetry / ads / paid gates:** Clean codebase with zero analytics trackers, zero ad SDKs, and zero hardcoded secrets. | Preserve this rule in every future phase. |
+| ID | Severity | Location | Finding | Recommended Fix (Phase 2) |
+| --- | --- | --- | --- | --- |
+| `SEC-01` | **High** | `mods/.../connection/RelayConnectionProvider.java:354-358` | **Missing TLS Hostname Verification.** `SSLSocketFactory.getDefault().createSocket()` followed by `connect()` and `startHandshake()` does **not** verify that the server certificate matches `credentials.relayHost()`. Any valid CA-signed cert for *any* domain would be accepted (MITM risk on public Wi-Fi). | Set `SSLParameters params = tls.getSSLParameters(); params.setEndpointIdentificationAlgorithm("HTTPS"); tls.setSSLParameters(params);` before `tls.startHandshake()`. Add unit test. |
+| `DB-01` | **High** | `supabase/migrations/20261227_phase34_parties_and_fks.sql:93-102` | **Infinite Recursion in PostgreSQL RLS Policy.** `party_members_select_same_party` queries `public.party_members` inside its own `USING (EXISTS (SELECT 1 FROM public.party_members mine ...))`, causing PostgreSQL error `42P17` on authenticated reads. | Replace self-query with a `SECURITY DEFINER` helper `public.is_party_member(party_id uuid, uid uuid)` with `SET search_path = public` (revoked from `public`/`anon`). |
+| `GPU-02` | **Medium** | `mods/.../ui/PlayerHeadRenderer.java:155,292-302` | **Unbounded GPU Texture Cache + Hash Collision Risk.** `evictOldest()` only removes failed entries (`textureId == null`), never loaded textures — potential memory exhaustion (DoS/OOM) when viewing many profiles. Uses `cacheKey.hashCode()` for `Identifier`. | Migrate to `TextureVault` with access-ordered LRU invoking `destroyTexture(id)` on eviction and SHA-256 hex prefix IDs. |
+| `SEC-06` | **Medium** | `mods/.../world/WorldInviteInbox.java:84-85,345` | **Revoked ID Replay & Unbounded Set Growth.** `REVOKED_MESSAGE_IDS.clear()` wipes all 128 revoked IDs at capacity (allowing replay of previously revoked DM invites); `SEEN_MESSAGE_IDS` grows without bound across long sessions. | Use bounded FIFO/LRU `LinkedHashMap` sets (`MAX_REVOKED = 1024`, `MAX_SEEN = 2048`) evicting oldest entries instead of clearing all. |
+| `GPU-01` | **Medium** | `mods/.../ui/ScreenshotManagerScreen.java:118` | **GPU Texture Leak on Non-`close()` Exit.** `textureCache.dispose(client)` only runs inside `close()`, not `removed()`. Navigating away via hotkey or disconnect leaves GPU textures allocated. | Override `removed()` to call `textureCache.dispose(client)`. |
+| `VER-01` | **Medium** | `electron/main.cjs:948,1083` vs `public/assets/mods/` | **Unverified External JAR Download + Version Drift.** Launcher downloads `abyss-wardrobe-*-1.8.0.jar` from GitHub Releases without visible SHA-256 checksum verification, while repo bundles `1.2.1`. | Pin expected SHA-256 checksums for downloaded JARs and align bundled JAR versions. |
+| `LIC-01` | **Medium** | Repo root & `mods/abyss-essentials/` | **Missing `LICENSE` file.** `fabric.mod.json` declares `GPL-3.0-or-later` and `package.json` declares `GPL-3.0`, but no `LICENSE` file exists on disk. | Add official GPLv3 `LICENSE` file before public release. |
+| `IMG-01` | **Low** | `ScreenshotTextureCache.java:173`, `PlayerHeadRenderer.java:173` | **Missing Pre-Decode PNG Dimension Guard.** `NativeImage.read(...)` decodes full PNG bitmaps without checking IHDR width/height first (decompression bomb risk on crafted small PNGs with huge dimensions). | Call `ScreenshotStore.readPngDimensions` (or byte-array IHDR parser) and enforce max dimensions (e.g., `<= 8192×8192` screenshots, `<= 1024×1024` avatars) prior to `NativeImage.read`. |
+| `DEAD-01` | **Low** | `mods/.../ui/PlainText.java` | **Unused Sanitization Helper.** `PlainText.fromUntrusted(...)` exists in `ui/` with **0 usages** across the codebase. Untrusted usernames/DM bodies go directly into `drawTextWithShadow` / `NotificationService.push`. | Wire `PlainText.fromUntrusted` (and strip `§` formatting / control chars where raw `String` is passed) across all social screens, toasts, pet names, and theme labels. |
+| `AUTH-01` | **Low** | `mods/.../auth/PortalSession.java` | **No Client-Side Expiry Pre-Check.** `session.json` is written with `0600` mode in `electron/main.cjs:271` (good on Unix; note Windows ACLs depend on user profile folder), but mod detects expiry only after the first `HTTP 401`. Also `AccountSwitcherScreen.java:101` reads it from disk every frame (`PERF-01`). | Cache session in memory with short TTL and parse optional `expiresAt` field; keep strict `0600`/user-only ACLs. |
+| `PRIV-01` | **Low** | `mods/.../world/WorldInviteInbox.java` | **DM World Invites Expose Addresses in Chat History.** Free-tunnel fallback mode transmits raw `playit/tailscale/LAN` addresses inside persistent DM messages. | Document clearly in UI (already warned for direct mode); prefer Relay mode once deployed. |
+| `BE-01` | **Low** | `backend-world-share/handler.mjs`, `server.mjs` | **In-Memory Rate Limit Map & Unwired Reference Server.** `rateBuckets` is process-local (won't share limits across multiple instances) and `server.mjs` fails closed (`resolveUser: () => null`). | Wire real Portal JWT verification + shared rate-limit store (Redis/Postgres) + periodic stale-bucket pruning before production launch. |
 
 ---
 
-## 3. Mandatory Security Gates for New Expansion Features (Phases 2–7)
+## 2. Existing Positive Security Controls (Verified)
+
+- **HTTPS Pinning & No Redirects:** `PortalApi.java` enforces `https://`, rejects `userInfo` in URLs, pins requests to `/api/` on the exact configured host, sets `Redirect.NEVER`, bounds timeouts (`10s`), and handles `401` expiry explicitly.
+- **Zero-Credential Account Switcher:** `AccountStore.java` stores only offline profile metadata (`^[A-Za-z0-9_]{3,16}$`, max `24`, deterministic UUID). Boot-time Microsoft/launcher session stays in memory only.
+- **Address Injection Defense:** `AddressValidator.java` passes all `28/28` tests rejecting schemes, traversal, shell metacharacters, control chars, em-dash spoofs, and invalid ports/octets.
+- **Relay Token & Framing Security:** `relay-server/token.go` enforces `>= 32`-byte HMAC-SHA256 secret, single-use `jti` replay protection, role binding (`host`/`guest`), max lifetime (`10 min`), and `relay-server/main.go` fails closed without TLS unless `--dev-insecure-loopback` is passed. `framing.go` caps frames at `32 KiB`.
+- **Screenshot Path Traversal Defense:** `ScreenshotStore.java` blocks `/`, `\`, `..`, `\0`, symlinks, hidden files, and Windows reserved device names (`CON`, `PRN`, `NUL`, `COM1–9`, `LPT1–9`).
+- **Electron Launcher Hygiene:** `electron/main.cjs` validates instance IDs, blocks private/loopback/reserved IPs in `parseHttpsUrl`, sets `mode: 0o600` on `session.json`, and `src/lib/abyssSupabase.js` uses only client-safe publishable keys.
+- **Zero Secrets in Repo:** Pattern scan confirmed no hardcoded private keys, passwords, or service-role secrets in source code.
+
+---
+
+## 3. Mandatory Security Gates for Future Phases (Phases 2–7)
 
 1. **Blockbench `.geo.json` & `.animation.json` Parser:**
-   - Reject files `> 256 KB`, JSON nesting depth `> 12`, `> 24` bones (Balanced/Low) / `> 48` (High), `> 256` cubes (High), or `NaN`/`Infinity`/extreme coordinates (`|coord| > 256` units).
-   - **NO arbitrary Molang / JS / script evaluation!** Pure numeric keyframes + tiny allowlisted math ops (`sin`, `cos`, `abs`, `clamp`) only.
-2. **Texture Vault (3D Cosmetics & Pets):**
-   - Reject non-HTTPS, non-allowlisted hosts, HTTP redirects (`Redirect.NEVER`), files `> 512 KB`, missing PNG magic header, or IHDR dimensions `> 512×512` (hard cap `1024×1024` only if atlas explicitly approved).
-   - Verify SHA-256 digest against signed/portal catalog before loading remote downloaded textures.
+   - Reject files `> 256 KB` (model) / `> 128 KB` (animation), JSON nesting `> 12`, cyclic bone trees, depth `> 8`, bones/cubes exceeding active `PerformanceProfile` cap, `NaN`/`Infinity`, or coordinates `|c| > 256`.
+   - **Strictly NO Molang / JavaScript / dynamic expression evaluation.**
+2. **Remote Asset Loading (`TextureVault`):**
+   - HTTPS-only, strict host allowlist, `Redirect.NEVER`, `512 KB` byte cap, **SHA-256 digest pinning**, PNG magic header + **IHDR dimension check prior to `NativeImage.read`**.
 3. **Custom Theme JSON Importer:**
-   - Validate strict hex ARGB syntax (`^#[0-9A-Fa-f]{6,8}$`), reject unknown keys, cap file size at `32 KB`, enforce readable minimum contrast warnings. Zero file-system path references allowed inside theme JSON.
+   - Max `32 KB`, strict `#RRGGBB`/`#AARRGGBB` regex validation, reject unknown keys, zero filesystem path references, minimum contrast warning.
 4. **Multiplayer Visual Sync (`abyss_sync_v1`):**
-   - Token-bound `senderUuid` validated server-side; **zero trust** in client-claimed friend lists, ownership, or IDs.
-   - **Zero arbitrary asset URLs** in peer packets — catalog IDs only!
-   - Monotonic `seq` replay check, `±30s` timestamp skew check, `1,024 B` frame cap, per-UUID token-bucket rate limit, `user_blocks` enforced server-side AND client-side.
-5. **No Secret Exposure Check:**
-   - Run automated secret scan (`rg` for keys/JWTs/passwords) before any Git push or production deploy.
-   - All player-facing cosmetics, pets, emotes, themes, and studio tools remain **100% free** (zero client-side payment SDKs).
+   - Token-bound `from` UID enforced server-side; **zero arbitrary URLs** in packets (catalog IDs only).
+   - `1,024 B` frame cap, monotonic `seq`, `±30s` timestamp skew check, per-UID token-bucket rate limits, bidirectional `user_blocks` enforcement (server + client), pet scale `[0.5, 1.5]` and animation speed `[0.5, 2.0]` clamping.
+5. **Free-Tier & Privacy Guarantees:**
+   - Zero telemetry trackers, zero ad SDKs, zero client-side payment gates. All player-facing features remain 100% free.

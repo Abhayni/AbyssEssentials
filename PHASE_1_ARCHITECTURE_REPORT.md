@@ -1,160 +1,183 @@
-# Abyss Essentials — Phase 1 Complete Architecture Report
+# Abyss Essentials — Phase 1 Architecture Report
 
 **Audit Date:** 2026-12-27  
-**Repository:** `/home/antigravity/Abhayni/AbyssEssentials` (`Abhayni/AbyssEssentials`, private, `main` @ `1697fdd` + local uncommitted Phase 1–6 & multiplayer work)  
-**Target Stack:** Minecraft Fabric `1.21.4` · Yarn `1.21.4+build.8` · Fabric Loader `0.20.1` · Fabric API `0.119.4+1.21.4` · Java `21` · Gradle Loom Remap `1.16.3`  
-**Portal Base:** `https://abyss-launcher.cloud.run`  
-**Mode:** Strictly **READ-ONLY** audit — zero source, Gradle, SQL, Go, JS, or Git files were modified.
+**Project:** Abyss Essentials (Minecraft Fabric `1.21.4`, Java `21`)  
+**Platforms:** Windows PC + Android Java launchers (e.g., PojavLauncher / compatible Java 21 runtimes — *real Android device testing not yet performed*)  
+**Commit Audited:** `6edff8b` (working tree clean before report refresh)  
+**Scope:** Phase 1 complete architecture audit & design only. No Phase 2 implementation started.
 
 ---
 
-## 1. Current Repository Inventory
+## 1. Repository Topology Overview
 
-### 1.1 Subprojects & Key Assets
-| Area | Path | Size / Count | Notes |
-| --- | --- | --- | --- |
-| Fabric Client Mod | `mods/abyss-essentials/` | **38 main `.java`** (8,145 lines), **6 test `.java`** | Packaged as `abyss-essentials-1.21.4-0.1.0.jar` (`240 KB` remapped; `244,822 B` in `public/assets/mods/`). |
-| Electron Launcher Shell | `electron/main.cjs`, `src/` | Modified (uncommitted) | Downloads `abyss-wardrobe-*-1.8.0.jar` from GitHub Releases while `public/assets/mods/` bundles stale `1.2.1` jars. |
-| Go TCP Relay | `relay-server/` | Zero-dep Go 1.24 + `deploy/` | TLS TCP mux relay with HMAC single-use tokens, per-guest write deadlines, `/kick/<guestUid>`. **Not deployed.** |
-| World-Share/Party Backend | `backend-world-share/` | Zero-dep Node.js handler | Reference backend for `/api/world-share/*` & `/api/party/*`. **Not deployed to live portal (`HTTP 404`).** |
-| Supabase Migrations | `supabase/migrations/` | 2 SQL files (metadata-only) | `20261227_phase33_world_hosting.sql`, `20261227_phase34_parties_and_fks.sql`. **Not applied to prod DB.** |
-| Existing Reports & Docs | Root `*.md`, `docs/*.md` | 11 docs/reports | `GLOBAL_MULTIPLAYER_AUDIT.md`, `PRODUCTION_DEPLOYMENT_AUDIT.md`, `ABYSS_ESSENTIALS_MASTER_REPORT.md`, etc. |
-
-### 1.2 Fabric Metadata & Mixin Footprint
-- **`fabric.mod.json`:** `id="abyss_essentials"`, `environment="client"`, `license="GPL-3.0-or-later"` (**root `LICENSE` file missing**), entrypoint `AbyssEssentialsClient`, depends on `fabricloader >=0.20.1`, `minecraft ~1.21.4`, `java >=21`, `fabric-api *`.
-- **`abyss-essentials.mixins.json`:** `compatibilityLevel="JAVA_21"`, `defaultRequire=1`, only **2 tiny client mixins**:
-  - `ScreenInvoker` (`@Invoker("addDrawableChild")`) — 14 lines
-  - `MinecraftClientAccessor` (`@Mutable @Accessor("session")`) — 18 lines
-- **Keybinds (`en_us.json` + `AbyssEssentialsClient.java`):** 11 remappable GLFW bindings (`O`, `I`, `J`, `U`, `H`, `Y`, `G`, `B`, `K`, `[`, `]`).
-
-### 1.3 Related Repositories (Read-Only Findings)
-| Repository | Relevance | Critical Architectural Finding |
+| Path | Role | Key Stack |
 | --- | --- | --- |
-| `Abhayni/AbyssBackend` | Node.js `>=20`, `/api/v1/*`, `/ws`, Supabase schema (`profiles`, `friendships`, `user_blocks`, `presence_state`, `notifications`) | Route prefix mismatch vs `https://abyss-launcher.cloud.run` (`/api/launcher/*`, `/api/cosmetics/*`). |
-| `Abhayni/AbyssLauncher` | Android ZalithLauncher 2 engine (`INTERNET`, `ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `specialUse` foreground service, `Terracotta/` module) | Primary Android target launcher; shares no compiled code with this repo yet. |
-| `Abhayni/AbyssWardrobeMod` | Already contains `AbyssCosmeticGeometry.java`, `AbyssCosmeticParticles.java`, `AbyssCosmeticsSync.java`, `AbyssEmoteWheelScreen.java`, `AbstractClientPlayerEntityMixin.java`, 12 cape PNGs, `backpack.png`, `jetpack.png` | **HIGH DUPLICATION RISK:** Also includes overlapping `AbyssFriendsScreen`, `AbyssPartyScreen`, `AbyssScreenshotsScreen`, `AbyssNotificationsScreen`. Must define clear ownership boundaries before Phase 3! |
+| `mods/abyss-essentials/` | Main Fabric client companion mod (`abyss_essentials` v`0.1.0`, 38 main Java classes + 6 JUnit test classes, 8,985 total src lines) | Java `21`, Fabric Loader `0.20.1`, Fabric API `0.119.4+1.21.4`, Yarn `1.21.4+build.8`, Loom `1.16.3`, Gradle `9.5.0` |
+| `electron/` + `src/` | Abyss Launcher PC (`v2.6.0`), React/Vite UI, Three.js/`skinview3d` 3D preview (`abyssCosmeticsEngine.js`), Electron IPC (`main.cjs`, `preload.cjs`, `wardrobe-library.cjs`) | Electron `33.2.0`, React `18.3.1`, Three.js / `skinview3d` `3.4.1`, Supabase JS `2.121.0` |
+| `src-tauri/` | Alternate Rust/Tauri shell (`abyss_core.rs`, `main.rs`, `tauri.conf.json`) | Rust / Tauri |
+| `relay-server/` | Standalone Go TLS TCP mux relay server (`framing.go`, `relay.go`, `token.go`, `main.go`, `relay_test.go`, Docker/Caddy/Fly deploy configs) | Go `1.24.3` |
+| `backend-world-share/` | Reference Node.js HTTP handler for World Share & Parties (`handler.mjs`, `stores.mjs`, `token.mjs`, `server.mjs`, `world_share.test.mjs`) | Node.js `v22.23.5` |
+| `supabase/migrations/` | Additive PostgreSQL migrations (`20261227_phase33_world_hosting.sql`, `20261227_phase34_parties_and_fks.sql`) | PostgreSQL / Supabase RLS |
+| `public/assets/mods/` | Bundled JARs (`abyss-essentials-1.21.4-0.1.0.jar`, `abyss-wardrobe-{1.21.1,1.21.4,1.21.11}-1.2.1.jar`) | Prebuilt JAR artifacts |
 
-### 1.4 Git Working Tree State
-- Tracked modified: **15 files** (unchanged during this Phase 1 audit).
-- Untracked existing phase deliverables: `accounts/`, `connection/`, `cosmetics/`, `mixin/MinecraftClientAccessor.java`, `net/`, `party/`, `screenshots/`, `world/`, 5 UI screens, `assets/`, `src/test/`, `relay-server/`, `backend-world-share/`, `supabase/`, docs/reports.
-- Phase 1 audit adds **only** the 7 `PHASE_1_*.md` files at repo root.
+### Existing Gradle Build Snapshot (`mods/abyss-essentials`)
+- **Command run:** `./gradlew build --no-daemon --warning-mode=all`
+- **Result:** `BUILD SUCCESSFUL in 1m 20s` (OpenJDK `21.0.13.0.3`, Gradle `9.5.0`, Loom `1.16.3`)
+- **Output:** `mods/abyss-essentials/build/remapped/abyss-essentials-1.21.4-0.1.0.jar` (`240 KB`, matches `public/assets/mods/abyss-essentials-1.21.4-0.1.0.jar` in size)
+- **Tests:** `53` total — **`52 PASSED`, `0 FAILED`, `1 SKIPPED`** (`ConnectionManagerTest.javaHostAndMultipleGuestsForwardThroughGoRelayBinary`, skipped because `/tmp/abyss-relay` binary is absent)
+- **Warnings observed:**
+  1. `build.gradle:31` — Groovy space-assignment deprecation (`exceptionFormat 'full'` → `exceptionFormat = 'full'`, Gradle 10).
+  2. `build.gradle:39` — `Task.project` access at execution time (configuration cache / Gradle 10).
+  3. `NotificationService.java:16,40` — deprecated `HudRenderCallback` API (Fabric API `0.119.4+1.21.4` provides `HudLayerRegistrationCallback`).
 
 ---
 
-## 2. Target Modular Architecture
+## 2. Current Mod Architecture (`com.abysslauncher.essentials`)
 
-The goal is to evolve `com.abysslauncher.essentials` into a clean, modular, low-overhead client architecture for both PC and Android without rewriting or duplicating existing Phase 1–6 systems.
-
-```mermaid
-flowchart TD
-    subgraph UI["UI & Theme Layer"]
-        TE["theme/ (AbyssTheme, ThemeRegistry, UiPrimitives, ResponsiveLayout)"]
-        SCR["ui/ (Existing Screens + CustomizationStudioScreen + EmoteWheelScreen)"]
-    end
-
-    subgraph CORE["Existing Core (Preserved)"]
-        AUTH["auth/ & api/ (PortalSession, PortalApi, LauncherApi)"]
-        SOC["friends/, party/, chat/, notify/"]
-        NETW["world/, connection/, net/ (Go Relay + Direct LAN)"]
-        UTIL["screenshots/, accounts/, config/"]
-    end
-
-    subgraph RENDER["New 3D & Animation Engine"]
-        REN["render/ (ModelCache, TextureVault, RenderBudget, FeatureLayers)"]
-        COS["cosmetics/ (CosmeticRegistry, CosmeticRenderer, WardrobeBridge)"]
-        PET["pets/ (PetRegistry, PetStateStore, PetRenderer, PetFollowController)"]
-        ANIM["animation/ (AnimationClip, AnimationStateMachine, BonePose, EmoteController)"]
-    end
-
-    subgraph SYNC["New Multiplayer Visual Sync"]
-        PROTO["sync/ (VisualSyncClient, SyncPacketCodec, SyncRateLimiter, VisibilityPolicy)"]
-    end
-
-    subgraph OPT["Platform Optimization"]
-        PROF["perf/ (QualityProfile: High/Balanced/Low-End, GpuBudget, TouchHelper)"]
-    end
-
-    TE --> SCR
-    OPT --> REN
-    OPT --> TE
-    ANIM --> COS
-    ANIM --> PET
-    REN --> COS
-    REN --> PET
-    PROTO --> COS
-    PROTO --> PET
-    PROTO --> ANIM
-    AUTH --> PROTO
-    SOC --> PROTO
-    NETW --> PROTO
-    UTIL --> SCR
+```text
+AbyssEssentialsClient (ClientModInitializer — 11 keybinds, Pause/Multiplayer hooks, tick loop)
+ ├── auth/        PortalSession (reads abyss_essentials/session.json)
+ ├── config/      EssentialsConfig (config/abyss-essentials.json)
+ ├── api/         PortalApi (HTTPS client, host pinning, Retry-After, 401 flag), LauncherApi
+ ├── friends/     FriendsApi
+ ├── chat/        ChatApi
+ ├── party/       PartyApi, PartyState
+ ├── cosmetics/   CosmeticsApi, CosmeticsManager (local manifest + client particle emotes)
+ ├── accounts/    AccountStore (offline metadata only)
+ ├── net/         AddressValidator, ServerJoinHelper
+ ├── connection/  AbyssConnectionManager, ConnectionProvider, DirectConnectionProvider,
+ │                RelayConnectionProvider (9-byte mux protocol), ConnectionHealthMonitor,
+ │                ConnectionSessionManager, PlatformSupport
+ ├── world/       WorldHostingApi, WorldHostingHelper, WorldHostingState, WorldInviteInbox
+ ├── notify/      NotificationPrefs, NotificationService (25s bootstrap poll + HUD toasts)
+ ├── screenshots/ ScreenshotStore (pure-JVM), ScreenshotTextureCache (async NativeImage LRU)
+ ├── mixin/       ScreenInvoker, MinecraftClientAccessor
+ └── ui/          AbyssFriendsScreen (857L), WorldHostingScreen (1304L),
+                  ScreenshotManagerScreen (568L), CosmeticsScreen (402L),
+                  AccountSwitcherScreen (326L), PlayerHeadRenderer (327L), PlainText (9L — unused)
 ```
 
-### 2.1 Core Architectural Principles
-1. **Zero Duplicate Systems:** Extend existing `cosmetics/`, `ui/`, `connection/`, and `config/` packages in place; never create a second `FriendsScreen`, `PartyApi`, or `ScreenshotStore`.
-2. **Clear `AbyssWardrobeMod` Boundary:**
-   - **Option A (Recommended):** Consolidate *social/party/hosting/screenshots/accounts/theme* strictly in `abyss_essentials`, and *either* embed/consume the `abyss_wardrobe` 3D geometry & cape assets as a single authoritative renderer (`WardrobeBridge`) when loaded, **or** deprecate the duplicate social screens inside `AbyssWardrobeMod` in a separate coordinated repo change.
-   - **Runtime Guard:** Keep `CosmeticsManager.isWardrobeModLoaded()` and ensure `abyss_essentials` skips rendering duplicate player cosmetics when `abyss_wardrobe` is actively rendering the same slot (prevents double-wings/double-capes and double-armor mixin crashes).
-3. **Pure-JVM Logic Separation:** Keep parsers, animation state machines, packet codecs, rate limiters, and profile math free of OpenGL/Minecraft client singletons so JUnit 5 tests continue running headless in `<1s` (matching the existing `AddressValidatorTest`, `AccountStoreTest`, and `ScreenshotStoreTest` pattern).
-4. **Data-Driven Free-Forever Assets:** All cosmetics, pets, themes, and emotes load from validated JSON definitions + bounded PNG textures with zero paywalls, coins, or locked tiers.
-5. **100% Decoupled Visual Sync:** Gameplay traffic stays strictly on Minecraft / Go TCP relay. Visual cosmetic/pet/emote sync uses a compact versioned side-channel protocol (details in `PHASE_1_MULTIPLAYER_DESIGN.md`) — **never** Supabase database polling or REST packets per tick.
+### Key Architectural Strengths
+1. **Clean Pure-JVM Separation:** `AccountStore`, `AddressValidator`, `ScreenshotStore`, `WorldInviteInbox`, `ConnectionSessionManager`, `ConnectionHealthMonitor`, and `PortalApi.validateAndResolve` have zero Minecraft client dependency, enabling fast JUnit 5 testing (`52/53` passing without launching MC).
+2. **Minimal Mixin Footprint:** Only two narrow accessor/invoker mixins (`ScreenInvoker`, `MinecraftClientAccessor`) — low conflict risk with Sodium, Iris, ModMenu, and other Fabric mods.
+3. **Pluggable Hosting Transport:** `ConnectionProvider` cleanly decouples `DirectConnectionProvider` and `RelayConnectionProvider`, speaking the exact 9-byte binary mux frame format implemented in `relay-server/framing.go`.
+4. **Honest Zero-Credential Account Switcher:** `AccountStore` stores only offline usernames + deterministic `OfflinePlayer:` UUIDs.
+
+### Key Architectural Bottlenecks
+1. **Monolithic, Hand-Laid-Out Screens:** `WorldHostingScreen` (1,304 lines) and `AbyssFriendsScreen` (857 lines) mix networking, state management, hit-testing, and hardcoded `context.fill(...)` / pixel offsets. No shared theme tokens, reusable widgets, or touch-friendly hit targets.
+2. **Zero In-Mod 3D Rendering:** `abyss-essentials` contains **no** `FeatureRenderer`, **no** custom player model attachments, **no** pet entity/renderer, and **no** Blockbench `.geo.json` loader. It delegates cape/3D visuals to an external mod (`abyss_wardrobe` / `abysswardrobe`) via `abyss_wardrobe/cosmetics_manifest.json`.
+3. **Split Launcher vs. Mod Cosmetics Engine:** The Electron launcher (`src/lib/abyssCosmeticsEngine.js`) already defines canonical `ATTACHMENT_POINTS` (`HEAD`, `BODY`, `BACK`, `LEFT_SHOULDER`, `RIGHT_SHOULDER`, `LEFT_FOOT`, `RIGHT_FOOT`, `PET_FOLLOWER`, `AURA_CENTER`) and a 72-item catalog (`src/lib/localAbyssCatalog.js`), but only for Three.js/WebGL previews — nothing shares a schema with the Fabric mod.
+4. **External Bundle Version Drift:** `public/assets/mods/` bundles `abyss-wardrobe-1.21.4-1.2.1.jar` (22 KB, cape-only mixins), while `electron/main.cjs:948,1083` fetches `v1.8.0` from GitHub Releases.
+5. **Polling-Only Social Updates:** `NotificationService` polls `/api/launcher/bootstrap` every `25s` and `AccountSwitcherScreen.render()` performs disk I/O (`PortalSession.read()`) on every rendered frame.
+6. **Single-Use Dead Helper:** `PlainText.java` exists but has zero call sites across the mod.
 
 ---
 
-## 3. Existing Class-to-Target-Architecture Mapping (All 38 Classes)
+## 3. Recommended Target Modular Architecture
 
-Every existing class is preserved and mapped cleanly to its architectural layer:
+The proposed architecture keeps **zero unnecessary duplicate classes**, preserves all working Phase 1–6 features, and isolates new systems into cohesive, testable packages under `com.abysslauncher.essentials`:
 
-| Existing Package / Class | Lines | Target Layer | Action in Future Phases |
-| --- | ---: | --- | --- |
-| `AbyssEssentialsClient` | 275 | Bootstrap / Entrypoint | Register `FeatureRenderer`, client tick hooks, `ThemeEngine`, `QualityProfile`, and `VisualSyncClient` lifecycle. |
-| `api/LauncherApi` | 20 | Core API | Preserve as-is. |
-| `api/PortalApi` | 169 | Core API | Preserve; reuse for `/api/cosmetics/*` and future `/api/visual-sync/token` metadata calls. |
-| `auth/PortalSession` | 30 | Core Auth | Preserve; add optional expiration claim awareness when launcher writes `expiresAt`. |
-| `config/EssentialsConfig` | 53 | Core Config | Extend with `themeId`, `qualityProfile` (`AUTO`/`HIGH`/`BALANCED`/`LOW`), `cosmeticVisibility`, `activePetId`, `studioFavorites`. |
-| `friends/FriendsApi` | 27 | Social Integration | Preserve; expose friend UUID set to `VisibilityPolicy`. |
-| `chat/ChatApi` | 17 | Social Integration | Preserve. |
-| `party/PartyApi`, `PartyState` | 76, 110 | Social Integration | Preserve; expose party member UUID set to `VisibilityPolicy` (party-only visibility mode). |
-| `notify/NotificationPrefs`, `NotificationService` | 22, 274 | UI & Notify | Migrate `HudRenderCallback` → `HudLayerRegistrationCallback` (Fabric 1.21.4 non-deprecated) & consume `AbyssTheme` tokens. |
-| `net/AddressValidator` | 207 | Networking Security | Preserve; reuse URI/host validation patterns for remote asset fetchers. |
-| `net/ServerJoinHelper` | 153 | Networking | Preserve; trigger `VisualSyncClient.onServerJoin/Leave`. |
-| `connection/*` (7 classes) | 875 | Connection Engine | Preserve; reuse `PlatformSupport` to detect Android launchers & seed `QualityProfile.AUTO`. |
-| `world/*` (4 classes) | 1,081 | World Hosting | Preserve; notify `VisualSyncClient` when integrated server hosts friends. |
-| `screenshots/ScreenshotStore` | 252 | Utilities | Preserve; reuse PNG signature/dimension validation helper for texture imports. |
-| `screenshots/ScreenshotTextureCache` | 210 | Render / Cache | Refactor shared bounded LRU `NativeImageBackedTexture` eviction pattern into `render/TextureVault` (keep wrapper in place). |
-| `accounts/AccountStore` | 180 | Utilities | Preserve; emit profile-change event so `CosmeticsManager` and `PetStateStore` reload active profile cleanly. |
-| `mixin/ScreenInvoker` | 14 | Mixin | Preserve. |
-| `mixin/MinecraftClientAccessor` | 18 | Mixin | Preserve. |
-| `cosmetics/CosmeticsApi` | 37 | Cosmetics | Preserve `/api/cosmetics/equip` & `/api/cosmetics/favorite`; add optional manifest/preset sync endpoint later. |
-| `cosmetics/CosmeticsManager` | 259 | Cosmetics | Evolve from metadata+particle-only into authoritative state store (`CosmeticRegistry` + local manifest + slot delegation to `WardrobeBridge` / `CosmeticRenderer`). |
-| `ui/PlainText` | 8 | UI Primitives | Preserve and reuse for **all** untrusted pet nicknames, cosmetic names, and theme labels. |
-| `ui/PlayerHeadRenderer` | 326 | UI & Cache | Preserve HTTPS host allowlist & `512 KB` cap; apply `AbyssTheme` fallback colors. |
-| `ui/AbyssFriendsScreen` | 856 | Social UI | Replace hardcoded `0xAARRGGBB` literals with `AbyssTheme` tokens + `ResponsiveLayout` touch sizing. |
-| `ui/WorldHostingScreen` | 1,303 | World UI | Same theme token + touch-sizing migration; consider extracting sub-panels (`HostSettingsPanel`, `InviteListPanel`) without altering behavior. |
-| `ui/CosmeticsScreen` | 401 | Cosmetics UI | Evolve into **Customization Studio** host (3D live player preview widget, Cosmetics / Pets / Emotes / Themes tabs) with `AbyssTheme`. |
-| `ui/ScreenshotManagerScreen` | 567 | Utilities UI | Replace hardcoded colors with `AbyssTheme` tokens + touch hit targets. |
-| `ui/AccountSwitcherScreen` | 325 | Utilities UI | Replace hardcoded colors with `AbyssTheme` tokens + touch hit targets. |
-
-> **Hardcoded Color Audit:** Currently **282** raw `0xAARRGGBB` color literals exist across `ui/` and `notify/`. Centralizing them into `AbyssTheme` eliminates duplication and unlocks instant Light/Dark/Obsidian/Magma/Void/High-Contrast themes.
+```text
+com.abysslauncher.essentials
+ ├── AbyssEssentialsClient.java        (existing entrypoint — wire new modules here)
+ ├── config/
+ │    ├── EssentialsConfig.java        (existing — add themeId, perfProfile, visibility prefs)
+ │    └── PerformanceProfile.java      (NEW — HIGH / BALANCED / LOW_END budgets & gates)
+ ├── ui/                               (existing package evolved)
+ │    ├── theme/                       (NEW — AbyssTheme, ThemePalette, ThemeRegistry, ThemeJsonLoader)
+ │    ├── widget/                      (NEW — AbyssPill, AbyssCard, AbyssScrollList, AbyssModal)
+ │    ├── studio/                      (NEW — CustomizationStudioScreen, PreviewViewport3D)
+ │    └── [existing screens migrated incrementally onto theme/ + widget/]
+ ├── model/                            (NEW — pure-JVM 3D geometry & asset cache)
+ │    ├── GeoModel.java                (Blockbench Bedrock .geo.json AST — bones, pivots, cubes, UVs)
+ │    ├── GeoModelParser.java          (strictly validated parser, zero script eval)
+ │    ├── ModelCache.java              (LRU parsed model cache + LOD hints)
+ │    ├── TextureVault.java            (replaces scattered loading; SHA-256 + IHDR guard + GPU LRU)
+ │    └── GpuResourceRegistry.java     (central NativeImage/texture disposal on disconnect/shutdown)
+ ├── animation/                        (NEW — reusable pure-JVM animation engine)
+ │    ├── AnimationClip.java           (keyframes, linear/catmullrom/step, allowlisted easing)
+ │    ├── AnimationParser.java         (Bedrock .animation.json subset, zero Molang JS eval)
+ │    ├── AnimationChannel.java        (bone position/rotation/scale tracks)
+ │    ├── AnimationStateMachine.java   (IDLE, WALK, RUN, FLY, SIT, SLEEP, DANCE, EMOTE + crossfades)
+ │    ├── BonePose.java                (mutable pooled transform — zero per-frame GC churn)
+ │    └── AnimationController.java     (evaluates clips + blends layers per entity/player)
+ ├── render/                           (NEW — Minecraft 1.21.4 rendering integration)
+ │    ├── CosmeticFeatureRenderer.java (LivingEntityFeatureRendererRegistrationCallback attachment)
+ │    ├── AttachmentAnchor.java        (aligned with launcher ATTACHMENT_POINTS enum)
+ │    ├── GeoMeshRenderer.java         (VertexConsumer emitter from GeoModel + BonePose tree)
+ │    ├── CosmeticRenderState.java     (1.21.4 EntityRenderState snapshot sidecar)
+ │    └── RenderBudgetTracker.java     (per-frame bone/draw/particle/distance cull budget)
+ ├── cosmetics/                        (existing package evolved)
+ │    ├── CosmeticsApi.java            (existing — reuse)
+ │    ├── CosmeticsManager.java        (existing — extend with 3D model refs & manifest v2)
+ │    ├── CosmeticDefinition.java      (NEW — schema matching localAbyssCatalog.js)
+ │    └── CosmeticRegistry.java        (NEW — catalog index + free-tier invariant)
+ ├── pets/                             (NEW — client-side visual pets, zero server-mod requirement)
+ │    ├── PetDefinition.java           (species, modelId, anchorMode: SHOULDER | FOLLOWER)
+ │    ├── PetInstance.java             (local physics follow/hover smoothing + state machine)
+ │    ├── PetManager.java              (tracks self + nearby synced players' pets, capped)
+ │    └── PetRenderer.java             (renders via GeoMeshRenderer + AnimationController)
+ ├── emotes/                           (NEW — extracted from CosmeticsManager.playEmote)
+ │    ├── EmoteDefinition.java         (id, clipId, particleFx, loop, allowMovement)
+ │    ├── EmoteManager.java            (playback, cooldown, cancellation on hurt/move)
+ │    └── EmotePlayerBridge.java       (optional playerAnimator 2.0.x hook or vanilla fallback)
+ ├── sync/                             (NEW — multiplayer visual sync, Phase 5+)
+ │    ├── VisualSyncProtocol.java      (abyss_sync_v1 codec, versioning, strict validation)
+ │    ├── VisualSyncClient.java        (WebSocket/Relay control channel + reconnect backoff)
+ │    ├── RemotePlayerStateStore.java  (TTL cache of remote cosmetics/pet/emote/anim states)
+ │    └── VisibilityPolicy.java        (ALL / FRIENDS_ONLY / SELF_ONLY + blocklist enforcement)
+ ├── social/                           (facade mapping existing friends/, party/, chat/, notify/)
+ │    └── [KEEP existing friends/, party/, chat/, notify/ packages intact — no duplicates]
+ ├── connection/                       (existing — keep intact; add TLS hostname fix in Phase 2)
+ ├── world/                            (existing — keep intact; fix invite set caps in Phase 2)
+ ├── screenshots/                      (existing — keep intact; add removed() dispose + IHDR guard)
+ └── accounts/                         (existing — keep intact; cache PortalSession in memory)
+```
 
 ---
 
-## 4. Proposed New Modules (Not Yet Implemented)
+## 4. Mapping Existing Classes to Target Architecture
 
-| Package | Responsibility | Pure-JVM Testable? |
+| Existing Class | Action | Target Role |
 | --- | --- | --- |
-| `com.abysslauncher.essentials.theme` | `AbyssTheme` tokens, `ThemeRegistry` (built-in Obsidian/Magma, Void Cyan, Midnight, Light, High-Contrast + validated JSON custom themes), `UiPrimitives` (rounded cards/pills/bars), `ResponsiveLayout` (PC + Android touch padding). | Yes (JSON parsing, contrast ratio checks, layout math). |
-| `com.abysslauncher.essentials.render` | `BlockbenchGeoParser` (`.geo.json` v1.12.0), `ModelCache` (bounded LRU, ref-counted GPU disposal), `TextureVault` (bounded PNG decoder + VRAM cap), `PlayerCosmeticFeatureRenderer` (`FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel>`). | Parser & LRU cache: Yes. GL upload: Client-only. |
-| `com.abysslauncher.essentials.animation` | `AnimationClip`, `KeyframeTrack` (linear/catmullrom/step), `BonePose`, `AnimationStateMachine` (`IDLE`, `WALKING`, `RUNNING`, `FLYING`, `SITTING`, `SLEEPING`, `DANCING`), `EmoteController` (optional `PlayerAnimator` bridge). | Yes (timeline sampling, transitions, clamping). |
-| `com.abysslauncher.essentials.pets` | `PetDefinition`, `PetRegistry`, `PetStateStore`, `PetFollowController` (local smooth spring follow/perch — no server entity desync!), `PetFeatureRenderer` / world-space renderer. | Yes (kinematics, state selection). |
-| `com.abysslauncher.essentials.sync` | `SyncPacketCodec` (binary/compact JSON v1 with hard caps), `SyncRateLimiter` (token bucket per UUID), `VisibilityPolicy` (`EVERYONE`/`FRIENDS`/`PARTY`/`SELF_ONLY`), `VisualSyncClient` (WebSocket/relay side-channel with reconnect & exponential backoff). | Yes (codec fuzzing, rate limits, auth rules). |
-| `com.abysslauncher.essentials.perf` | `QualityProfile` (`HIGH`, `BALANCED`, `LOW_END`, `AUTO`), `RenderBudget` (distance cull, max visible pets/cosmetics, particle cap, animation Hz throttle), `TouchHelper` (min 28–36 scaled px targets). | Yes (budget math, heuristic selection). |
+| `AbyssEssentialsClient` | **Keep & Extend** | Bootstraps theme, `PerformanceProfile`, `ModelCache`, `PetManager`, `EmoteManager`, `VisualSyncClient`, HUD layer registration. |
+| `EssentialsConfig` | **Keep & Extend** | Adds `themeId`, `performanceProfile`, `visualVisibility`, `maxVisiblePets`, `touchUiScale`, `emoteWheelEnabled`. |
+| `PortalSession` | **Keep & Wrap** | Add cached in-memory TTL snapshot so `AccountSwitcherScreen` stops doing disk I/O every frame. |
+| `PortalApi`, `LauncherApi` | **Keep** | Existing HTTPS client with strict host pinning & 401 expiry flag. |
+| `FriendsApi`, `ChatApi`, `PartyApi`, `PartyState` | **Keep** | Social data layer — no duplicate classes created. |
+| `CosmeticsApi` | **Keep** | Backend equip/favorite persistence. |
+| `CosmeticsManager` | **Evolve** | Keep manifest v1 write compatibility (`abyss_wardrobe/cosmetics_manifest.json`); extract emote playback into `emotes/EmoteManager`; feed 3D defs into `CosmeticRegistry`. |
+| `NotificationService`, `NotificationPrefs` | **Keep & Migrate** | Replace deprecated `HudRenderCallback` with `HudLayerRegistrationCallback`; route untrusted text through `PlainText.fromUntrusted`. |
+| `ScreenshotStore`, `ScreenshotTextureCache` | **Keep & Harden** | Add IHDR dimension check inside `decodeAndScale`; call `dispose` in `Screen.removed()`. |
+| `PlayerHeadRenderer` | **Refactor into `TextureVault`** | Preserve allowlist, `Redirect.NEVER`, size cap; **fix broken GPU LRU eviction & hash collision IDs**. |
+| `PlainText` | **Keep & Adopt** | Actually call `PlainText.fromUntrusted(...)` in all UI screens, toasts, pet names, and theme labels. |
+| `AbyssFriendsScreen`, `WorldHostingScreen`, `CosmeticsScreen`, `ScreenshotManagerScreen`, `AccountSwitcherScreen` | **Keep & Restyle** | Incrementally migrate hardcoded colors/pills to `ui/theme/` + `ui/widget/` with 44px-equivalent touch-scaled tap targets. |
+| `AbyssConnectionManager`, `RelayConnectionProvider`, `DirectConnectionProvider`, `ConnectionHealthMonitor`, `ConnectionSessionManager`, `PlatformSupport` | **Keep & Harden** | Fix missing TLS endpoint identification (`HTTPS`) in `RelayConnectionProvider.openTransport`. |
+| `WorldHostingApi`, `WorldHostingHelper`, `WorldHostingState`, `WorldInviteInbox` | **Keep & Harden** | Replace `REVOKED_MESSAGE_IDS.clear()` and unbounded `SEEN_MESSAGE_IDS` with bounded FIFO/LRU sets. |
+| `AccountStore`, `MinecraftClientAccessor`, `ScreenInvoker` | **Keep** | Unchanged minimal footprint. |
 
 ---
 
-## 5. Key Build & Structural Risks to Resolve Early
-1. **Duplicate Mod Surface (`AbyssEssentials` vs `AbyssWardrobeMod`):** Shipping both with overlapping Friends/Party/Screenshots/Cosmetics screens confuses players and risks duplicate rendering or keybind clashes.
-2. **Launcher Jar Drift:** `electron/main.cjs` downloads `abyss-wardrobe-*-1.8.0.jar`, whereas `public/assets/mods/` contains `1.2.1` jars and references stale comments (`v1.2.1` on lines 815/840).
-3. **Oversized UI Class:** `WorldHostingScreen.java` is `1,303` lines — extract reusable UI widgets (`UiPrimitives`) during Theme Engine migration before adding Customization Studio.
-4. **Missing Root `LICENSE` File:** `fabric.mod.json` declares `GPL-3.0-or-later`; add standard GPLv3 text file (pending approval) before public distribution.
-5. **Backend Route Prefix Drift:** `https://abyss-launcher.cloud.run` routes return `404` on `/api/world-share/*` and `/api/party/*`, while `Abhayni/AbyssBackend` serves `/api/v1/*`.
+## 5. High-Level System Dataflow
+
+```mermaid
+flowchart LR
+    Launcher["Abyss Launcher (PC / Android)"] -->|"session.json + cosmetics_manifest.json"| Mod["Abyss Essentials Mod (1.21.4)"]
+    Portal["Abyss Portal / Backend API (HTTPS)"] <-->|"REST: Friends, Parties, World Share, Cosmetics"| Mod
+    Relay["Abyss Go TLS Relay"] <-->|"9B Mux Frames: World Hosting"| Mod
+    SyncSvc["Visual Sync Channel (abyss_sync_v1)"] <-->|"WSS/TLS: Cosmetics, Pets, Emotes, States"| Mod
+    Mod -->|"Pure-JVM Parse + Validate"| ModelCache["GeoModelParser + ModelCache"]
+    Mod -->|"SHA-256 + IHDR + GPU LRU"| TextureVault["TextureVault + GpuResourceRegistry"]
+    ModelCache --> AnimEngine["AnimationController (State Machine)"]
+    AnimEngine --> Renderer["CosmeticFeatureRenderer + PetRenderer"]
+    TextureVault --> Renderer
+    Perf["PerformanceProfile (HIGH/BALANCED/LOW_END)"] -->|"LOD, Max Pets, Particle & Bone Caps"| Renderer
+```
+
+---
+
+## 6. Key Design Principles & Strict Rules Compliance
+- **100% Original Abyss Branding:** All schemas, model names, UI tokens, and packet identifiers use `abyss_essentials` / `Abyss`. Zero proprietary Essential Mod code or assets.
+- **100% Free Player-Facing Features:** Zero paywalls, zero ad SDKs, zero client-side purchase gates in the mod.
+- **No Server-Mod Requirement for Visuals:** 3D cosmetics, pets, and emotes render entirely client-side on vanilla/Fabric/Paper servers using the external `abyss_sync_v1` channel when players opt in.
+- **Zero Duplicate Classes:** Existing social, world hosting, screenshot, account, and relay packages are retained and extended in place.

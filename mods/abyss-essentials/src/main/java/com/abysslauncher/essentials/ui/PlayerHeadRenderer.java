@@ -17,7 +17,6 @@ import java.util.Base64;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -53,28 +52,33 @@ public final class PlayerHeadRenderer {
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
 
-    private static final Map<String, CacheEntry> CACHE = new ConcurrentHashMap<>();
+    private static final int MAX_AVATAR_DIMENSION = 1024;
+    private static final Map<String, CacheEntry> CACHE = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(64, 0.75f, true));
 
     private PlayerHeadRenderer() {}
 
     public static void draw(DrawContext context, TextRenderer textRenderer, JsonObject player,
                             String fallbackName, String portalHost, int x, int y, int size, int statusRank) {
-        String name = firstNonBlank(player, fallbackName, "username", "fromUsername");
+        String name = PlainText.sanitize(firstNonBlank(player, fallbackName, "username", "fromUsername"));
         String cacheKey = extractCacheKey(player, portalHost);
         Identifier texture = null;
         if (cacheKey != null) {
-            CacheEntry entry = CACHE.get(cacheKey);
-            if (entry == null) {
-                if (CACHE.size() >= MAX_CACHE_ENTRIES) {
-                    evictOldest();
+            CacheEntry entry;
+            synchronized (CACHE) {
+                entry = CACHE.get(cacheKey);
+                if (entry == null) {
+                    if (CACHE.size() >= MAX_CACHE_ENTRIES) {
+                        evictOldest(MinecraftClient.getInstance());
+                    }
+                    CACHE.put(cacheKey, CacheEntry.createPending());
+                    startLoad(cacheKey, player, portalHost);
+                } else if (entry.textureId != null) {
+                    texture = entry.textureId;
+                } else if (!entry.pending && System.currentTimeMillis() >= entry.retryAfterMs) {
+                    CACHE.put(cacheKey, CacheEntry.createPending());
+                    startLoad(cacheKey, player, portalHost);
                 }
-                CACHE.put(cacheKey, CacheEntry.createPending());
-                startLoad(cacheKey, player, portalHost);
-            } else if (entry.textureId != null) {
-                texture = entry.textureId;
-            } else if (!entry.pending && System.currentTimeMillis() >= entry.retryAfterMs) {
-                CACHE.put(cacheKey, CacheEntry.createPending());
-                startLoad(cacheKey, player, portalHost);
             }
         }
 
@@ -152,7 +156,7 @@ public final class PlayerHeadRenderer {
                 int h = prepared.getHeight();
                 client.execute(() -> {
                     try {
-                        String path = "heads/" + Integer.toHexString(cacheKey.hashCode()) + "_" + Math.abs(cacheKey.length());
+                        String path = "heads/" + sha256Short(cacheKey);
                         Identifier id = Identifier.of("abyss_essentials", path);
                         NativeImageBackedTexture tex = new NativeImageBackedTexture(prepared);
                         client.getTextureManager().registerTexture(id, tex);
@@ -170,6 +174,11 @@ public final class PlayerHeadRenderer {
     }
 
     private static NativeImage prepareHeadImage(byte[] pngBytes, boolean forceFullSquare) throws IOException {
+        int[] dims = com.abysslauncher.essentials.screenshots.ScreenshotStore.readPngDimensionsFromBytes(pngBytes);
+        if (dims[0] <= 0 || dims[1] <= 0
+                || dims[0] > MAX_AVATAR_DIMENSION || dims[1] > MAX_AVATAR_DIMENSION) {
+            throw new IOException("Avatar PNG dimensions rejected.");
+        }
         NativeImage source = NativeImage.read(pngBytes);
         int w = source.getWidth();
         int h = source.getHeight();
@@ -289,15 +298,40 @@ public final class PlayerHeadRenderer {
         return cleaned;
     }
 
-    private static void evictOldest() {
+    private static void evictOldest(MinecraftClient client) {
         var it = CACHE.entrySet().iterator();
         int removed = 0;
         while (it.hasNext() && removed < 16) {
             var entry = it.next();
-            if (!entry.getValue().pending && entry.getValue().textureId == null) {
+            CacheEntry val = entry.getValue();
+            if (!val.pending) {
                 it.remove();
                 removed++;
+                Identifier id = val.textureId;
+                if (id != null && client != null) {
+                    client.execute(() -> {
+                        try {
+                            client.getTextureManager().destroyTexture(id);
+                        } catch (RuntimeException ignored) {
+                            // Ignore if already destroyed during shutdown.
+                        }
+                    });
+                }
             }
+        }
+    }
+
+    private static String sha256Short(String input) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(input.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(24);
+            for (int i = 0; i < 12; i++) {
+                sb.append(String.format(Locale.ROOT, "%02x", digest[i] & 0xFF));
+            }
+            return sb.toString();
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
         }
     }
 

@@ -10,6 +10,9 @@ import com.abysslauncher.essentials.friends.FriendsApi;
 import com.abysslauncher.essentials.net.ServerJoinHelper;
 import com.abysslauncher.essentials.party.PartyApi;
 import com.abysslauncher.essentials.party.PartyState;
+import com.abysslauncher.essentials.ui.theme.ThemePalette;
+import com.abysslauncher.essentials.ui.theme.ThemeRegistry;
+import com.abysslauncher.essentials.ui.widget.AbyssUiHelper;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -245,27 +248,27 @@ public final class AbyssFriendsScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        ThemePalette p = ThemeRegistry.activePalette();
         renderBackground(context, mouseX, mouseY, delta);
-        context.fill(0, 0, width, height, 0xE90B090A);
+        context.fill(0, 0, width, height, p.bgOverlay());
         int left = Math.max(10, width / 2 - 190);
         int right = Math.min(width - 10, width / 2 + 190);
-        context.fill(left, 8, right, height - 8, 0xF3151112);
-        context.fill(left, 8, right, 11, 0xFFFF5B24);
-        context.drawCenteredTextWithShadow(textRenderer, "Abyss Essentials", width / 2, 16, 0xFFFF7A36);
-        context.drawCenteredTextWithShadow(textRenderer, "Friends  •  Requests  •  Party  •  Chat", width / 2, 24, 0xFFB8A7A0);
-        drawPill(context, left + 12, 14, 68, 16, 0xFF2B1C1D, 0xFFFF8A55, "Screenshots", 0xFFFFC49A);
-        drawPill(context, right - 74, 14, 62, 16, 0xFF12343B, 0xFF22D3EE, "Host World", 0xFF9DECF9);
+        AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.accent());
+        context.drawCenteredTextWithShadow(textRenderer, "Abyss Essentials", width / 2, 16, p.accent());
+        context.drawCenteredTextWithShadow(textRenderer, "Friends  •  Requests  •  Party  •  Chat", width / 2, 24, p.textSecondary());
+        drawPill(context, left + 12, 14, 68, 16, p.surfaceAlt(), p.accent(), "Screenshots", p.textPrimary());
+        drawPill(context, right - 74, 14, 62, 16, p.surfaceAlt(), p.info(), "Host World", p.info());
 
-        if ("friends".equals(tab)) renderFriends(context, left, right);
-        else if ("requests".equals(tab)) renderRequests(context, left, right);
+        if ("friends".equals(tab)) renderFriends(context, p, left, right);
+        else if ("requests".equals(tab)) renderRequests(context, p, left, right);
         else if ("party".equals(tab)) renderParty(context, left, right);
-        else renderChat(context, left, right);
-        if (!notice.isBlank()) context.drawCenteredTextWithShadow(textRenderer, notice, width / 2, height - 69, 0xFF78E6A2);
-        if (!error.isBlank()) context.drawCenteredTextWithShadow(textRenderer, error, width / 2, height - 57, 0xFFFF8D7D);
+        else renderChat(context, p, left, right);
+        if (!notice.isBlank()) context.drawCenteredTextWithShadow(textRenderer, notice, width / 2, height - 69, p.success());
+        if (!error.isBlank()) context.drawCenteredTextWithShadow(textRenderer, error, width / 2, height - 57, p.danger());
         super.render(context, mouseX, mouseY, delta);
     }
 
-    private void renderFriends(DrawContext context, int left, int right) {
+    private void renderFriends(DrawContext context, ThemePalette p, int left, int right) {
         List<JsonObject> friends = objects(snapshot.get("friends"));
         friends.sort(Comparator.comparingInt((JsonObject f) -> statusRank(f)).reversed());
         String portalHost = session.portalUri().getHost();
@@ -288,24 +291,24 @@ public final class AbyssFriendsScreen extends Screen {
             if (hasJoin) {
                 boolean confirmingJoin = confirmJoin.equals(id);
                 drawPill(context, right - 116, y + 9, 48, 16,
-                        confirmingJoin ? 0xFF4A2E0D : 0xFF12382D,
-                        confirmingJoin ? 0xFFF59E0B : 0xFF34D399,
+                        confirmingJoin ? p.cardActive() : p.surfaceAlt(),
+                        confirmingJoin ? p.warning() : p.success(),
                         confirmingJoin ? "Join?" : "Join",
-                        confirmingJoin ? 0xFFFDE68A : 0xFF86EFAC);
+                        confirmingJoin ? p.warning() : p.success());
             }
             boolean confirmingRemove = confirmRemove.equals(id);
             drawPill(context, right - 64, y + 9, 46, 16,
-                    confirmingRemove ? 0xFF4C1D1D : 0xFF2B1C1D,
-                    confirmingRemove ? 0xFFF87171 : 0xFFFF8A55,
+                    confirmingRemove ? p.cardActive() : p.surfaceAlt(),
+                    confirmingRemove ? p.danger() : p.accent(),
                     confirmingRemove ? "Confirm" : "Remove",
-                    confirmingRemove ? 0xFFFECACA : 0xFFFFA97A);
+                    confirmingRemove ? p.danger() : p.textPrimary());
             y += 36;
         }
         if (friends.isEmpty()) centered(context, "No friends to show yet.", height / 2 - 3);
         if (friends.size() > visible) centered(context, "Scroll to see more friends", height - 84);
     }
 
-    private void renderRequests(DrawContext context, int left, int right) {
+    private void renderRequests(DrawContext context, ThemePalette p, int left, int right) {
         String portalHost = session.portalUri().getHost();
         List<JsonObject> incoming = objects(snapshot.get("incoming"));
         int y = 112;
@@ -319,7 +322,7 @@ public final class AbyssFriendsScreen extends Screen {
         }
         if (incoming.isEmpty()) centered(context, "No incoming requests.", height / 2 - 3);
         int resultsY = Math.max(y + 6, height / 2);
-        context.drawTextWithShadow(textRenderer, "Search results", left + 16, resultsY, 0xFFFF7A36);
+        context.drawTextWithShadow(textRenderer, "Search results", left + 16, resultsY, p.accent());
         resultsY += 18;
         for (int i = 0; i < Math.min(searchResults.size(), 4); i++) {
             JsonElement el = searchResults.get(i);
@@ -331,7 +334,7 @@ public final class AbyssFriendsScreen extends Screen {
         }
     }
 
-    private void renderChat(DrawContext context, int left, int right) {
+    private void renderChat(DrawContext context, ThemePalette p, int left, int right) {
         String portalHost = session.portalUri().getHost();
         List<JsonObject> friends = objects(snapshot.get("friends"));
         int y = 112;
@@ -341,32 +344,32 @@ public final class AbyssFriendsScreen extends Screen {
             String id = friendId(friend);
             if (id.equals(activePeer)) activePeerObject = friend;
             boolean active = !id.isBlank() && id.equals(activePeer);
-            context.fill(left + 12, y, left + sidebarWidth, y + 28, active ? 0xFF33211E : 0xFF241B1B);
-            if (active) context.fill(left + 12, y, left + 14, y + 28, 0xFFFF5B24);
+            context.fill(left + 12, y, left + sidebarWidth, y + 28, active ? p.cardActive() : p.card());
+            if (active) context.fill(left + 12, y, left + 14, y + 28, p.accent());
             PlayerHeadRenderer.draw(context, textRenderer, friend, string(friend, "username", "Player"),
                     portalHost, left + 18, y + 6, 16, statusRank(friend));
-            context.drawTextWithShadow(textRenderer, trim(string(friend, "username", "Player"), 11), left + 38, y + 10, 0xFFF6E7E1);
-            if (unread(friend) > 0) context.drawTextWithShadow(textRenderer, String.valueOf(unread(friend)), left + sidebarWidth - 16, y + 10, 0xFFFF7A36);
+            context.drawTextWithShadow(textRenderer, trim(string(friend, "username", "Player"), 11), left + 38, y + 10, p.textPrimary());
+            if (unread(friend) > 0) context.drawTextWithShadow(textRenderer, String.valueOf(unread(friend)), left + sidebarWidth - 16, y + 10, p.accent());
             y += 32;
         }
         int chatLeft = left + sidebarWidth + 14;
         int chatRight = right - 14;
-        context.fill(chatLeft, 88, chatRight, height - 76, 0xFF100E0F);
+        context.fill(chatLeft, 88, chatRight, height - 76, p.surfaceAlt());
         if (!activePeer.isBlank()) {
             PlayerHeadRenderer.draw(context, textRenderer, activePeerObject, activePeerName,
                     portalHost, chatLeft + 8, 92, 16, statusRank(activePeerObject));
-            context.drawTextWithShadow(textRenderer, trim(activePeerName, 20), chatLeft + 29, 96, 0xFFFF9B64);
+            context.drawTextWithShadow(textRenderer, trim(activePeerName, 20), chatLeft + 29, 96, p.accent());
             String joinAddr = ServerJoinHelper.extractJoinableAddress(activePeerObject);
             if (!joinAddr.isBlank()) {
                 boolean confirmingJoin = confirmJoin.equals(activePeer);
                 drawPill(context, chatRight - 54, 92, 48, 16,
-                        confirmingJoin ? 0xFF4A2E0D : 0xFF12382D,
-                        confirmingJoin ? 0xFFF59E0B : 0xFF34D399,
+                        confirmingJoin ? p.cardActive() : p.surfaceAlt(),
+                        confirmingJoin ? p.warning() : p.success(),
                         confirmingJoin ? "Join?" : "Join",
-                        confirmingJoin ? 0xFFFDE68A : 0xFF86EFAC);
+                        confirmingJoin ? p.warning() : p.success());
             }
         } else {
-            context.drawTextWithShadow(textRenderer, "Choose a friend", chatLeft + 8, 96, 0xFFFF9B64);
+            context.drawTextWithShadow(textRenderer, "Choose a friend", chatLeft + 8, 96, p.accent());
         }
         JsonObject conversations = object(snapshot.get("messagesByPeer"));
         JsonArray messages = conversations != null && conversations.has(activePeer) && conversations.get(activePeer).isJsonArray()
@@ -380,7 +383,7 @@ public final class AbyssFriendsScreen extends Screen {
             if (!message.isJsonObject()) continue;
             JsonObject item = message.getAsJsonObject();
             String sender = senderId(item);
-            int color = !myUid.isBlank() && sender.equals(myUid) ? 0xFFFFB687 : 0xFFE5DAD6;
+            int color = !myUid.isBlank() && sender.equals(myUid) ? p.accent() : p.textPrimary();
             context.drawTextWithShadow(textRenderer, trim(string(item, "body", ""), Math.max(12, (chatRight - chatLeft) / 6)), chatLeft + 8, msgY, color);
             msgY += 16;
         }
@@ -388,29 +391,24 @@ public final class AbyssFriendsScreen extends Screen {
 
     private void row(DrawContext context, int left, int right, int y, JsonObject player, String portalHost,
                      String name, String status, int unread, int statusRank, int maxChars, boolean hasJoin) {
-        context.fill(left, y, right, y + 34, 0xFF211A1B);
-        context.fill(left, y, left + 3, y + 34, statusRank == 2 ? 0xFF22D3EE : statusRank == 1 ? 0xFF34D399 : 0xFFFF5B24);
+        ThemePalette p = ThemeRegistry.activePalette();
+        int stripe = statusRank == 2 ? p.info() : statusRank == 1 ? p.success() : p.accent();
+        AbyssUiHelper.drawCard(context, left, y, right - left, 34, false, stripe);
         PlayerHeadRenderer.draw(context, textRenderer, player, name, portalHost, left + 8, y + 7, 20, statusRank);
-        context.drawTextWithShadow(textRenderer, trim(name, Math.min(24, maxChars)), left + 35, y + 6, 0xFFFFF4EF);
-        context.drawTextWithShadow(textRenderer, trim(status, maxChars), left + 35, y + 19, 0xFFB9AAA4);
+        context.drawTextWithShadow(textRenderer, trim(name, Math.min(24, maxChars)), left + 35, y + 6, p.textPrimary());
+        context.drawTextWithShadow(textRenderer, trim(status, maxChars), left + 35, y + 19, p.textSecondary());
         if (unread > 0) {
             int badgeX = hasJoin ? right - 140 : right - 88;
-            context.drawTextWithShadow(textRenderer, "(" + unread + ")", badgeX, y + 12, 0xFFFF904B);
+            context.drawTextWithShadow(textRenderer, "(" + unread + ")", badgeX, y + 12, p.accent());
         }
     }
 
     private void drawPill(DrawContext context, int x, int y, int w, int h, int bg, int border, String label, int textColor) {
-        context.fill(x, y, x + w, y + h, bg);
-        context.fill(x, y, x + w, y + 1, border);
-        context.fill(x, y + h - 1, x + w, y + h, border);
-        context.fill(x, y, x + 1, y + h, border);
-        context.fill(x + w - 1, y, x + w, y + h, border);
-        int textX = x + (w - textRenderer.getWidth(label)) / 2;
-        context.drawTextWithShadow(textRenderer, label, textX, y + (h - 8) / 2, textColor);
+        AbyssUiHelper.drawPill(context, textRenderer, x, y, w, h, bg, border, label, textColor);
     }
 
     private void centered(DrawContext context, String text, int y) {
-        context.drawCenteredTextWithShadow(textRenderer, text, width / 2, y, 0xFFC5B5AE);
+        context.drawCenteredTextWithShadow(textRenderer, text, width / 2, y, ThemeRegistry.activePalette().textSecondary());
     }
 
     @Override
@@ -480,14 +478,14 @@ public final class AbyssFriendsScreen extends Screen {
     }
 
     private void renderParty(DrawContext context, int left, int right) {
+        ThemePalette p = ThemeRegistry.activePalette();
         String portalHost = session.portalUri().getHost();
         String myUid = selfUid();
         boolean isLeader = partyState.isLeader(myUid);
 
         // Header banner
-        context.fill(left + 12, 110, right - 12, 134, 0xFF211A1B);
-        context.fill(left + 12, 110, left + 15, 134,
-                partyState.backendStatus == PartyState.BackendStatus.UNAVAILABLE ? 0xFFF59E0B : 0xFF22D3EE);
+        AbyssUiHelper.drawCard(context, left + 12, 110, right - left - 24, 24, false,
+                partyState.backendStatus == PartyState.BackendStatus.UNAVAILABLE ? p.warning() : p.info());
 
         if (partyState.backendStatus == PartyState.BackendStatus.UNAVAILABLE) {
             context.drawTextWithShadow(textRenderer, "Party backend pending on portal", left + 22, 115, 0xFFFDE68A);
@@ -835,7 +833,10 @@ public final class AbyssFriendsScreen extends Screen {
     private int statusRank(JsonObject f) { return bool(f, "inGame") ? 2 : bool(f, "online") ? 1 : 0; }
     private int unread(JsonObject f) { try { return f.get("unreadCount").getAsInt(); } catch (RuntimeException ignored) { return 0; } }
     private static String string(JsonObject obj, String key, String fallback) {
-        try { return obj != null && obj.has(key) && !obj.get(key).isJsonNull() ? obj.get(key).getAsString() : fallback; }
+        try {
+            return obj != null && obj.has(key) && !obj.get(key).isJsonNull()
+                    ? PlainText.sanitize(obj.get(key).getAsString()) : fallback;
+        }
         catch (RuntimeException ignored) { return fallback; }
     }
     private static boolean bool(JsonObject obj, String key) {
@@ -847,7 +848,10 @@ public final class AbyssFriendsScreen extends Screen {
         if (value != null && value.isJsonArray()) for (JsonElement item : value.getAsJsonArray()) if (item.isJsonObject()) result.add(item.getAsJsonObject());
         return result;
     }
-    private static String trim(String value, int max) { return value.length() <= max ? value : value.substring(0, Math.max(1, max - 1)) + "…"; }
+    private static String trim(String value, int max) {
+        String safe = PlainText.sanitize(value);
+        return safe.length() <= max ? safe : safe.substring(0, Math.max(1, max - 1)) + "…";
+    }
     private static String messageOf(Throwable failure) {
         Throwable item = failure;
         while (item.getCause() != null) item = item.getCause();

@@ -43,8 +43,27 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         EssentialsConfig.load();
+        new CosmeticsManager().loadLocalManifest();
         ServerJoinHelper.registerClientHooks();
         WorldHostingHelper.registerServerHooks();
+        net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
+                (entityType, entityRenderer, registrationHelper, context) -> {
+                    if (entityRenderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer playerRenderer) {
+                        registrationHelper.register(new com.abysslauncher.essentials.render.CosmeticFeatureRenderer(playerRenderer));
+                        registrationHelper.register(new com.abysslauncher.essentials.pets.PetRenderer.ShoulderFeature(playerRenderer));
+                    }
+                });
+        com.abysslauncher.essentials.pets.PetRenderer.registerWorldRenderer();
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            com.abysslauncher.essentials.render.CosmeticRenderState.clearRemote();
+            com.abysslauncher.essentials.render.CosmeticRenderState.setLocalPlayerEntityId(-1);
+            com.abysslauncher.essentials.pets.PetManager.shared().clearRemote();
+            com.abysslauncher.essentials.pets.PetManager.shared().setLocalOwnerEntityId(-1);
+            com.abysslauncher.essentials.emotes.EmoteManager.shared().clearAll();
+            com.abysslauncher.essentials.sync.VisualSyncClient.shared().disconnect();
+            com.abysslauncher.essentials.model.TextureVault.shared().clear(client);
+            com.abysslauncher.essentials.model.GpuResourceRegistry.destroyAll(client);
+        });
         openFriendsKey = registerKey("key.abyss_essentials.open_friends", GLFW.GLFW_KEY_O);
         openRequestsKey = registerKey("key.abyss_essentials.open_requests", GLFW.GLFW_KEY_I);
         openPartyKey = registerKey("key.abyss_essentials.open_party", GLFW.GLFW_KEY_J);
@@ -56,20 +75,32 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
         openScreenshotsKey = registerKey("key.abyss_essentials.open_screenshots", GLFW.GLFW_KEY_K);
         openAccountSwitcherKey = registerKey("key.abyss_essentials.open_account_switcher", GLFW.GLFW_KEY_LEFT_BRACKET);
         toggleDndKey = registerKey("key.abyss_essentials.toggle_dnd", GLFW.GLFW_KEY_RIGHT_BRACKET);
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> EssentialsConfig.save());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            EssentialsConfig.save();
+            com.abysslauncher.essentials.sync.VisualSyncClient.shared().disconnect();
+            com.abysslauncher.essentials.model.TextureVault.shared().clear(client);
+            com.abysslauncher.essentials.model.GpuResourceRegistry.destroyAll(client);
+            com.abysslauncher.essentials.model.ModelCache.shared().clear();
+            com.abysslauncher.essentials.render.CosmeticRenderState.clearAll();
+            com.abysslauncher.essentials.pets.PetManager.shared().clearAll();
+            com.abysslauncher.essentials.emotes.EmoteManager.shared().clearAll();
+        });
         NotificationService.registerHud();
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             AccountSwitcherScreen.captureInitialSession(client.getSession());
             if (screen instanceof GameMenuScreen) {
-                int buttonWidth = Math.min(190, scaledWidth - 24);
+                int buttonWidth = Math.min(234, scaledWidth - 24);
                 int x = (scaledWidth - buttonWidth) / 2;
-                int half = (buttonWidth - 4) / 2;
+                int third = (buttonWidth - 8) / 3;
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        ButtonWidget.builder(pauseButtonLabel("Abyss Friends", openFriendsKey), button -> open(client, "friends"))
-                                .dimensions(x, scaledHeight - 36, half, 20).build());
+                        ButtonWidget.builder(pauseButtonLabel("Friends", openFriendsKey), button -> open(client, "friends"))
+                                .dimensions(x, scaledHeight - 36, third, 20).build());
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        ButtonWidget.builder(pauseButtonLabel("World Host", openWorldHostKey), button -> openWorldHost(client))
-                                .dimensions(x + half + 4, scaledHeight - 36, buttonWidth - half - 4, 20).build());
+                        ButtonWidget.builder(pauseButtonLabel("World", openWorldHostKey), button -> openWorldHost(client))
+                                .dimensions(x + third + 4, scaledHeight - 36, third, 20).build());
+                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
+                        ButtonWidget.builder(Text.literal("Studio"), button -> openStudio(client))
+                                .dimensions(x + (third + 4) * 2, scaledHeight - 36, buttonWidth - (third + 4) * 2, 20).build());
             } else if (screen instanceof MultiplayerScreen) {
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
                         ButtonWidget.builder(Text.literal("Accounts"), button -> openAccountSwitcher(client))
@@ -81,7 +112,32 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
                                 .dimensions(scaledWidth - 118, 6, 110, 20).build());
             }
         });
+        final int[] syncTickCounter = {0};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.player != null) {
+                com.abysslauncher.essentials.render.CosmeticRenderState.setLocalPlayerEntityId(client.player.getId());
+                com.abysslauncher.essentials.pets.PetManager.shared().setLocalOwnerEntityId(client.player.getId());
+                if (++syncTickCounter[0] >= 5 && client.world != null) {
+                    syncTickCounter[0] = 0;
+                    var sync = com.abysslauncher.essentials.sync.VisualSyncClient.shared();
+                    if (sync.remoteStore().size() > 0) {
+                        java.util.Map<String, Integer> uidMap = new java.util.HashMap<>();
+                        for (var other : client.world.getPlayers()) {
+                            if (other != client.player) {
+                                uidMap.put(other.getUuidAsString(), other.getId());
+                            }
+                        }
+                        var cfg = EssentialsConfig.get();
+                        sync.remoteStore().applyToRenderState(
+                                uidMap,
+                                com.abysslauncher.essentials.sync.VisibilityPolicy.Mode.fromString(cfg.visualVisibility),
+                                cfg.showOtherPets,
+                                System.currentTimeMillis(),
+                                sync.serverClockOffsetMs()
+                        );
+                    }
+                }
+            }
             AccountSwitcherScreen.captureInitialSession(client.getSession());
             NotificationService.tick(client);
             while (openFriendsKey.wasPressed()) {
@@ -258,8 +314,13 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
         if (client.player == null) return;
         PortalSession.read().ifPresentOrElse(
                 session -> client.setScreen(new CosmeticsScreen(session)),
-                () -> client.player.sendMessage(Text.literal("Sign in through Abyss Launcher to use Cosmetics."), true)
+                () -> client.setScreen(new com.abysslauncher.essentials.ui.studio.CustomizationStudioScreen(client.currentScreen))
         );
+    }
+
+    public static void openStudio(net.minecraft.client.MinecraftClient client) {
+        if (client == null) return;
+        client.setScreen(new com.abysslauncher.essentials.ui.studio.CustomizationStudioScreen(client.currentScreen));
     }
 
     public static void openScreenshots(net.minecraft.client.MinecraftClient client) {

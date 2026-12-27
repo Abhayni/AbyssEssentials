@@ -168,6 +168,12 @@ public final class ScreenshotTextureCache {
 
     private static NativeImage decodeAndScale(Path path, int maxW, int maxH) {
         if (path == null || !Files.isRegularFile(path)) return null;
+        int[] dims = ScreenshotStore.readPngDimensions(path);
+        if (dims[0] <= 0 || dims[1] <= 0
+                || dims[0] > ScreenshotStore.MAX_SCREENSHOT_DIMENSION
+                || dims[1] > ScreenshotStore.MAX_SCREENSHOT_DIMENSION) {
+            return null;
+        }
         NativeImage source = null;
         try (InputStream in = Files.newInputStream(path)) {
             source = NativeImage.read(in);

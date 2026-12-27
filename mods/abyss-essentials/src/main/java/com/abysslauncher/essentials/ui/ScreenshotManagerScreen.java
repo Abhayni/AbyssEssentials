@@ -4,6 +4,9 @@ import com.abysslauncher.essentials.AbyssEssentialsClient;
 import com.abysslauncher.essentials.config.EssentialsConfig;
 import com.abysslauncher.essentials.screenshots.ScreenshotStore;
 import com.abysslauncher.essentials.screenshots.ScreenshotTextureCache;
+import com.abysslauncher.essentials.ui.theme.ThemePalette;
+import com.abysslauncher.essentials.ui.theme.ThemeRegistry;
+import com.abysslauncher.essentials.ui.widget.AbyssUiHelper;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -124,6 +127,12 @@ public final class ScreenshotManagerScreen extends Screen {
         super.close();
     }
 
+    @Override
+    public void removed() {
+        textureCache.dispose(client);
+        super.removed();
+    }
+
     private void reloadEntries() {
         Set<String> favs = currentFavorites();
         String prevSelectedName = (selectedIndex >= 0 && selectedIndex < entries.size())
@@ -162,40 +171,40 @@ public final class ScreenshotManagerScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        ThemePalette p = ThemeRegistry.activePalette();
         renderBackground(context, mouseX, mouseY, delta);
-        context.fill(0, 0, width, height, 0xE90B090A);
+        context.fill(0, 0, width, height, p.bgOverlay());
         int left = Math.max(10, width / 2 - 216);
         int right = Math.min(width - 10, width / 2 + 216);
-        context.fill(left, 8, right, height - 8, 0xF3151112);
-        context.fill(left, 8, right, 11, 0xFFFF5B24);
-        context.drawCenteredTextWithShadow(textRenderer, "Screenshot Manager", width / 2, 16, 0xFFFF7A36);
+        AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.accent());
+        context.drawCenteredTextWithShadow(textRenderer, "Screenshot Manager", width / 2, 16, p.accent());
 
         if (selectedIndex >= 0 && selectedIndex < entries.size()) {
-            renderPreview(context, left, right, entries.get(selectedIndex));
+            renderPreview(context, p, left, right, entries.get(selectedIndex));
         } else {
-            renderGrid(context, left, right, mouseX, mouseY);
+            renderGrid(context, p, left, right, mouseX, mouseY);
         }
 
         if (!notice.isBlank()) {
-            context.drawCenteredTextWithShadow(textRenderer, trim(notice, 66), width / 2, height - 28, 0xFF78E6A2);
+            context.drawCenteredTextWithShadow(textRenderer, trim(notice, 66), width / 2, height - 28, p.success());
         } else if (!error.isBlank()) {
-            context.drawCenteredTextWithShadow(textRenderer, trim(error, 66), width / 2, height - 28, 0xFFFF8D7D);
+            context.drawCenteredTextWithShadow(textRenderer, trim(error, 66), width / 2, height - 28, p.danger());
         } else {
             context.drawCenteredTextWithShadow(textRenderer,
                     "Local gallery • .minecraft/screenshots (100% free) • " + entries.size() + " shot(s)",
-                    width / 2, height - 28, 0xFF92817B);
+                    width / 2, height - 28, p.textMuted());
         }
         super.render(context, mouseX, mouseY, delta);
     }
 
-    private void renderGrid(DrawContext context, int left, int right, int mouseX, int mouseY) {
+    private void renderGrid(DrawContext context, ThemePalette p, int left, int right, int mouseX, int mouseY) {
         context.drawCenteredTextWithShadow(textRenderer,
                 "Click a shot to preview, rename, star, or delete  •  Key: [" + AbyssEssentialsClient.screenshotsKeyLabel() + "]",
-                width / 2, 24, 0xFFB8A7A0);
+                width / 2, 24, p.textSecondary());
 
         if (entries.isEmpty()) {
             String msg = favoritesOnly ? "No favorite screenshots yet." : "No screenshots found yet. Press F2 in-game!";
-            context.drawCenteredTextWithShadow(textRenderer, msg, width / 2, height / 2 - 4, 0xFFB9AAA4);
+            context.drawCenteredTextWithShadow(textRenderer, msg, width / 2, height / 2 - 4, p.textMuted());
             return;
         }
 
@@ -217,91 +226,91 @@ public final class ScreenshotManagerScreen extends Screen {
             int x = left + 12 + col * (cardW + gap);
             int y = gridTop + row * (cardH + gap);
             boolean hovered = mouseX >= x && mouseX <= x + cardW && mouseY >= y && mouseY <= y + cardH;
-            int border = entry.favorite() ? 0xFFF59E0B : (hovered ? 0xFF22D3EE : 0xFF3A2E30);
+            int border = entry.favorite() ? p.warning() : (hovered ? p.info() : p.border());
 
-            context.fill(x, y, x + cardW, y + cardH, 0xFF211A1B);
+            context.fill(x, y, x + cardW, y + cardH, hovered ? p.cardActive() : p.card());
             drawBorder(context, x, y, cardW, cardH, border);
 
             int imgX = x + 4;
             int imgY = y + 4;
             int imgW = cardW - 8;
             int imgH = Math.max(24, cardH - 30);
-            context.fill(imgX, imgY, imgX + imgW, imgY + imgH, 0xFF120E0F);
+            context.fill(imgX, imgY, imgX + imgW, imgY + imgH, p.surfaceAlt());
 
             var tex = textureCache.getThumbnail(client, entry);
             if (tex != null) {
                 drawAspectFit(context, tex, imgX, imgY, imgW, imgH);
             } else {
-                context.drawCenteredTextWithShadow(textRenderer, "Loading...", imgX + imgW / 2, imgY + imgH / 2 - 4, 0xFF7D6E68);
+                context.drawCenteredTextWithShadow(textRenderer, "Loading...", imgX + imgW / 2, imgY + imgH / 2 - 4, p.textMuted());
             }
 
             if (entry.favorite()) {
-                context.drawTextWithShadow(textRenderer, "★", x + cardW - 14, y + 6, 0xFFFDE68A);
+                context.drawTextWithShadow(textRenderer, "★", x + cardW - 14, y + 6, p.warning());
             }
 
             context.drawTextWithShadow(textRenderer, trim(ScreenshotStore.baseName(entry.fileName()), Math.max(8, cardW / 6)),
-                    x + 6, y + cardH - 22, 0xFFFFF4EF);
+                    x + 6, y + cardH - 22, p.textPrimary());
             context.drawTextWithShadow(textRenderer,
                     entry.resolutionLabel() + " • " + ScreenshotStore.formatSize(entry.sizeBytes()),
-                    x + 6, y + cardH - 12, 0xFFB9AAA4);
+                    x + 6, y + cardH - 12, p.textSecondary());
         }
 
         // Pagination footer
         int totalPages = Math.max(1, (entries.size() + PER_PAGE - 1) / PER_PAGE);
         int py = height - 48;
-        drawPill(context, width / 2 - 90, py, 46, 16, page > 0 ? 0xFF1B2735 : 0xFF1C1617,
-                page > 0 ? 0xFF38BDF8 : 0xFF473A3C, "Prev", page > 0 ? 0xFFBAE6FD : 0xFF6B5D58);
-        context.drawCenteredTextWithShadow(textRenderer, "Page " + (page + 1) + " / " + totalPages, width / 2, py + 4, 0xFFB8A7A0);
-        drawPill(context, width / 2 + 44, py, 46, 16, page + 1 < totalPages ? 0xFF1B2735 : 0xFF1C1617,
-                page + 1 < totalPages ? 0xFF38BDF8 : 0xFF473A3C, "Next", page + 1 < totalPages ? 0xFFBAE6FD : 0xFF6B5D58);
+        drawPill(context, width / 2 - 90, py, 46, 16, p.surfaceAlt(),
+                page > 0 ? p.info() : p.border(), "Prev", page > 0 ? p.textPrimary() : p.textMuted());
+        context.drawCenteredTextWithShadow(textRenderer, "Page " + (page + 1) + " / " + totalPages, width / 2, py + 4, p.textSecondary());
+        drawPill(context, width / 2 + 44, py, 46, 16, p.surfaceAlt(),
+                page + 1 < totalPages ? p.info() : p.border(), "Next", page + 1 < totalPages ? p.textPrimary() : p.textMuted());
     }
 
-    private void renderPreview(DrawContext context, int left, int right, ScreenshotStore.ScreenshotEntry entry) {
+    private void renderPreview(DrawContext context, ThemePalette p, int left, int right, ScreenshotStore.ScreenshotEntry entry) {
         String header = entry.fileName() + "  •  " + entry.resolutionLabel() + "  •  "
                 + ScreenshotStore.formatSize(entry.sizeBytes()) + "  •  " + ScreenshotStore.formatDate(entry.lastModifiedMs());
-        context.drawCenteredTextWithShadow(textRenderer, trim(header, 72), width / 2, 24, 0xFF67E8F9);
+        context.drawCenteredTextWithShadow(textRenderer, trim(header, 72), width / 2, 24, p.info());
 
         // Top action pills
         int topY = 38;
-        drawPill(context, left + 12, topY, 48, 16, 0xFF1B2735, 0xFF38BDF8, "Back", 0xFFBAE6FD);
-        drawPill(context, left + 64, topY, 26, 16, selectedIndex > 0 ? 0xFF211A1B : 0xFF181213,
-                selectedIndex > 0 ? 0xFF64748B : 0xFF3A2E30, "<", selectedIndex > 0 ? 0xFFFFF4EF : 0xFF645855);
-        drawPill(context, left + 94, topY, 26, 16, selectedIndex + 1 < entries.size() ? 0xFF211A1B : 0xFF181213,
-                selectedIndex + 1 < entries.size() ? 0xFF64748B : 0xFF3A2E30, ">", selectedIndex + 1 < entries.size() ? 0xFFFFF4EF : 0xFF645855);
+        drawPill(context, left + 12, topY, 48, 16, p.surfaceAlt(), p.info(), "Back", p.textPrimary());
+        drawPill(context, left + 64, topY, 26, 16, p.surfaceAlt(),
+                selectedIndex > 0 ? p.border() : p.surface(), "<", selectedIndex > 0 ? p.textPrimary() : p.textMuted());
+        drawPill(context, left + 94, topY, 26, 16, p.surfaceAlt(),
+                selectedIndex + 1 < entries.size() ? p.border() : p.surface(), ">", selectedIndex + 1 < entries.size() ? p.textPrimary() : p.textMuted());
 
         drawPill(context, right - 266, topY, 54, 16,
-                entry.favorite() ? 0xFF4A2E0D : 0xFF211A1B,
-                entry.favorite() ? 0xFFF59E0B : 0xFF64748B,
+                entry.favorite() ? p.cardActive() : p.surfaceAlt(),
+                entry.favorite() ? p.warning() : p.border(),
                 entry.favorite() ? "★ Fav" : "☆ Fav",
-                entry.favorite() ? 0xFFFDE68A : 0xFFFFF4EF);
-        drawPill(context, right - 208, topY, 68, 16, 0xFF12343B, 0xFF22D3EE, "Copy Path", 0xFF9DECF9);
-        drawPill(context, right - 136, topY, 62, 16, 0xFF12382D, 0xFF34D399, "Open File", 0xFF86EFAC);
+                entry.favorite() ? p.warning() : p.textPrimary());
+        drawPill(context, right - 208, topY, 68, 16, p.surfaceAlt(), p.info(), "Copy Path", p.info());
+        drawPill(context, right - 136, topY, 62, 16, p.surfaceAlt(), p.success(), "Open File", p.success());
         drawPill(context, right - 70, topY, 58, 16,
-                confirmDelete ? 0xFF4C1D1D : 0xFF2B1C1D,
-                confirmDelete ? 0xFFF87171 : 0xFFFF8A55,
+                confirmDelete ? p.cardActive() : p.surfaceAlt(),
+                p.danger(),
                 confirmDelete ? "Sure?" : "Delete",
-                confirmDelete ? 0xFFFECACA : 0xFFFFA97A);
+                p.danger());
 
         // Preview frame
         int imgX = left + 14;
         int imgY = 60;
         int imgW = Math.max(120, right - left - 28);
         int imgH = Math.max(60, height - 124);
-        context.fill(imgX, imgY, imgX + imgW, imgY + imgH, 0xFF0E0B0C);
-        drawBorder(context, imgX, imgY, imgW, imgH, entry.favorite() ? 0xFFF59E0B : 0xFF3A2E30);
+        context.fill(imgX, imgY, imgX + imgW, imgY + imgH, p.surfaceAlt());
+        drawBorder(context, imgX, imgY, imgW, imgH, entry.favorite() ? p.warning() : p.border());
 
         var tex = textureCache.getPreview(client, entry);
         if (tex == null) tex = textureCache.getThumbnail(client, entry);
         if (tex != null) {
             drawAspectFit(context, tex, imgX + 2, imgY + 2, imgW - 4, imgH - 4);
         } else {
-            context.drawCenteredTextWithShadow(textRenderer, "Loading preview...", imgX + imgW / 2, imgY + imgH / 2 - 4, 0xFF7D6E68);
+            context.drawCenteredTextWithShadow(textRenderer, "Loading preview...", imgX + imgW / 2, imgY + imgH / 2 - 4, p.textMuted());
         }
 
         // Rename button beside renameField
         int center = width / 2;
-        drawPill(context, center + 22, height - 56, 62, 18, 0xFF12382D, 0xFF34D399, "Rename", 0xFF86EFAC);
-        context.drawTextWithShadow(textRenderer, ".png", center + 88, height - 51, 0xFF92817B);
+        drawPill(context, center + 22, height - 56, 62, 18, p.surfaceAlt(), p.success(), "Rename", p.success());
+        context.drawTextWithShadow(textRenderer, ".png", center + 88, height - 51, p.textMuted());
     }
 
     @Override
@@ -549,19 +558,15 @@ public final class ScreenshotManagerScreen extends Screen {
     }
 
     private static void drawBorder(DrawContext context, int x, int y, int w, int h, int color) {
-        context.fill(x, y, x + w, y + 1, color);
-        context.fill(x, y + h - 1, x + w, y + h, color);
-        context.fill(x, y, x + 1, y + h, color);
-        context.fill(x + w - 1, y, x + w, y + h, color);
+        AbyssUiHelper.drawBorder(context, x, y, w, h, color);
     }
 
     private void drawPill(DrawContext context, int x, int y, int w, int h, int bg, int border, String label, int textColor) {
-        context.fill(x, y, x + w, y + h, bg);
-        drawBorder(context, x, y, w, h, border);
-        context.drawTextWithShadow(textRenderer, label, x + (w - textRenderer.getWidth(label)) / 2, y + (h - 8) / 2, textColor);
+        AbyssUiHelper.drawPill(context, textRenderer, x, y, w, h, bg, border, label, textColor);
     }
 
     private static String trim(String value, int max) {
-        return value.length() <= max ? value : value.substring(0, Math.max(1, max - 1)) + "…";
+        String safe = PlainText.sanitize(value);
+        return safe.length() <= max ? safe : safe.substring(0, Math.max(1, max - 1)) + "…";
     }
 }

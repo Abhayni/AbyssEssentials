@@ -1,98 +1,85 @@
 # Abyss Essentials — Phase 1 Development Roadmap
 
 **Audit Date:** 2026-12-27  
-**Current Gate:** **Phase 1 Complete — Awaiting User Review & Approval**  
-**Rule:** Do **NOT** start Phase 2 until Phase 1 is explicitly approved. No production deployments, DB migrations, or Git pushes without approval. Every player-facing feature stays **100% FREE** forever with original Abyss branding.
+**Status:** Proposed Roadmap — **Phase 1 awaits user approval. Do NOT start Phase 2 yet.**  
+**Constraint:** Preserve all existing working features, keep all player-facing features 100% free, original Abyss branding only, no production deploys/migrations without approval.
 
 ---
 
-## 1. Visual Roadmap
+## 1. Phase Sequence & Exit Gates
 
 ```mermaid
-flowchart LR
-    P1["Phase 1: Audit & Architecture<br/>(COMPLETE — Awaiting Approval)"]
-    P2["Phase 2: Theme Engine &<br/>Touch-Safe UI Primitives"]
-    P3["Phase 3: 3D Model Renderer &<br/>3D Cosmetics (Blockbench)"]
-    P4["Phase 4: Animated Pets &<br/>Pet Animation Engine"]
-    P5["Phase 5: Player Emotes &<br/>Unified Animation Engine"]
-    P6["Phase 6: Customization Studio<br/>(Live 3D Preview)"]
-    P7["Phase 7: Multiplayer Visual Sync<br/>(abyss_sync_v1)"]
-    P8["Phase 8: Optimization, Security QA &<br/>Real-Device PC/Android Tests"]
-
-    P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> P7 --> P8
+flowchart TD
+    P1["Phase 1: Audit & Architecture (DONE — Awaiting Approval)"]
+    P2["Phase 2: Security/Bug Fixes, Theme Engine & Performance Profiles"]
+    P3["Phase 3: Pure-JVM Geo Engine, TextureVault & 3D Cosmetics"]
+    P4["Phase 4: Reusable Animation Engine, Pets & Emotes"]
+    P5["Phase 5: Customization Studio & Touch UI Upgrade"]
+    P6["Phase 6: Multiplayer Visual Sync (abyss_sync_v1) + Relay/Backend Alignment"]
+    P7["Phase 7: PC + Real Android Device QA, Soak Tests & Release Prep"]
+    P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> P7
 ```
 
-*(Parallel operational track, separate approval gate: Deploy `relay-server/` + `backend-world-share/` + apply `supabase/migrations/` to move live World Hosting from `LOCAL ONLY` to `GLOBAL WITH RELAY`.)*
+---
+
+## 2. Detailed Phase Breakdown
+
+### Phase 2 — Hardening, Theme Engine & Performance Profiles *(No 3D/Networking Yet)*
+- **Security & Bug Fixes (from Phase 1 audit):**
+  - `SEC-01`: Enable `SSLParameters.setEndpointIdentificationAlgorithm("HTTPS")` in `RelayConnectionProvider.openTransport` + unit test.
+  - `DB-01`: Fix recursive RLS policy in `20261227_phase34_parties_and_fks.sql` via `SECURITY DEFINER` helper `is_party_member(...)` (file update only — no prod migration).
+  - `SEC-06`: Replace `REVOKED_MESSAGE_IDS.clear()` and unbounded `SEEN_MESSAGE_IDS` with bounded FIFO/LRU sets in `WorldInviteInbox.java`.
+  - `GPU-01`: Dispose `ScreenshotTextureCache` in `ScreenshotManagerScreen.removed()`.
+  - `PERF-01`: Cache `PortalSession` in memory (short TTL) so `AccountSwitcherScreen.render()` stops reading disk every frame.
+  - `IMG-01`: Add pre-decode PNG IHDR dimension guard to `ScreenshotTextureCache` and `PlayerHeadRenderer`.
+  - `DEAD-01`: Wire `PlainText.fromUntrusted` & control-code stripping across all UI screens and `NotificationService`.
+  - `DEP-01`: Migrate `NotificationService` from deprecated `HudRenderCallback` to `HudLayerRegistrationCallback`.
+  - `BLD-01`: Fix Gradle 10 deprecations in `mods/abyss-essentials/build.gradle` (`exceptionFormat = 'full'`, avoid `Task.project` at execution time).
+  - `LIC-01`: Add GPLv3 `LICENSE` file.
+  - `VER-01`: Align bundled `abyss-wardrobe` JAR versioning and add SHA-256 checksum pinning in `electron/main.cjs`.
+- **New Core Modules:**
+  - `config/PerformanceProfile.java` (`HIGH`, `BALANCED`, `LOW_END` budgets & auto-defaults).
+  - `ui/theme/` (`AbyssTheme`, `ThemePalette`, `ThemeRegistry`, validated `ThemeJsonLoader` — Obsidian/Magma default + free preset themes).
+  - `ui/widget/` (shared `AbyssPill`, `AbyssCard`, `AbyssScrollList`, touch-scaled hit targets).
+- **Exit Gate:** `./gradlew build --no-daemon` green with zero deprecation warnings, new unit tests for `ThemeJsonLoader`, `PerformanceProfile`, `WorldInviteInbox` bounded sets, and TLS hostname param verification.
+
+### Phase 3 — 3D Model Engine, `TextureVault` & In-Mod 3D Cosmetics
+- **New Modules:**
+  - `model/GeoModel.java`, `GeoModelParser.java` (Bedrock `1.12.0` `.geo.json`, strict size/depth/bone/cube/coord validation, baked cubes).
+  - `model/ModelCache.java`, `GpuResourceRegistry.java`, `TextureVault.java` (absorbs `PlayerHeadRenderer`, fixes `GPU-02` broken LRU eviction & `hashCode()` ID collisions, adds SHA-256 pinning).
+  - `cosmetics/CosmeticDefinition.java`, `CosmeticRegistry.java` (schema parity with `src/lib/localAbyssCatalog.js` — 72 free items).
+  - `render/AttachmentAnchor.java`, `CosmeticRenderState.java`, `GeoMeshRenderer.java`, `CosmeticFeatureRenderer.java` (registered via `LivingEntityFeatureRendererRegistrationCallback` using MC `1.21.4` `EntityRenderState`).
+  - `render/RenderBudgetTracker.java` (enforces active `PerformanceProfile` caps).
+- **Exit Gate:** Wings, capes, halos, horns, masks, and back accessories render in-game client-side on MC `1.21.4` with zero leaks on disconnect/account switch and unit tests covering parser attack vectors.
+
+### Phase 4 — Reusable Animation Engine, Pets & Emotes
+- **New Modules:**
+  - `animation/` (`AnimationClip`, `AnimationParser`, `AnimationChannel`, `AnimationStateMachine`, `BonePose` pooling, `AnimationController` — zero Molang/JS eval).
+  - `pets/` (`PetDefinition`, `PetInstance`, `PetManager`, `PetRenderer` — shoulder & follower pets supporting `IDLE, WALK, RUN, FLY, SIT, SLEEP, DANCE` with distance throttling).
+  - `emotes/` (`EmoteDefinition`, `EmoteManager`, `EmotePlayerBridge` — extracted from `CosmeticsManager.playEmote`; default vanilla fallback + optional `playerAnimator 2.0.5+1.21.4` bridge).
+- **Exit Gate:** Flapping wings, rotating halos, animated pets, and smooth crossfaded emotes verified locally; pure-JVM tests for state machine transitions, keyframe interpolation, and parser limits.
+
+### Phase 5 — Customization Studio & Touchscreen UI Migration
+- Migrate `CosmeticsScreen`, `AbyssFriendsScreen`, `WorldHostingScreen`, `ScreenshotManagerScreen`, `AccountSwitcherScreen` incrementally onto `ui/theme/` + `ui/widget/`.
+- Add `ui/studio/CustomizationStudioScreen.java` with interactive 3D `PreviewViewport3D` (rotate/zoom, animation state tester, preset loadouts, theme selector, performance profile selector).
+- Add Android-friendly `Touch Friendly UI` mode (`>= 24–28` scaled hit targets, optional draggable quick-menu HUD button, responsive narrow-screen layouts).
+- **Exit Gate:** Clean UI on both 16:9 desktop (`1280×720`) and compact mobile aspect ratios; zero `PortalSession.read()` disk I/O in any `render()` loop.
+
+### Phase 6 — Multiplayer Visual Sync (`abyss_sync_v1`) & Hosting Verification
+- Implement `sync/` (`VisualSyncProtocol`, `VisualSyncClient`, `RemotePlayerStateStore`, `VisibilityPolicy`) strictly per `PHASE_1_MULTIPLAYER_DESIGN.md`.
+- Enforce rate limits, `1,024 B` frame cap, monotonic `seq`, `±30s` skew check, daily-salted `worldScopeHash`, catalog-ID-only payloads, bidirectional blocklist, and `ALL` / `FRIENDS_ONLY` / `SELF_ONLY` privacy controls.
+- Build and execute the currently skipped Go relay integration test (`ConnectionManagerTest.javaHostAndMultipleGuestsForwardThroughGoRelayBinary`) alongside `relay-server` (`go test ./...`) and `backend-world-share` (`node --test`).
+- **Exit Gate:** Two+ clients sync cosmetics, pets, emotes, and visibility in real time on both vanilla servers and Abyss-hosted worlds with zero custom server plugins; full unit + integration suites green.
+
+### Phase 7 — PC & Real Android Device QA, Optimization & Release Prep
+- Execute real-device Android tests across **Low-End**, **Mid-Range**, and **High-End** hardware with GL4ES / ANGLE / Zink / MobileGlues.
+- Profile FPS, GC allocation rate, VRAM/RAM over 15-minute soak tests, and Wi-Fi ↔ 4G/5G reconnect behavior.
+- Finalize documentation, verify GPL-3.0 compliance + zero secrets, and prepare release artifacts **only upon explicit user approval**.
 
 ---
 
-## 2. Phase-by-Phase Plan & Approval Gates
-
-### Phase 2 — Theme Engine, UI Primitives & Hygiene Fixes
-- **Deliverables:**
-  - Create `theme/` package (`AbyssTheme`, `ThemeRegistry`, `UiPrimitives`, `ResponsiveLayout`, `TouchHelper`).
-  - Built-in free themes: Obsidian Magma (default), Void Cyan, Midnight Slate, Crisp Light, High Contrast, plus validated JSON custom theme import (`≤32 KB`).
-  - Migrate **282 hardcoded `0xAARRGGBB` literals** across `AbyssFriendsScreen`, `WorldHostingScreen`, `CosmeticsScreen`, `ScreenshotManagerScreen`, `AccountSwitcherScreen`, and `NotificationService`.
-  - Clean up Phase 1 hygiene warnings: `HudRenderCallback` → `HudLayerRegistrationCallback`, `build.gradle:31` `exceptionFormat = 'full'`, add root GPL-3.0 `LICENSE` (if approved), resolve `AbyssWardrobeMod` JAR version comment/pinning strategy.
-- **Exit Criteria:** All existing screens render cleanly with switchable themes, `22–26 px` touch-safe targets on narrow widths, zero Gradle deprecation warnings, JUnit tests for theme parsing & layout math PASS.
-- **Estimated Risk:** Low.
-
-### Phase 3 — Lightweight 3D Model Renderer & 3D Cosmetics
-- **Deliverables:**
-  - Create `render/` package (`BlockbenchGeoParser`, `ModelCache`, `TextureVault`, `PlayerCosmeticFeatureRenderer`).
-  - Register via Fabric 1.21.4 `LivingEntityFeatureRendererRegistrationCallback` using verified `PlayerEntityRenderState` fields (zero heavy player renderer redirects).
-  - Resolve `AbyssWardrobeMod` coexistence (`WardrobeBridge` / slot deduplication guard).
-  - Ship starter set of **original Abyss-branded** free Blockbench `.geo.json` cosmetics (cape, wings, crown/hat, backpack, halo, tail) with PNG IHDR + byte-size + SHA-256 guards.
-  - Add `256 KB` cap when reading local `cosmetics_manifest.json`.
-- **Exit Criteria:** Cosmetics render on local player (Slim & Wide models), proper disposal on world leave/reload, parser fuzz tests (malformed JSON, oversized cubes, NaN coords, bad PNG) PASS.
-- **Estimated Risk:** Medium (1.21.4 `RenderState` + Sodium/Iris compatibility verification).
-
-### Phase 4 — Animated Pets & Pet Animation Engine
-- **Deliverables:**
-  - Create `animation/` core (`AnimationClip`, `BoneTrack`, `Keyframe`, `BonePose`, `AnimationStateMachine`: `IDLE`, `WALKING`, `RUNNING`, `FLYING`, `SITTING`, `SLEEPING`, `DANCING`).
-  - Create `pets/` package (`PetDefinition`, `PetRegistry`, `PetStateStore`, `PetFollowController`, `PetFeatureRenderer`).
-  - Ship 3–4 original free Abyss companion pets (e.g., floating ember sprite, mini void dragon, sakura fox, cyber cube) rendered client-side with smooth spring follow/shoulder perch (zero server entity desync!).
-- **Exit Criteria:** Smooth state transitions & blending, `90s` idle → `SLEEPING`, zero per-frame heap allocation hot spots, pure-JVM kinematics + state-machine JUnit tests PASS.
-- **Estimated Risk:** Medium.
-
-### Phase 5 — Player Emotes & Optional `PlayerAnimator` Bridge
-- **Deliverables:**
-  - Upgrade `CosmeticsManager.playEmote` to use the unified `AnimationStateMachine` + `EmoteController` + radial `EmoteWheelScreen` (`B` quick wheel).
-  - Add **optional** soft dependency bridge for `PlayerAnimator 2.0.5+1.21.4` (`suggests` only, never hard-required) with clean fallback to Abyss built-in particle + arm/tilt emotes when absent.
-  - Automatic emote cancellation on movement/damage/water.
-- **Exit Criteria:** Works cleanly **both** with and without `PlayerAnimator` installed; zero armor-layer conflict crashes; emote wheel usable with mouse & touch.
-- **Estimated Risk:** Medium (soft-dep classloading isolation + armor conflict guard).
-
-### Phase 6 — Customization Studio UI
-- **Deliverables:**
-  - Evolve `CosmeticsScreen` (`G`) into full **Customization Studio** with tabs: **Cosmetics**, **Pets**, **Emotes**, **Themes**, **Presets**, **Performance**.
-  - Interactive live 3D player preview (mouse/touch drag orbit, zoom clamp, lighting toggle, animation state preview buttons).
-  - Local loadout presets (`Save / Load / Rename / Delete`, pure-JVM tested).
-- **Exit Criteria:** All tabs responsive on desktop & phone aspect ratios; zero AWT/Swing usage; real-time preview matches in-world rendering.
-- **Estimated Risk:** Low–Medium.
-
-### Phase 7 — Secure Multiplayer Visual Synchronization (`abyss_sync_v1`)
-- **Deliverables:**
-  - Create `sync/` package (`SyncPacketCodec`, `SyncRateLimiter`, `VisibilityPolicy`, `VisualSyncClient`).
-  - Implement server-side visual-sync WebSocket room handler (separate from Supabase REST!) + optional Fabric custom payload for offline LAN/Abyss-hosted worlds.
-  - Enforce all §2.4 security rules from `PHASE_1_MULTIPLAYER_DESIGN.md` (token-bound UUID, catalog-only IDs, `1,024 B` cap, replay `seq`, token-bucket limits, `EVERYONE`/`FRIENDS`/`PARTY`/`SELF_ONLY`, `user_blocks`).
-- **Exit Criteria:** Codec fuzzing + rate-limit + auth-spoof tests PASS; two real modded clients see each other's cosmetics, pets, and emotes; vanilla clients unaffected.
-- **Estimated Risk:** Medium–High (requires backend WS deployment + cross-client testing).
-
-### Phase 8 — PC & Android Optimization, Real-Device QA & Release Prep
-- **Deliverables:**
-  - Implement `perf/` (`QualityProfile`: `HIGH` / `BALANCED` / `LOW_END` / `AUTO`, distance culling, animation Hz throttling, particle scaling, VRAM cap).
-  - Full real-device benchmark matrix: Windows PC, budget Android (4 GB Mali), mid-range Android (6–8 GB Adreno), Wi-Fi ↔ 4G/5G handoff, Sodium/Iris compatibility, PC ↔ Android cross-sync.
-  - Secret scan, license check, JAR size check (`target < 1.2 MB` without optional libs!).
-- **Exit Criteria:** Every compatibility claim backed by real logs/screenshots/FPS numbers; remaining limitations honestly documented.
-- **Estimated Risk:** Medium (hardware access dependent).
-
----
-
-## 3. Approval Gates & Non-Negotiables
-- **Gate 1 (NOW):** Review all 7 `PHASE_1_*.md` reports and confirm:
-  1. Approval of **Hybrid Rendering Strategy** (custom lightweight Blockbench renderer + optional `PlayerAnimator 2.0.5+1.21.4` soft dep; defer `GeckoLib 4.8.5` unless complex rigs are requested later; skip unverified `AzureLib`).
-  2. Decision on **`AbyssWardrobeMod` ownership** (keep `abyss_essentials` as primary social/studio mod with coexistence guard vs merging `AbyssWardrobeMod` assets into one mod).
-  3. Whether to proceed to **Phase 2 (Theme Engine & Hygiene Fixes)** next.
-- **Separate Gate (Production Ops):** Deploy `relay-server/`, `backend-world-share/`, and Supabase migrations only after explicit infrastructure/cost sign-off.
-- **Non-Negotiables:** 100% free for all players · original Abyss assets only · zero Essential Mod code/assets · zero Supabase gameplay packet relay · zero unverified claims.
+## 3. Approval Checklist for Phase 2 Start
+- [ ] Approve target architecture (keep pure-JVM internal Geo/Animation engine vs. external GeckoLib `4.8.5` dependency).
+- [ ] Approve fixing `SEC-01`, `DB-01`, `SEC-06`, `GPU-01`, `GPU-02`, `PERF-01`, `IMG-01`, `DEAD-01`, `DEP-01`, `BLD-01`, `LIC-01`, `VER-01` first in Phase 2.
+- [ ] Confirm optional `playerAnimator 2.0.5+1.21.4` stance (optional bridge vs. custom-only fallback).
+- [ ] Confirm `abyss_sync_v1` backend hosting plan (side-channel WebSocket service alongside existing Portal/Relay).

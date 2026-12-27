@@ -185,6 +185,8 @@ public final class ScreenshotStore {
         }
     }
 
+    public static final int MAX_SCREENSHOT_DIMENSION = 8192;
+
     /** Reads width/height directly from the 24-byte PNG IHDR header without decoding pixels. */
     public static int[] readPngDimensions(Path file) {
         byte[] header = new byte[24];
@@ -198,16 +200,22 @@ public final class ScreenshotStore {
         } catch (IOException ex) {
             return new int[]{0, 0};
         }
-        if (!Arrays.equals(Arrays.copyOf(header, 8), PNG_SIG)) {
+        return readPngDimensionsFromBytes(header);
+    }
+
+    /** Reads width/height directly from a PNG byte buffer's IHDR header without decoding pixels. */
+    public static int[] readPngDimensionsFromBytes(byte[] bytes) {
+        if (bytes == null || bytes.length < 24) return new int[]{0, 0};
+        if (!Arrays.equals(Arrays.copyOf(bytes, 8), PNG_SIG)) {
             return new int[]{0, 0};
         }
-        if (header[12] != 'I' || header[13] != 'H' || header[14] != 'D' || header[15] != 'R') {
+        if (bytes[12] != 'I' || bytes[13] != 'H' || bytes[14] != 'D' || bytes[15] != 'R') {
             return new int[]{0, 0};
         }
-        int width = ((header[16] & 0xFF) << 24) | ((header[17] & 0xFF) << 16)
-                | ((header[18] & 0xFF) << 8) | (header[19] & 0xFF);
-        int height = ((header[20] & 0xFF) << 24) | ((header[21] & 0xFF) << 16)
-                | ((header[22] & 0xFF) << 8) | (header[23] & 0xFF);
+        int width = ((bytes[16] & 0xFF) << 24) | ((bytes[17] & 0xFF) << 16)
+                | ((bytes[18] & 0xFF) << 8) | (bytes[19] & 0xFF);
+        int height = ((bytes[20] & 0xFF) << 24) | ((bytes[21] & 0xFF) << 16)
+                | ((bytes[22] & 0xFF) << 8) | (bytes[23] & 0xFF);
         if (width <= 0 || height <= 0 || width > 32768 || height > 32768) {
             return new int[]{0, 0};
         }

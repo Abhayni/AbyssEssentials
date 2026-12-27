@@ -1,140 +1,122 @@
-# Abyss Essentials — Phase 1 Animation & Multiplayer Synchronization Design
+# Abyss Essentials — Phase 1 Multiplayer Visual Sync Design
 
 **Audit Date:** 2026-12-27  
-**Status:** **DESIGN ONLY** — zero networking or animation code has been implemented in Phase 1.  
-**Hard Rule:** **NEVER** route Minecraft gameplay packets, animation frames, or per-tick cosmetic state through Supabase REST tables or database polling.
+**Status:** Design Specification Only — **Do NOT implement networking yet.**  
+**Scope:** Real-time synchronization of cosmetics, pets, emotes, animation states, and visibility preferences **without requiring a server-side mod** (works on vanilla, Paper, Spigot, Purpur, Fabric, and Abyss-hosted worlds).
 
 ---
 
-## 1. Reusable Animation Engine Design
+## 1. Architectural Separation: World Hosting vs. Visual Sync
 
-One pure-JVM `com.abysslauncher.essentials.animation` engine drives **player emotes**, **animated cosmetics** (flapping wings, swaying capes, bobbing halos, pulsing auras), and **animated pets** — eliminating three separate ad-hoc animation systems.
+Keep existing world gameplay hosting strictly separate from social visual sync:
 
-### 1.1 Data Model
-- **`AnimationClip`**: `id`, `version`, `durationSec`, `loopMode` (`ONCE`, `LOOP`, `HOLD_LAST`), `priority` (`0–100`), `List<BoneTrack>`.
-- **`BoneTrack`**: `boneName`, `List<Keyframe>` for `position` (`Vec3f`), `rotation` (`Vec3f`, radians), `scale` (`Vec3f`).
-- **`Keyframe`**: `timeSec`, `value`, `interpolation` (`STEP`, `LINEAR`, `CATMULLROM`).
-- **`BonePose`**: Lightweight mutable scratch struct (zero per-frame heap allocation on Android GC!) holding interpolated `(tx, ty, tz, rx, ry, rz, sx, sy, sz)`.
-
-### 1.2 Unified State Machine
-Every animated cosmetic rig and pet evaluates a shared `AnimationState` enum:
-
-```mermaid
-stateDiagram-v2
-    [*] --> IDLE
-    IDLE --> WALKING : horizontalSpeed > 0.03
-    WALKING --> IDLE : horizontalSpeed <= 0.02
-    WALKING --> RUNNING : sprinting || speed > 0.22
-    RUNNING --> WALKING : !sprinting && speed <= 0.22
-    IDLE --> FLYING : !onGround && (gliding || flying)
-    WALKING --> FLYING : !onGround && (gliding || flying)
-    RUNNING --> FLYING : !onGround && (gliding || flying)
-    FLYING --> IDLE : onGround
-    IDLE --> SITTING : playerSneaking || parkedFlag
-    SITTING --> IDLE : !playerSneaking && moving
-    IDLE --> SLEEPING : playerSleeping || idleTimeout >= 90s
-    SLEEPING --> IDLE : playerActive
-    IDLE --> DANCING : emoteActive(dance)
-    WALKING --> DANCING : emoteActive(dance)
-    DANCING --> IDLE : emoteFinished || movedToCancel
-```
-
-| State | Trigger Condition | Blend In / Out | Typical Pet / Cosmetic Behavior |
+| Plane | Transport | Existing Status | Carries |
 | --- | --- | --- | --- |
-| `IDLE` | Default grounded stationary | `0.20s` | Gentle breathing, wing fold twitch, subtle ear/tail sway. |
-| `WALKING` | `speed > 0.03` | `0.15s` | Rhythmic trot/hop, slow cape trail angle. |
-| `RUNNING` | `isSprinting()` or `speed > 0.22` | `0.12s` | Faster stride, wings angled back, dynamic aura trail. |
-| `FLYING` | `isGliding()` / creative fly / pet airborne | `0.18s` | Full wing flap cycle, pet glides beside shoulder. |
-| `SITTING` | `isSneaking()` or manual pet park toggle | `0.20s` | Pet sits cleanly near feet/shoulder; wings droop. |
-| `SLEEPING` | `player.isSleeping()` or `90s` pet idle | `0.40s` | Pet curls down with slow breathing & optional `Zzz` particle. |
-| `DANCING` | Active `dance`-tagged emote | `0.15s` | Synchronized bounce/spin synced to emote `startTick`! |
+| **Gameplay Hosting Plane** | Abyss Go TLS Relay (`9-byte` binary mux) / Direct LAN | Implemented (pending prod deploy + TLS hostname fix `SEC-01`) | Raw Minecraft TCP packets only |
+| **Control / Social Plane** | HTTPS REST (`PortalApi`) | Implemented (Parties & World Share awaiting prod deploy) | Auth, friends, parties, invites, equip mutations |
+| **Visual Sync Plane (`abyss_sync_v1`)** | Persistent TLS WebSocket (`wss://`) side-channel authenticated by Abyss Portal session | **Not Implemented (Designed below)** | Compact JSON/binary visual state updates only (cosmetics, pets, emotes, anim state) |
 
-### 1.3 Smooth Transitions & Layer Blending
-- **Crossfade:** Linear/smoothstep blend from `previousClip` to `targetClip` over `blendDurationSec` (`0.12s–0.40s`) using bone-local Euler lerp (or quaternion slerp if rotation delta exceeds `90°` to prevent gimbal flip).
-- **Additive Secondary Motion:** Procedural cape/tail/wing inertia layered *after* keyframe evaluation so cape/wings react to velocity and wind even with a simple 1-second clip.
-- **Tick Throttling (Android/LOD):**
-  - Self & nearby `<12 blocks`: `60 Hz` / every frame interpolation.
-  - Mid-range `12–28 blocks`: `20 Hz` bone evaluation, reused across frames.
-  - Far `28–48 blocks`: `5 Hz` or static `IDLE` pose; `>48 blocks` culled.
-- **Emote Cancellation:** Movement-locked emotes automatically cancel cleanly when the player sprints, jumps, takes damage, enters water, or presses movement keys (unless flagged `allowMovement = true`).
+> **Privacy Rule:** Never send raw Minecraft server IPs or private residential addresses to the Visual Sync service. Group players by a **daily-salted truncated SHA-256 `worldScopeHash`** (computed locally from `dailySalt + normalizedServerAddr`, or `sessionId` for Abyss-hosted worlds). Players in the same world scope see each other's synced visuals according to visibility rules.
 
 ---
 
-## 2. Multiplayer Visual Synchronization Protocol (`abyss_sync_v1`)
+## 2. Protocol Envelope & Versioning (`abyss_sync_v1`)
 
-### 2.1 Transport Architecture (Zero Supabase Gameplay Relay!)
-Two complementary, strictly separated paths:
+All frames capped at **`1,024 bytes` UTF-8** (hard drop above cap).
 
-1. **Primary Visual Sync Channel (Dedicated WebSocket / Companion Side-Channel):**
-   - Connects to Abyss Backend WebSocket endpoint (`/ws/visual-sync`) **or** an authenticated control channel on the Go relay when in an Abyss-hosted world.
-   - **Never** sends Minecraft movement/block/entity packets.
-   - **Never** polls Supabase REST tables or writes per-tick updates to Postgres.
-   - Uses short-lived opaque JWT/HMAC session token (from `PortalApi`, TTL ≤ `15 min`, refresh before expiry).
-2. **Optional LAN / Direct-Mod Server Plugin Channel (`abyss_essentials:visual_sync_v1`):**
-   - When both host and guest run `abyss_essentials` on an integrated LAN/relayed world, local state snapshots exchange directly as Fabric custom payloads — zero external internet traffic!
-   - Server/host verifies sender UUID == player connection UUID and broadcasts **only** to nearby/session players.
-   - **Vanilla / Unmodded Compatibility:** Clients without `abyss_essentials` simply ignore or never register the channel; zero disconnects, zero protocol errors, zero gameplay impact!
-
-### 2.2 Scope of Synchronized Data
-Only **declarative state changes** are sent — **never 60 FPS bone matrices!** Every receiving client runs the local `AnimationStateMachine` from its own clock.
-
-| Message Type | Code | Max Payload | Trigger | Rate Limit |
-| --- | --- | ---: | --- | --- |
-| `HELLO` | `0x01` | `256 B` | Connect / world join | `1 / 5s` |
-| `COSMETIC_LOADOUT` | `0x02` | `1,024 B` | Join, equip/unequip change | `1 / 1s` (burst `3`) |
-| `PET_STATE` | `0x03` | `384 B` | Equip pet, rename, toggle sit/park, visibility | `1 / 1s` (burst `3`) |
-| `EMOTE_TRIGGER` | `0x04` | `256 B` | Start/stop emote (`emoteId`, `startEpochMs`) | `2 / 3s` (burst `2`) |
-| `VISIBILITY_PREFS` | `0x05` | `128 B` | Toggle `EVERYONE`/`FRIENDS`/`PARTY`/`SELF_ONLY` | `1 / 2s` |
-| `ANIM_HINT` | `0x06` | `128 B` | Non-vanilla state hint (e.g. `DANCING`, `PET_SLEEP`) | `1 / 2s` |
-| `HEARTBEAT` | `0x07` | `64 B` | Keep-alive / RTT probe | `1 / 25s` |
-| `SYNC_ACK` / `REJECT` | `0x08` | `256 B` | Server ack or validation error code | Server → Client |
-
-### 2.3 Canonical Envelope Schema (Versioned & Bounded)
 ```json
 {
   "v": 1,
-  "type": "COSMETIC_LOADOUT",
+  "t": "state_patch",
   "seq": 42,
-  "worldHash": "sha256-trunc-16-hex",
-  "senderUuid": "550e8400-e29b-41d4-a716-446655440000",
-  "ts": 1766850000000,
-  "payload": {
-    "equipped": {
-      "cape": "cape_obsidian_wave",
-      "wings": "wings_void_ember",
-      "hat": "hat_abyss_crown"
-    },
-    "manifestHash": "a1b2c3d4e5f6"
-  }
+  "ts": 1766853348120,
+  "from": "<verified-mc-or-abyss-uuid>",
+  "scope": "<16-hex-worldScopeHash>",
+  "p": { }
 }
 ```
-> **Privacy Note (`worldHash`):** Clients hash `(serverAddress + dimension)` with a daily rotating salt (`SHA-256` truncated) so the visual-sync backend can group players in the same server **without ever learning private home IPs or unverified server hostnames**.
 
-### 2.4 Server-Side Validation Rules (Zero Trust in Client Data!)
-1. **Identity Binding:** Overwrite/verify `senderUuid` from the authenticated session token — reject if payload UUID mismatches token UUID.
-2. **Protocol Version Gate:** Accept only `v == 1`; return `REJECT(UNSUPPORTED_VERSION)` otherwise. Unknown optional JSON fields are dropped safely (forward-compatibility).
-3. **Catalog & Allowlist Check:** Every `cosmeticId`, `petId`, and `emoteId` must match `^[a-z0-9_]{3,64}$` and exist in the free Abyss catalog (or be marked `custom_local` which is **never** broadcast as a remote URL!).
-4. **Hard Caps:** Max `12` equipped slots per player, max `16` chars sanitized plain-text pet nickname (rendered via `PlainText.fromUntrusted`), max `1,024 B` total frame size, reject nested JSON depth `> 4`.
-5. **Replay & Ordering Guard:** Track `seq` monotonically per connection; drop duplicate/stale frames (`seq <= lastSeq`) and timestamps skewed `> ±30s`.
-6. **Per-Player Token Bucket:** Enforce limits above; excess packets silently drop with temporary `10s` mute after 5 consecutive violations.
-7. **Visibility Enforcement (Server + Client Double-Check):**
-   - `EVERYONE` — any synced player in the same `worldHash`.
-   - `FRIENDS` — only verified friends from `friendships` table.
-   - `PARTY` — only active members in the sender's party.
-   - `SELF_ONLY` — never broadcast to others.
-   - Blocked users (`user_blocks`) are **strictly stripped** server-side and ignored client-side!
-8. **No Arbitrary Remote URLs:** A malicious player **cannot** push a texture URL or `.geo.json` URL in a sync packet — only catalog IDs + optional RGB tint ints (`0x000000`–`0xFFFFFF`).
+### Versioning Strategy
+- **Handshake (`hello` / `welcome`):** Client sends `{ "v": 1, "minV": 1, "clientVer": "0.2.0", "caps": ["cosmetics", "pets", "emotes"] }`.
+- Server replies with negotiated `v` (or `upgrade_required` with minimum supported version).
+- Unknown optional fields inside `p` are ignored for forward compatibility.
+- Breaking changes increment `v` (`abyss_sync_v2`) while maintaining a read-only downgrade adapter during migration windows.
 
-### 2.5 Disconnect, Reconnect & Bandwidth Budget
-- **Reconnect Strategy:** Exponential backoff (`1s → 2s → 4s → 8s → 15s → 30s` cap) with jitter; resend `HELLO` + `COSMETIC_LOADOUT` + `PET_STATE` once upon reconnect (single burst).
-- **World Leave / Account Switch:** Immediately emit `LEAVE`, close socket cleanly, clear remote player visual caches, and destroy LRU textures not referenced locally.
-- **Estimated Bandwidth (Tiny!):**
-  - Steady state (no changes): ~`64 B / 25s` ≈ **`2.6 B/s` per player**.
-  - Typical active play (1 emote every 20s + occasional equip): ~`25 B/s` per player.
-  - 100 concurrent players in a hub ≈ **2.5–8 KB/s** server fan-out (orders of magnitude lighter than voice/gameplay relays!).
+### Message Types (`t`)
 
-### 2.6 Legacy & Non-Modded Compatibility
-- **Vanilla servers:** Works passively via optional WebSocket visual-sync side-channel if user opts in; zero server mod required.
-- **Modded Abyss-hosted worlds:** Uses direct Fabric payload when available (works offline/LAN too!).
-- **Older `abyss_essentials` versions:** Version negotiation (`v: 1`) + ignore-unknown-keys ensures older clients keep rendering known slots safely without crashing.
-- **Incompatible client (`AbyssWardrobeMod`):** If `abyss_wardrobe` handles rendering locally, `abyss_essentials` suppresses duplicate layer rendering while keeping visibility preferences consistent.
+| Type | Direction | Payload (`p`) | Max Size / Notes |
+| --- | --- | --- | --- |
+| `hello` | C → S | `{ token, mcUuid, worldScopeHash, visibility, caps }` | Authenticates socket; server derives authoritative `from` UID from token (**ignores client-claimed UID**). |
+| `welcome` | S → C | `{ v, heartbeatSec, maxPeers, rateLimits }` | Returns authoritative server clock offset (`serverTs`) for emote phase sync. |
+| `snapshot_req` | C → S | `{ scope, peerUuids[] }` | Max `32` UUIDs per request. |
+| `state_patch` | C ↔ S | `{ equipped: { slot: catalogId }, pet: { id, nickname, state, scale }, anim: { state, clipId, startedAt, speed } }` | Only **catalog IDs** — **zero arbitrary URLs, model files, or raw textures**! |
+| `emote_start` | C ↔ S | `{ emoteId, startedAt, loop, targetUuid? }` | `emoteId` validated against server catalog. |
+| `emote_stop` | C ↔ S | `{ reason }` | Sent immediately on movement/hurt/cancel. |
+| `visibility` | C → S | `{ mode: "ALL" \| "FRIENDS" \| "SELF" }` | Server stops forwarding caller's visual state to unauthorized peers. |
+| `ping` / `pong` | C ↔ S | `{ ts }` | `20s` keepalive; `65s` idle disconnect. |
+| `error` | S → C | `{ code, msg, retryAfterMs? }` | Explicit error codes: `RATE_LIMITED`, `INVALID_PAYLOAD`, `AUTH_EXPIRED`, `VERSION_MISMATCH`. |
+
+---
+
+## 3. Data Models Synchronized
+
+1. **Player Cosmetics (`equipped`):**
+   - Max `12` slots (`cape`, `wings`, `head`, `face`, `back`, `shoulder_pet`, `floating_pet`, `aura`, `particles`, `trail`, `name_tag`, `emote`).
+   - Values validated against regex `^[a-z0-9_]{3,48}$` and checked against the Abyss catalog.
+   - Ownership check: All Abyss player-facing cosmetics are **free**, and any future event-locked item is checked server-side against `user_cosmetics`.
+2. **Pet Appearance & State (`pet`):**
+   - `id`: catalog pet ID (`^[a-z0-9_]{3,48}$`).
+   - `nickname`: optional UTF-8 string, max `24` chars, control codes stripped, rendered via `PlainText.fromUntrusted(...)`, profanity-filterable server-side.
+   - `state`: enum `IDLE | WALK | RUN | FLY | SIT | SLEEP | DANCE | HIDDEN`.
+   - `scale`: clamped float `[0.5, 1.5]` (prevents giant view-blocking pets).
+   - **Never** transmit per-tick pet XYZ positions — remote clients run deterministic local follow physics around the owner's Minecraft entity position!
+3. **Emotes & Animation States (`anim` / `emote_start`):**
+   - Compact discrete transitions only (`clipId`, `startedAt` epoch ms using server-offset clock, `speed` clamped `[0.5, 2.0]`).
+   - Receivers compute elapsed phase as `(serverNowMs - startedAt) / 1000.0 * speed` for tight dance/emote sync with minimal bandwidth.
+4. **Visibility Settings (`VisibilityPolicy`):**
+   - **Outbound (my privacy):** `ALL` (everyone in world scope), `FRIENDS_ONLY` (verified `friendships` only), `SELF_ONLY` (no broadcast).
+   - **Inbound (client render preference):** Toggle rendering for `All Players`, `Friends Only`, or `Self Only`; separate toggles for `Show Other Pets` and `Show Other Particles`.
+   - **Blocklist Enforcement:** Server **never** relays packets between users present in `public.user_blocks` (bidirectional), and client double-checks against local mute/hide list.
+
+---
+
+## 4. Validation, Rate Limiting & Anti-Abuse
+
+| Control | Limit / Rule | Enforcement Layer |
+| --- | --- | --- |
+| Frame size | `<= 1,024 bytes` | Client + Server (close on repeated violation) |
+| Auth binding | `from` overwritten with token-verified UID | Server only |
+| Replay protection | Strictly monotonic `seq` per connection; `ts` within `±30s` of server clock | Server + Client cache |
+| `state_patch` rate limit | `1` burst `3`, then `1 / 2s` per UID | Server token bucket + Client debounce |
+| `emote_start` rate limit | `1 / 1.5s` (max `20 / min`) per UID | Server token bucket + Client cooldown |
+| `snapshot_req` rate limit | `1 / 5s`, max `32` peer UUIDs | Server |
+| `visibility` rate limit | `1 / 2s` | Server |
+| URL / Injection defense | Reject any value containing `://`, `/`, `\`, `<`, `>`, `\u00A7` (`§`), control chars | Server + Client (`PlainText.fromUntrusted`) |
+| Scale / Duration clamping | Pet scale `[0.5, 1.5]`, anim speed `[0.5, 2.0]`, emote max duration `30s` (non-looping) | Server + Client |
+| Fan-out cap | Max `64` nearby/scoped peers receive updates per broadcast; prioritize party/friends | Server |
+
+---
+
+## 5. Reconnect Handling & Offline Compatibility
+
+- **State Machine:** `DISCONNECTED → CONNECTING → AUTHENTICATING → ACTIVE → BACKOFF_WAIT → RECONNECTING`.
+- **Exponential Backoff with Jitter:** `2s → 4s → 8s → 16s → 30s` (+ `0–20%` random jitter). Stops automatically on `AUTH_EXPIRED` (`401`) or `VERSION_MISMATCH`.
+- **Network Switch Awareness:** Reuse `ConnectionHealthMonitor.computeNetworkSignature()` to detect Wi-Fi ↔ mobile data transitions (especially on Android) and trigger immediate reconnect instead of waiting for TCP timeout.
+- **Graceful Degradation (Zero Crash / Zero Gameplay Block):**
+  - If the sync server is down, player still sees **their own** cosmetics, pets, and emotes locally (loaded from `abyss_wardrobe/cosmetics_manifest.json`).
+  - Cached remote player states expire cleanly after `TTL = 120s` (or immediately on `ClientPlayConnectionEvents.DISCONNECT`).
+- **World / Server Switch Hygiene:**
+  - On `DISCONNECT` or `JOIN`, clear `RemotePlayerStateStore`, recompute `worldScopeHash`, and re-send `hello` / `scope_switch`.
+- **Compatibility with Vanilla / Non-Abyss Servers:**
+  - Zero custom Minecraft plugin-channel packets (`CustomPayload`) sent to third-party servers — prevents anti-cheat flags, kicks, or BungeeCord/Velocity rejections.
+
+---
+
+## 6. Estimated Bandwidth Budget (per Player)
+
+| Event | Payload | Frequency | Bandwidth |
+| --- | --- | --- | --- |
+| Keepalive `ping`/`pong` | ~30 B | Every 20s | ~1.5 B/s |
+| Equip cosmetic / pet change | ~180 B | Rare (~1/min) | ~3 B/s |
+| Emote start/stop | ~100 B | Occasional | < 5 B/s |
+| Idle steady state (16 peers in scope) | Snapshots + pings | — | **< 0.5 KB/s** (safe for mobile data) |

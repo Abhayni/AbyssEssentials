@@ -7,6 +7,10 @@ import com.abysslauncher.essentials.auth.PortalSession;
 import com.abysslauncher.essentials.config.EssentialsConfig;
 import com.abysslauncher.essentials.cosmetics.CosmeticsApi;
 import com.abysslauncher.essentials.cosmetics.CosmeticsManager;
+import com.abysslauncher.essentials.ui.studio.CustomizationStudioScreen;
+import com.abysslauncher.essentials.ui.theme.ThemePalette;
+import com.abysslauncher.essentials.ui.theme.ThemeRegistry;
+import com.abysslauncher.essentials.ui.widget.AbyssUiHelper;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
@@ -105,36 +109,38 @@ public final class CosmeticsScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        ThemePalette p = ThemeRegistry.activePalette();
         renderBackground(context, mouseX, mouseY, delta);
-        context.fill(0, 0, width, height, 0xE90B090A);
+        context.fill(0, 0, width, height, p.bgOverlay());
         int left = Math.max(10, width / 2 - 190);
         int right = Math.min(width - 10, width / 2 + 190);
-        context.fill(left, 8, right, height - 8, 0xF3151112);
-        context.fill(left, 8, right, 11, 0xFFA855F7);
-        context.drawCenteredTextWithShadow(textRenderer, "Abyss Cosmetics & Emotes", width / 2, 16, 0xFFD8B4FE);
-        context.drawCenteredTextWithShadow(textRenderer, "Portal Sync  •  100% Free Quick Emotes", width / 2, 24, 0xFFB8A7A0);
+        AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.accentAlt());
+        context.drawCenteredTextWithShadow(textRenderer, "Abyss Cosmetics & Emotes", width / 2, 16, p.textPrimary());
+        context.drawCenteredTextWithShadow(textRenderer, "Portal Sync  •  100% Free Quick Emotes", width / 2, 24, p.textSecondary());
+        AbyssUiHelper.drawPill(context, textRenderer, right - 64, 14, 52, 16,
+                p.cardActive(), p.accent(), "Studio", p.textPrimary());
 
         // Wardrobe detection status strip
         boolean wardrobeLoaded = CosmeticsManager.isWardrobeModLoaded();
-        context.fill(left + 12, 62, right - 12, 82, 0xFF211A1B);
-        context.fill(left + 12, 62, left + 15, 82, wardrobeLoaded ? 0xFF34D399 : 0xFFF59E0B);
+        AbyssUiHelper.drawCard(context, left + 12, 62, right - left - 24, 20, false,
+                wardrobeLoaded ? p.success() : p.warning());
         String statusText = wardrobeLoaded
                 ? "3D Wardrobe Sync ACTIVE • " + manager.equipped.size() + " equipped"
-                : "Manifest saved • Install Abyss Wardrobe for 3D render";
-        context.drawTextWithShadow(textRenderer, trim(statusText, 48), left + 22, 68, wardrobeLoaded ? 0xFF86EFAC : 0xFFFDE68A);
+                : "Built-in 3D Engine ACTIVE • " + manager.equipped.size() + " equipped";
+        context.drawTextWithShadow(textRenderer, trim(statusText, 48), left + 22, 68, wardrobeLoaded ? p.success() : p.textSecondary());
 
         if ("emotes".equals(mode)) {
-            renderEmotes(context, left, right);
+            renderEmotes(context, p, left, right);
         } else {
-            renderCosmetics(context, left, right);
+            renderCosmetics(context, p, left, right);
         }
 
-        if (!notice.isBlank()) context.drawCenteredTextWithShadow(textRenderer, trim(notice, 62), width / 2, height - 30, 0xFF78E6A2);
-        if (!error.isBlank()) context.drawCenteredTextWithShadow(textRenderer, trim(error, 62), width / 2, height - 19, 0xFFFF8D7D);
+        if (!notice.isBlank()) context.drawCenteredTextWithShadow(textRenderer, trim(notice, 62), width / 2, height - 30, p.success());
+        if (!error.isBlank()) context.drawCenteredTextWithShadow(textRenderer, trim(error, 62), width / 2, height - 19, p.danger());
         super.render(context, mouseX, mouseY, delta);
     }
 
-    private void renderCosmetics(DrawContext context, int left, int right) {
+    private void renderCosmetics(DrawContext context, ThemePalette p, int left, int right) {
         // Filter chips row
         int chipX = left + 12;
         int chipY = 90;
@@ -142,10 +148,10 @@ public final class CosmeticsScreen extends Screen {
             int chipW = Math.max(36, textRenderer.getWidth(f[1]) + 10);
             boolean active = f[0].equals(filter);
             drawPill(context, chipX, chipY, chipW, 16,
-                    active ? 0xFF3B1F4A : 0xFF1D1718,
-                    active ? 0xFFA855F7 : 0xFF574A4C,
+                    active ? p.cardActive() : p.surfaceAlt(),
+                    active ? p.accentAlt() : p.border(),
                     f[1],
-                    active ? 0xFFE9D5FF : 0xFFB9AAA4);
+                    active ? p.textPrimary() : p.textSecondary());
             chipX += chipW + 4;
         }
 
@@ -164,46 +170,45 @@ public final class CosmeticsScreen extends Screen {
             boolean isEq = manager.isEquipped(item);
             boolean ownedOrFree = manager.isOwnedOrFree(item);
 
-            context.fill(left + 12, y, right - 12, y + 32, isEq ? 0xFF2B1C33 : 0xFF211A1B);
-            context.fill(left + 12, y, left + 15, y + 32, rarityCol);
+            AbyssUiHelper.drawCard(context, left + 12, y, right - left - 24, 32, isEq, rarityCol);
 
             // 3-color preview swatch bar
-            context.fill(left + 21, y + 6, left + 27, y + 26, CosmeticsManager.parseHexColor(item, 0, 0xFF1F1617));
+            context.fill(left + 21, y + 6, left + 27, y + 26, CosmeticsManager.parseHexColor(item, 0, p.surfaceAlt()));
             context.fill(left + 27, y + 6, left + 33, y + 26, CosmeticsManager.parseHexColor(item, 1, rarityCol));
-            context.fill(left + 33, y + 6, left + 39, y + 26, CosmeticsManager.parseHexColor(item, 2, 0xFFFFF4EF));
+            context.fill(left + 33, y + 6, left + 39, y + 26, CosmeticsManager.parseHexColor(item, 2, p.textPrimary()));
 
-            context.drawTextWithShadow(textRenderer, trim(name, 26), left + 45, y + 6, isEq ? 0xFFE9D5FF : 0xFFFFF4EF);
+            context.drawTextWithShadow(textRenderer, trim(name, 26), left + 45, y + 6, p.textPrimary());
             String sub = rarity.toUpperCase(Locale.ROOT) + " • " + slot + (isEq ? " • EQUIPPED" : "");
-            context.drawTextWithShadow(textRenderer, trim(sub, 34), left + 45, y + 18, isEq ? 0xFF86EFAC : 0xFFB9AAA4);
+            context.drawTextWithShadow(textRenderer, trim(sub, 34), left + 45, y + 18, isEq ? p.success() : p.textMuted());
 
             // Favorite star pill
             drawPill(context, right - 100, y + 8, 22, 16,
-                    isFav ? 0xFF42310C : 0xFF1D1718,
-                    isFav ? 0xFFFBBF24 : 0xFF574A4C,
+                    isFav ? p.cardActive() : p.surfaceAlt(),
+                    isFav ? p.warning() : p.border(),
                     isFav ? "★" : "☆",
-                    isFav ? 0xFFFDE68A : 0xFF94A3B8);
+                    isFav ? p.warning() : p.textMuted());
 
             // Equip / Unequip / Locked pill
             if (ownedOrFree) {
                 drawPill(context, right - 74, y + 8, 56, 16,
-                        isEq ? 0xFF4C1D1D : 0xFF12382D,
-                        isEq ? 0xFFF87171 : 0xFF34D399,
+                        p.surfaceAlt(),
+                        isEq ? p.danger() : p.success(),
                         isEq ? "Unequip" : "Equip",
-                        isEq ? 0xFFFECACA : 0xFF86EFAC);
+                        isEq ? p.danger() : p.success());
             } else {
-                drawPill(context, right - 74, y + 8, 56, 16, 0xFF1E1A1B, 0xFF574A4C, "Locked", 0xFF94A3B8);
+                drawPill(context, right - 74, y + 8, 56, 16, p.surfaceAlt(), p.border(), "Locked", p.textMuted());
             }
             y += 36;
         }
         if (items.isEmpty()) {
             context.drawCenteredTextWithShadow(textRenderer,
-                    loading ? "Loading cosmetics..." : "No cosmetics match this filter.", width / 2, height / 2, 0xFFA3948E);
+                    loading ? "Loading cosmetics..." : "No cosmetics match this filter.", width / 2, height / 2, p.textMuted());
         }
     }
 
-    private void renderEmotes(DrawContext context, int left, int right) {
+    private void renderEmotes(DrawContext context, ThemePalette p, int left, int right) {
         String activeQuick = EssentialsConfig.get().quickEmoteId;
-        context.drawCenteredTextWithShadow(textRenderer, "Click Play to trigger particle burst & set Quick Emote", width / 2, 92, 0xFFC5B5AE);
+        context.drawCenteredTextWithShadow(textRenderer, "Click Play to trigger particle burst & set Quick Emote", width / 2, 92, p.textSecondary());
         int innerW = (right - left) - 24;
         int cardW = (innerW - 8) / 2;
         int startY = 110;
@@ -214,11 +219,10 @@ public final class CosmeticsScreen extends Screen {
             int x = left + 12 + col * (cardW + 8);
             int y = startY + row * 48;
             boolean active = emote.id().equals(activeQuick);
-            context.fill(x, y, x + cardW, y + 40, active ? 0xFF281A33 : 0xFF211A1B);
-            context.fill(x, y, x + 3, y + 40, emote.accentColor());
-            context.drawTextWithShadow(textRenderer, trim(emote.name(), 18), x + 10, y + 8, 0xFFFFF4EF);
-            context.drawTextWithShadow(textRenderer, active ? "Quick Emote [ACTIVE]" : "Ready to play", x + 10, y + 22, active ? 0xFF86EFAC : 0xFFB9AAA4);
-            drawPill(context, x + cardW - 48, y + 12, 40, 16, 0xFF12382D, 0xFF34D399, "Play", 0xFF86EFAC);
+            AbyssUiHelper.drawCard(context, x, y, cardW, 40, active, emote.accentColor());
+            context.drawTextWithShadow(textRenderer, trim(emote.name(), 18), x + 10, y + 8, p.textPrimary());
+            context.drawTextWithShadow(textRenderer, active ? "Quick Emote [ACTIVE]" : "Ready to play", x + 10, y + 22, active ? p.success() : p.textMuted());
+            drawPill(context, x + cardW - 48, y + 12, 40, 16, p.surfaceAlt(), p.success(), "Play", p.success());
         }
     }
 
@@ -227,6 +231,10 @@ public final class CosmeticsScreen extends Screen {
         if (super.mouseClicked(x, y, button)) return true;
         int left = Math.max(10, width / 2 - 190);
         int right = Math.min(width - 10, width / 2 + 190);
+        if (y >= 14 && y <= 30 && x >= right - 64 && x <= right - 12 && client != null) {
+            client.setScreen(new CustomizationStudioScreen(this));
+            return true;
+        }
 
         if ("emotes".equals(mode)) {
             int innerW = (right - left) - 24;
@@ -374,23 +382,22 @@ public final class CosmeticsScreen extends Screen {
     }
 
     private void drawPill(DrawContext context, int x, int y, int w, int h, int bg, int border, String label, int textColor) {
-        context.fill(x, y, x + w, y + h, bg);
-        context.fill(x, y, x + w, y + 1, border);
-        context.fill(x, y + h - 1, x + w, y + h, border);
-        context.fill(x, y, x + 1, y + h, border);
-        context.fill(x + w - 1, y, x + w, y + h, border);
-        context.drawTextWithShadow(textRenderer, label, x + (w - textRenderer.getWidth(label)) / 2, y + (h - 8) / 2, textColor);
+        AbyssUiHelper.drawPill(context, textRenderer, x, y, w, h, bg, border, label, textColor);
     }
 
     private static String string(JsonObject obj, String key) { return string(obj, key, ""); }
 
     private static String string(JsonObject obj, String key, String fallback) {
-        try { return obj != null && obj.has(key) && !obj.get(key).isJsonNull() ? obj.get(key).getAsString().trim() : fallback; }
+        try {
+            return obj != null && obj.has(key) && !obj.get(key).isJsonNull()
+                    ? PlainText.sanitize(obj.get(key).getAsString().trim()) : fallback;
+        }
         catch (RuntimeException ignored) { return fallback; }
     }
 
     private static String trim(String value, int max) {
-        return value.length() <= max ? value : value.substring(0, Math.max(1, max - 1)) + "…";
+        String safe = PlainText.sanitize(value);
+        return safe.length() <= max ? safe : safe.substring(0, Math.max(1, max - 1)) + "…";
     }
 
     private static String messageOf(Throwable failure) {

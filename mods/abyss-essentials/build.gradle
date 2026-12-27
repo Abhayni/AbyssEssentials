@@ -28,15 +28,18 @@ test {
     useJUnitPlatform()
     testLogging {
         events 'passed', 'failed', 'skipped'
-        exceptionFormat 'full'
+        exceptionFormat = 'full'
     }
 }
 
+def modVersion = project.version.toString()
+def mcVersion = project.minecraft_version.toString()
+
 processResources {
-    inputs.property 'version', project.version
-    inputs.property 'minecraft_version', project.minecraft_version
+    inputs.property 'version', modVersion
+    inputs.property 'minecraft_version', mcVersion
     filesMatching('fabric.mod.json') {
-        expand 'version': project.version, 'minecraft_version': project.minecraft_version
+        expand 'version': modVersion, 'minecraft_version': mcVersion
     }
 }
 
@@ -50,9 +53,14 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+def archivesBase = project.base.archivesName.get()
+
 // Keep the named-mapping developer JAR separate from Loom's production remap output.
 tasks.named('jar') {
     archiveClassifier = 'dev'
+    from('LICENSE') {
+        rename { "${it}_${archivesBase}" }
+    }
 }
 
 tasks.named('remapJar') {

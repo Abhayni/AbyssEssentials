@@ -178,4 +178,25 @@ class WorldInviteInboxTest {
         WorldInviteInbox.updateRelayInvites(java.util.List.of(liveRelay), now);
         assertEquals(0, WorldInviteInbox.totalCount());
     }
+
+    @Test
+    void revokedIdsUseBoundedFifoEvictionInsteadOfFullClear() {
+        WorldInviteInbox.clear();
+        long now = System.currentTimeMillis();
+        // Exceed the old 128 clear threshold and also exceed MAX_REVOKED_IDS by 2
+        for (int i = 0; i < WorldInviteInbox.MAX_REVOKED_IDS + 2; i++) {
+            WorldInviteInbox.removeRelayInvite("rev-" + i);
+        }
+        // Recent revoked IDs must remain blocked (no cliff clear!)
+        var recent = new WorldInviteInbox.RelayInvite(
+                "rev-" + (WorldInviteInbox.MAX_REVOKED_IDS + 1), "Host", "W", "", 8, now, now + 60_000L);
+        var mid = new WorldInviteInbox.RelayInvite("rev-500", "Host", "W", "", 8, now, now + 60_000L);
+        WorldInviteInbox.updateRelayInvites(java.util.List.of(recent, mid), now);
+        assertEquals(0, WorldInviteInbox.relayCount(now));
+
+        // Oldest entries (evicted FIFO) may be accepted again once pushed past MAX_REVOKED_IDS
+        var oldest = new WorldInviteInbox.RelayInvite("rev-0", "Host", "W", "", 8, now, now + 60_000L);
+        WorldInviteInbox.updateRelayInvites(java.util.List.of(oldest), now);
+        assertEquals(1, WorldInviteInbox.relayCount(now));
+    }
 }

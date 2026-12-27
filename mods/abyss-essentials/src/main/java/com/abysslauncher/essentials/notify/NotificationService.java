@@ -13,13 +13,16 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.HudLayerRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.IdentifiedLayer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.util.Identifier;
 
 public final class NotificationService {
+    private static final Identifier HUD_LAYER_ID = Identifier.of("abyss_essentials", "notifications");
     private static final long POLL_INTERVAL_MS = 25_000;
     private static final long INVITE_POPUP_TTL_MS = 15_000;
     private static final ArrayDeque<Toast> TOASTS = new ArrayDeque<>();
@@ -37,7 +40,8 @@ public final class NotificationService {
     private NotificationService() {}
 
     public static void registerHud() {
-        HudRenderCallback.EVENT.register(NotificationService::render);
+        HudLayerRegistrationCallback.EVENT.register(drawer ->
+                drawer.attachLayerAfter(IdentifiedLayer.SUBTITLES, HUD_LAYER_ID, NotificationService::render));
     }
 
     public static void tick(MinecraftClient client) {
@@ -197,7 +201,9 @@ public final class NotificationService {
     }
 
     private static void push(String title, String message, int color) {
-        TOASTS.addLast(new Toast(title, message.replace('\n', ' '), color, System.currentTimeMillis() + 4_500));
+        String safeTitle = com.abysslauncher.essentials.ui.PlainText.sanitize(title);
+        String safeMsg = com.abysslauncher.essentials.ui.PlainText.sanitize(message);
+        TOASTS.addLast(new Toast(safeTitle, safeMsg, color, System.currentTimeMillis() + 4_500));
         while (TOASTS.size() > 3) TOASTS.removeFirst();
     }
 
@@ -205,7 +211,8 @@ public final class NotificationService {
         long now = System.currentTimeMillis();
         INVITE_POPUPS.removeIf(p -> p.inviteId().equals(entry.id()));
         String title = entry.publicToFriends() ? "Friend World Open!" : "World Invite!";
-        String detail = entry.hostName() + " • " + entry.worldName() + " (max " + entry.maxPlayers() + ")";
+        String detail = com.abysslauncher.essentials.ui.PlainText.sanitize(
+                entry.hostName() + " • " + entry.worldName() + " (max " + entry.maxPlayers() + ")");
         int accent = entry.publicToFriends() ? 0xFF22D3EE : 0xFF34D399;
         INVITE_POPUPS.addLast(new InvitePopup(entry.id(), title, detail, accent, now, now + INVITE_POPUP_TTL_MS, false));
         while (INVITE_POPUPS.size() > 2) INVITE_POPUPS.removeFirst();
@@ -214,7 +221,8 @@ public final class NotificationService {
     private static void pushRelayPopup(WorldInviteInbox.RelayInvite entry) {
         long now = System.currentTimeMillis();
         INVITE_POPUPS.removeIf(p -> p.inviteId().equals(entry.id()));
-        String detail = entry.hostName() + " • " + entry.worldName() + " (max " + entry.maxPlayers() + ")";
+        String detail = com.abysslauncher.essentials.ui.PlainText.sanitize(
+                entry.hostName() + " • " + entry.worldName() + " (max " + entry.maxPlayers() + ")");
         INVITE_POPUPS.addLast(new InvitePopup(entry.id(), "Abyss Relay Invite!", detail, 0xFF22D3EE, now, now + INVITE_POPUP_TTL_MS, true));
         while (INVITE_POPUPS.size() > 2) INVITE_POPUPS.removeFirst();
     }

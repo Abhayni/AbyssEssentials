@@ -32,7 +32,8 @@ public final class WorldInviteInbox {
     public static final int MAX_PLAYERS_HARD_CAP = 16;
 
     private static final int MAX_ENTRIES = 24;
-    private static final int MAX_REVOKED_IDS = 128;
+    static final int MAX_REVOKED_IDS = 1024;
+    static final int MAX_SEEN_IDS = 2048;
     public static final long DEFAULT_EXPIRY_MS = 30 * 60_000L;
     private static final long MIN_TTL_MS = 5 * 60_000L;
     private static final long MAX_TTL_MS = 2 * 60 * 60_000L;
@@ -81,8 +82,20 @@ public final class WorldInviteInbox {
 
     private static final Map<String, InviteEntry> BY_HOST_AND_ADDR = new HashMap<>();
     private static final Map<String, RelayInvite> BY_RELAY_ID = new HashMap<>();
-    private static final Set<String> SEEN_MESSAGE_IDS = new HashSet<>();
-    private static final Set<String> REVOKED_MESSAGE_IDS = new HashSet<>();
+    private static final Set<String> SEEN_MESSAGE_IDS = java.util.Collections.newSetFromMap(
+            new java.util.LinkedHashMap<>(128, 0.75f, false) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+                    return size() > MAX_SEEN_IDS;
+                }
+            });
+    private static final Set<String> REVOKED_MESSAGE_IDS = java.util.Collections.newSetFromMap(
+            new java.util.LinkedHashMap<>(128, 0.75f, false) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+                    return size() > MAX_REVOKED_IDS;
+                }
+            });
 
     private WorldInviteInbox() {}
 
@@ -342,7 +355,6 @@ public final class WorldInviteInbox {
 
     private static void rememberRevokedId(String id) {
         if (id == null || id.isBlank()) return;
-        if (REVOKED_MESSAGE_IDS.size() >= MAX_REVOKED_IDS) REVOKED_MESSAGE_IDS.clear();
         REVOKED_MESSAGE_IDS.add(id);
     }
 

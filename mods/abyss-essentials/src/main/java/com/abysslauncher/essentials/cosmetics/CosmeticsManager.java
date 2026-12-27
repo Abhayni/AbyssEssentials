@@ -56,10 +56,13 @@ public final class CosmeticsManager {
         return loader.isModLoaded("abyss_wardrobe") || loader.isModLoaded("abysswardrobe");
     }
 
+    private static final long MAX_MANIFEST_BYTES = 256 * 1024L;
+
     public void loadLocalManifest() {
         Path source = Files.isRegularFile(MANIFEST_FILE) ? MANIFEST_FILE : LEGACY_FILE;
         if (!Files.isRegularFile(source)) return;
         try {
+            if (Files.size(source) > MAX_MANIFEST_BYTES) return;
             JsonObject json = JsonParser.parseString(Files.readString(source)).getAsJsonObject();
             if (abyssId.isBlank()) abyssId = string(json, "abyssId");
             if (username.isBlank()) username = string(json, "username");
@@ -71,6 +74,8 @@ public final class CosmeticsManager {
                     }
                 }
             }
+            com.abysslauncher.essentials.render.CosmeticRenderState.updateLocalPlayerEquipped(equipped);
+            com.abysslauncher.essentials.pets.PetManager.shared().updateLocalEquipped(equipped);
         } catch (IOException | RuntimeException ignored) {
             // Leave existing in-memory state intact on malformed local manifest.
         }
@@ -96,6 +101,12 @@ public final class CosmeticsManager {
             String json = GSON.toJson(payload);
             Files.writeString(MANIFEST_FILE, json);
             Files.writeString(LEGACY_FILE, json);
+            com.abysslauncher.essentials.render.CosmeticRenderState.updateLocalPlayerEquipped(equipped);
+            com.abysslauncher.essentials.pets.PetManager.shared().updateLocalEquipped(equipped);
+            String petId = equipped.getOrDefault("shoulder_pet", equipped.getOrDefault("floating_pet", ""));
+            com.abysslauncher.essentials.sync.VisualSyncProtocol.PetState petState = petId.isBlank()
+                    ? null : new com.abysslauncher.essentials.sync.VisualSyncProtocol.PetState(petId, "", "IDLE", 1.0f);
+            com.abysslauncher.essentials.sync.VisualSyncClient.shared().publishLocalState(equipped, petState, null);
         } catch (IOException ignored) {
             // Local manifest sync failure must not crash gameplay.
         }
@@ -175,8 +186,16 @@ public final class CosmeticsManager {
     public static void playEmote(MinecraftClient client, String emoteId) {
         if (client == null || client.player == null || client.world == null) return;
         EmotePreset preset = findEmote(emoteId);
+        var started = com.abysslauncher.essentials.emotes.EmoteManager.shared()
+                .start(client.player.getId(), preset.id(), System.currentTimeMillis(), false);
+        if (!started.started()) {
+            client.player.sendMessage(Text.literal(started.error()), true);
+            return;
+        }
         EssentialsConfig.get().quickEmoteId = preset.id();
         EssentialsConfig.save();
+        com.abysslauncher.essentials.sync.VisualSyncClient.shared()
+                .sendEmoteStart(preset.id(), started.definition().loop());
 
         if (preset.swingHand()) {
             client.player.swingHand(Hand.MAIN_HAND);
@@ -184,8 +203,9 @@ public final class CosmeticsManager {
         double px = client.player.getX();
         double py = client.player.getY() + 1.0;
         double pz = client.player.getZ();
-        for (int i = 0; i < 20; i++) {
-            double angle = (Math.PI * 2.0 * i) / 20.0;
+        int particleCount = com.abysslauncher.essentials.config.PerformanceProfile.active().scaleParticleCount(20);
+        for (int i = 0; i < particleCount; i++) {
+            double angle = (Math.PI * 2.0 * i) / Math.max(1, particleCount);
             double radius = 0.75 + (i % 3) * 0.2;
             double vx = Math.cos(angle) * 0.04;
             double vz = Math.sin(angle) * 0.04;

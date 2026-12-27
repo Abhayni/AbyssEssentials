@@ -15,6 +15,9 @@ import com.abysslauncher.essentials.net.ServerJoinHelper;
 import com.abysslauncher.essentials.notify.NotificationService;
 import com.abysslauncher.essentials.party.PartyApi;
 import com.abysslauncher.essentials.party.PartyState;
+import com.abysslauncher.essentials.ui.theme.ThemePalette;
+import com.abysslauncher.essentials.ui.theme.ThemeRegistry;
+import com.abysslauncher.essentials.ui.widget.AbyssUiHelper;
 import com.abysslauncher.essentials.world.WorldHostingApi;
 import com.abysslauncher.essentials.world.WorldHostingHelper;
 import com.abysslauncher.essentials.world.WorldHostingState;
@@ -283,32 +286,31 @@ public final class WorldHostingScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        ThemePalette p = ThemeRegistry.activePalette();
         renderBackground(context, mouseX, mouseY, delta);
-        context.fill(0, 0, width, height, 0xE90B090A);
+        context.fill(0, 0, width, height, p.bgOverlay());
         int left = Math.max(10, width / 2 - 190);
         int right = Math.min(width - 10, width / 2 + 190);
-        context.fill(left, 8, right, height - 8, 0xF3151112);
-        context.fill(left, 8, right, 11, 0xFF22D3EE);
-        context.drawCenteredTextWithShadow(textRenderer, "Friends' Worlds & Hosting", width / 2, 16, 0xFF67E8F9);
+        AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.info());
+        context.drawCenteredTextWithShadow(textRenderer, "Friends' Worlds & Hosting", width / 2, 16, p.info());
         context.drawCenteredTextWithShadow(textRenderer,
                 "Perm: " + permission.displayLabel + "  •  Max " + WorldHostingHelper.getMaxPlayers() + " Players",
-                width / 2, 24, 0xFFB8A7A0);
+                width / 2, 24, p.textSecondary());
 
         WorldHostingHelper.LocalWorldSnapshot local = WorldHostingHelper.inspect(client);
         updateOptionVisibility(local);
 
         // 1. Local World Card
-        context.fill(left + 12, 62, right - 12, 152, 0xFF211A1B);
-        context.fill(left + 12, 62, left + 15, 152,
-                local.lanOpen() ? (local.joinsPaused() ? 0xFFF59E0B : 0xFF34D399) : 0xFFFF5B24);
+        AbyssUiHelper.drawCard(context, left + 12, 62, right - left - 24, 90, false,
+                local.lanOpen() ? (local.joinsPaused() ? p.warning() : p.success()) : p.accent());
 
         if (!local.inSingleplayer()) {
-            context.drawTextWithShadow(textRenderer, "Friend Worlds Viewer (" + ServerJoinHelper.getState() + ")", left + 22, 70, 0xFFFFF4EF);
-            context.drawTextWithShadow(textRenderer, "Only friends' invited or shared worlds appear below.", left + 22, 84, 0xFFB9AAA4);
-            context.drawTextWithShadow(textRenderer, "Default limit: " + local.maxPlayers() + " players (2–16 configurable).", left + 22, 97, 0xFF92817B);
+            context.drawTextWithShadow(textRenderer, "Friend Worlds Viewer (" + ServerJoinHelper.getState() + ")", left + 22, 70, p.textPrimary());
+            context.drawTextWithShadow(textRenderer, "Only friends' invited or shared worlds appear below.", left + 22, 84, p.textSecondary());
+            context.drawTextWithShadow(textRenderer, "Default limit: " + local.maxPlayers() + " players (2–16 configurable).", left + 22, 97, p.textMuted());
             if (ServerJoinHelper.canReconnect()) {
-                drawPill(context, right - 92, 70, 74, 16, 0xFF1B2735, 0xFF38BDF8, "Reconnect", 0xFFBAE6FD);
-                context.drawTextWithShadow(textRenderer, "Last: " + trim(ServerJoinHelper.getLastAddress(), 30), left + 22, 114, 0xFF9DECF9);
+                drawPill(context, right - 92, 70, 74, 16, p.surfaceAlt(), p.info(), "Reconnect", p.info());
+                context.drawTextWithShadow(textRenderer, "Last: " + trim(ServerJoinHelper.getLastAddress(), 30), left + 22, 114, p.info());
             }
             if (PortalApi.isAuthExpired()) {
                 context.drawTextWithShadow(textRenderer, "Session expired — sign in again in Abyss Launcher.", left + 22, 130, 0xFFF87171);
@@ -371,20 +373,19 @@ public final class WorldHostingScreen extends Screen {
 
         // 2. Relay / Tunnel / Auth Status Strip
         int relayY = 158;
-        context.fill(left + 12, relayY, right - 12, relayY + 38, 0xFF211A1B);
         ConnectionSessionManager connState = WorldHostingHelper.connectionManager().session();
         ConnectionSessionManager.Phase connPhase = connState.phase();
-        int stripColor = PortalApi.isAuthExpired() || connPhase == ConnectionSessionManager.Phase.FAILED ? 0xFFF87171
+        int stripColor = PortalApi.isAuthExpired() || connPhase == ConnectionSessionManager.Phase.FAILED ? p.danger()
                 : connPhase == ConnectionSessionManager.Phase.CONNECTING_RELAY
                 || connPhase == ConnectionSessionManager.Phase.RECONNECTING
-                || connPhase == ConnectionSessionManager.Phase.JOINING ? 0xFFF59E0B
-                : worldState.backendStatus == WorldHostingState.BackendStatus.UNAVAILABLE || !relayServerHealthy ? 0xFF22D3EE
-                : 0xFF34D399;
-        context.fill(left + 12, relayY, left + 15, relayY + 38, stripColor);
+                || connPhase == ConnectionSessionManager.Phase.JOINING ? p.warning()
+                : worldState.backendStatus == WorldHostingState.BackendStatus.UNAVAILABLE || !relayServerHealthy ? p.info()
+                : p.success();
+        AbyssUiHelper.drawCard(context, left + 12, relayY, right - left - 24, 38, false, stripColor);
 
         if (PortalApi.isAuthExpired()) {
-            context.drawTextWithShadow(textRenderer, "Auth Expired (HTTP 401)", left + 22, relayY + 7, 0xFFF87171);
-            context.drawTextWithShadow(textRenderer, "Sign in again in Abyss Launcher to sync invites.", left + 22, relayY + 20, 0xFFB9AAA4);
+            context.drawTextWithShadow(textRenderer, "Auth Expired (HTTP 401)", left + 22, relayY + 7, p.danger());
+            context.drawTextWithShadow(textRenderer, "Sign in again in Abyss Launcher to sync invites.", left + 22, relayY + 20, p.textSecondary());
         } else if (connPhase == ConnectionSessionManager.Phase.CONNECTING_RELAY
                 || connPhase == ConnectionSessionManager.Phase.JOINING
                 || connPhase == ConnectionSessionManager.Phase.RECONNECTING
@@ -392,32 +393,32 @@ public final class WorldHostingScreen extends Screen {
             String title = connPhase == ConnectionSessionManager.Phase.RECONNECTING ? "Reconnecting to Abyss Relay..."
                     : connPhase == ConnectionSessionManager.Phase.JOINING ? "Joining friend's world..."
                     : "Connecting to Abyss Relay...";
-            context.drawTextWithShadow(textRenderer, title, left + 22, relayY + 7, 0xFFFDE68A);
-            context.drawTextWithShadow(textRenderer, trim(connState.statusDetail(), 44), left + 22, relayY + 20, 0xFFB9AAA4);
+            context.drawTextWithShadow(textRenderer, title, left + 22, relayY + 7, p.warning());
+            context.drawTextWithShadow(textRenderer, trim(connState.statusDetail(), 44), left + 22, relayY + 20, p.textSecondary());
         } else if (worldState.backendStatus == WorldHostingState.BackendStatus.UNAVAILABLE) {
             int tracked = WorldHostingHelper.trackedRecipientCount();
             String keyLabel = AbyssEssentialsClient.joinInviteKeyLabel();
-            context.drawTextWithShadow(textRenderer, "Free Tunnel + DM Mode • Join Key: [" + keyLabel + "]", left + 22, relayY + 7, 0xFF67E8F9);
+            context.drawTextWithShadow(textRenderer, "Free Tunnel + DM Mode • Join Key: [" + keyLabel + "]", left + 22, relayY + 7, p.info());
             String sub = PlatformSupport.detect() == PlatformSupport.Platform.ANDROID_JAVA
                     ? trim(PlatformSupport.hostingAdvisory(PlatformSupport.Platform.ANDROID_JAVA), 44)
                     : (tracked > 0 ? tracked + " active DM invite(s) • Revokes on exit" : "Perm: " + permission.displayLabel + " • 30m invite expiry");
-            context.drawTextWithShadow(textRenderer, sub, left + 22, relayY + 20, 0xFFB9AAA4);
+            context.drawTextWithShadow(textRenderer, sub, left + 22, relayY + 20, p.textSecondary());
             if (tracked > 0) {
                 boolean confirmRevoke = "revoke-all".equals(confirmAction);
                 drawPill(context, right - 126, relayY + 11, 58, 16,
-                        confirmRevoke ? 0xFF4C1D1D : 0xFF2B1C1D,
-                        confirmRevoke ? 0xFFF87171 : 0xFFFF8A55,
+                        confirmRevoke ? p.cardActive() : p.surfaceAlt(),
+                        confirmRevoke ? p.danger() : p.accent(),
                         confirmRevoke ? "Sure?" : "Revoke",
-                        confirmRevoke ? 0xFFFECACA : 0xFFFFA97A);
+                        confirmRevoke ? p.danger() : p.textPrimary());
             }
-            drawPill(context, right - 64, relayY + 11, 48, 16, 0xFF2E2212, 0xFFF59E0B, "Retry", 0xFFFDE68A);
+            drawPill(context, right - 64, relayY + 11, 48, 16, p.surfaceAlt(), p.warning(), "Retry", p.warning());
         } else if (worldState.hasActiveSession()) {
             String relayBadge = connPhase == ConnectionSessionManager.Phase.HOSTING_RELAY ? "Relay Active"
                     : connPhase == ConnectionSessionManager.Phase.FAILED ? "Relay Error"
                     : "Session";
             context.drawTextWithShadow(textRenderer,
                     relayBadge + " • " + worldState.guests.size() + "/" + worldState.maxPlayers + (worldState.joinsPaused ? " (PAUSED)" : ""),
-                    left + 22, relayY + 7, connPhase == ConnectionSessionManager.Phase.FAILED ? 0xFFF87171 : 0xFF86EFAC);
+                    left + 22, relayY + 7, connPhase == ConnectionSessionManager.Phase.FAILED ? p.danger() : p.success());
             String codeOrAddr = !worldState.inviteCode.isBlank() ? "Code: " + worldState.inviteCode
                     : connPhase == ConnectionSessionManager.Phase.HOSTING_RELAY ? "1-click friend invites active"
                     : worldState.joinAddress;
@@ -425,20 +426,20 @@ public final class WorldHostingScreen extends Screen {
                 codeOrAddr = connState.lastError();
             }
             context.drawTextWithShadow(textRenderer, trim(codeOrAddr, 26), left + 22, relayY + 20,
-                    connPhase == ConnectionSessionManager.Phase.FAILED ? 0xFFFECACA : 0xFF9DECF9);
+                    connPhase == ConnectionSessionManager.Phase.FAILED ? p.danger() : p.info());
             if (!invitablePartyMemberUids().isEmpty()) {
-                drawPill(context, right - 196, relayY + 11, 76, 16, 0xFF1E293B, 0xFF22D3EE, "Invite Party", 0xFF9DECF9);
+                drawPill(context, right - 196, relayY + 11, 76, 16, p.surfaceAlt(), p.info(), "Invite Party", p.info());
             }
             String copyCandidate = !worldState.inviteCode.isBlank() ? worldState.inviteCode : worldState.joinAddress;
             if (!copyCandidate.isBlank()) {
-                drawPill(context, right - 116, relayY + 11, 46, 16, 0xFF1B2735, 0xFF38BDF8, "Copy", 0xFFBAE6FD);
+                drawPill(context, right - 116, relayY + 11, 46, 16, p.surfaceAlt(), p.info(), "Copy", p.info());
             }
             boolean confirmStop = "stop-relay".equals(confirmAction);
             drawPill(context, right - 66, relayY + 11, 48, 16,
-                    confirmStop ? 0xFF4C1D1D : 0xFF2B1C1D,
-                    confirmStop ? 0xFFF87171 : 0xFFFF8A55,
+                    confirmStop ? p.cardActive() : p.surfaceAlt(),
+                    confirmStop ? p.danger() : p.accent(),
                     confirmStop ? "Sure?" : "Stop",
-                    confirmStop ? 0xFFFECACA : 0xFFFFA97A);
+                    confirmStop ? p.danger() : p.textPrimary());
         } else if (local.lanOpen()) {
             String title = !relayServerHealthy ? "Relay unavailable" : "Auto Relay ready";
             String subtitle = !relayServerHealthy ? relayHealthDetail
@@ -446,20 +447,20 @@ public final class WorldHostingScreen extends Screen {
                     ? trim(PlatformSupport.hostingAdvisory(PlatformSupport.Platform.ANDROID_JAVA), 40)
                     : "Host via Abyss Relay or Free Tunnel DM.";
             context.drawTextWithShadow(textRenderer, title, left + 22, relayY + 7,
-                    !relayServerHealthy ? 0xFFFDE68A : 0xFFFFF4EF);
-            context.drawTextWithShadow(textRenderer, trim(subtitle, 40), left + 22, relayY + 20, 0xFFB9AAA4);
+                    !relayServerHealthy ? p.warning() : p.textPrimary());
+            context.drawTextWithShadow(textRenderer, trim(subtitle, 40), left + 22, relayY + 20, p.textSecondary());
             boolean confirmShare = "start-relay".equals(confirmAction);
             drawPill(context, right - 102, relayY + 11, 84, 16,
-                    confirmShare ? 0xFF4A2E0D : 0xFF12382D,
-                    confirmShare ? 0xFFF59E0B : 0xFF34D399,
+                    confirmShare ? p.cardActive() : p.surfaceAlt(),
+                    confirmShare ? p.warning() : p.success(),
                     confirmShare ? "Confirm?" : "Host Relay",
-                    confirmShare ? 0xFFFDE68A : 0xFF86EFAC);
+                    confirmShare ? p.warning() : p.success());
         } else {
             String sub = PlatformSupport.detect() == PlatformSupport.Platform.ANDROID_JAVA
                     ? trim(PlatformSupport.hostingAdvisory(PlatformSupport.Platform.ANDROID_JAVA), 46)
                     : "Friends-only access • Auto-expiry & revocation";
-            context.drawTextWithShadow(textRenderer, "Free Tunnel + DM Invite ready", left + 22, relayY + 7, 0xFF67E8F9);
-            context.drawTextWithShadow(textRenderer, sub, left + 22, relayY + 20, 0xFFB9AAA4);
+            context.drawTextWithShadow(textRenderer, "Free Tunnel + DM Invite ready", left + 22, relayY + 7, p.info());
+            context.drawTextWithShadow(textRenderer, sub, left + 22, relayY + 20, p.textSecondary());
         }
 
         // 3. Bottom section
@@ -471,8 +472,8 @@ public final class WorldHostingScreen extends Screen {
             renderNonRelayBottomSection(context, left, right, sectionY, portalHost, local);
         }
 
-        if (!notice.isBlank()) context.drawCenteredTextWithShadow(textRenderer, trim(notice, 64), width / 2, height - 30, 0xFF78E6A2);
-        if (!error.isBlank()) context.drawCenteredTextWithShadow(textRenderer, trim(error, 64), width / 2, height - 19, 0xFFFF8D7D);
+        if (!notice.isBlank()) context.drawCenteredTextWithShadow(textRenderer, trim(notice, 64), width / 2, height - 30, p.success());
+        if (!error.isBlank()) context.drawCenteredTextWithShadow(textRenderer, trim(error, 64), width / 2, height - 19, p.danger());
         super.render(context, mouseX, mouseY, delta);
     }
 
@@ -1236,20 +1237,15 @@ public final class WorldHostingScreen extends Screen {
 
     private void drawAvatarRow(DrawContext context, int left, int right, int y, JsonObject player,
                                String portalHost, String name, String sub, int rank) {
-        context.fill(left, y, right, y + 34, 0xFF211A1B);
-        context.fill(left, y, left + 3, y + 34, rank == 2 ? 0xFF22D3EE : 0xFF34D399);
+        ThemePalette p = ThemeRegistry.activePalette();
+        AbyssUiHelper.drawCard(context, left, y, right - left, 34, false, rank == 2 ? p.info() : p.success());
         PlayerHeadRenderer.draw(context, textRenderer, player, name, portalHost, left + 8, y + 7, 20, rank);
-        context.drawTextWithShadow(textRenderer, trim(name, 22), left + 35, y + 6, 0xFFFFF4EF);
-        context.drawTextWithShadow(textRenderer, trim(sub, 34), left + 35, y + 19, 0xFFB9AAA4);
+        context.drawTextWithShadow(textRenderer, trim(name, 22), left + 35, y + 6, p.textPrimary());
+        context.drawTextWithShadow(textRenderer, trim(sub, 34), left + 35, y + 19, p.textSecondary());
     }
 
     private void drawPill(DrawContext context, int x, int y, int w, int h, int bg, int border, String label, int textColor) {
-        context.fill(x, y, x + w, y + h, bg);
-        context.fill(x, y, x + w, y + 1, border);
-        context.fill(x, y + h - 1, x + w, y + h, border);
-        context.fill(x, y, x + 1, y + h, border);
-        context.fill(x + w - 1, y, x + w, y + h, border);
-        context.drawTextWithShadow(textRenderer, label, x + (w - textRenderer.getWidth(label)) / 2, y + (h - 8) / 2, textColor);
+        AbyssUiHelper.drawPill(context, textRenderer, x, y, w, h, bg, border, label, textColor);
     }
 
     private List<JsonObject> allFriends() {
@@ -1283,7 +1279,10 @@ public final class WorldHostingScreen extends Screen {
     private static String string(JsonObject obj, String key) { return string(obj, key, ""); }
 
     private static String string(JsonObject obj, String key, String fallback) {
-        try { return obj != null && obj.has(key) && !obj.get(key).isJsonNull() ? obj.get(key).getAsString().trim() : fallback; }
+        try {
+            return obj != null && obj.has(key) && !obj.get(key).isJsonNull()
+                    ? PlainText.sanitize(obj.get(key).getAsString().trim()) : fallback;
+        }
         catch (RuntimeException ignored) { return fallback; }
     }
 
@@ -1292,7 +1291,8 @@ public final class WorldHostingScreen extends Screen {
     }
 
     private static String trim(String value, int max) {
-        return value.length() <= max ? value : value.substring(0, Math.max(1, max - 1)) + "…";
+        String safe = PlainText.sanitize(value);
+        return safe.length() <= max ? safe : safe.substring(0, Math.max(1, max - 1)) + "…";
     }
 
     private static String messageOf(Throwable failure) {

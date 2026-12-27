@@ -79,26 +79,37 @@ alter table public.parties enable row level security;
 alter table public.party_members enable row level security;
 alter table public.party_invites enable row level security;
 
+create or replace function public.is_party_member(p_party_id uuid, p_uid uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select p_party_id is not null
+     and p_uid is not null
+     and exists (
+       select 1 from public.party_members pm
+        where pm.party_id = p_party_id
+          and pm.user_id = p_uid
+     );
+$$;
+
+revoke execute on function public.is_party_member(uuid, uuid) from public, anon;
+grant execute on function public.is_party_member(uuid, uuid) to authenticated, service_role;
+
 create policy parties_select_member
   on public.parties for select to authenticated
   using (
     leader_uid = (select auth.uid())
-    or exists (
-      select 1 from public.party_members pm
-       where pm.party_id = parties.id
-         and pm.user_id = (select auth.uid())
-    )
+    or public.is_party_member(parties.id, (select auth.uid()))
   );
 
 create policy party_members_select_same_party
   on public.party_members for select to authenticated
   using (
     user_id = (select auth.uid())
-    or exists (
-      select 1 from public.party_members mine
-       where mine.party_id = party_members.party_id
-         and mine.user_id = (select auth.uid())
-    )
+    or public.is_party_member(party_members.party_id, (select auth.uid()))
   );
 
 create policy party_invites_select_participant

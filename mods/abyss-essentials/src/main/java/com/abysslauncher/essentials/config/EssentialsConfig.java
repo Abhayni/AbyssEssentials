@@ -47,6 +47,13 @@ public final class EssentialsConfig {
         public String savedTunnelAddress = "";
         public String worldPermission = "invite-only";
         public String quickEmoteId = "emote_cosmic_wave";
+        public String themeId = "obsidian_magma";
+        public String performanceProfile = "auto";
+        public boolean touchFriendlyUi;
+        public String visualVisibility = "ALL"; // ALL | FRIENDS_ONLY | SELF_ONLY
+        public boolean showOtherPets = true;
+        public boolean showOtherParticles = true;
+        public String syncEndpoint = ""; // Optional wss:// abyss_sync_v1 endpoint (blank = offline local-only mode)
         public java.util.List<String> favoriteScreenshots = new java.util.ArrayList<>();
         // Keybindings are managed and persisted by Minecraft's Controls > Key Binds (options.txt).
     }

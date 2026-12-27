@@ -269,4 +269,13 @@ final class ConnectionManagerTest {
         String sig = Base64.getUrlEncoder().withoutPadding().encodeToString(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)));
         return payload + "." + sig;
     }
+
+    @Test
+    void relayConfiguresHttpsEndpointIdentification() throws Exception {
+        javax.net.ssl.SSLSocketFactory factory = (javax.net.ssl.SSLSocketFactory) javax.net.ssl.SSLSocketFactory.getDefault();
+        try (javax.net.ssl.SSLSocket socket = (javax.net.ssl.SSLSocket) factory.createSocket()) {
+            RelayConnectionProvider.configureTlsParameters(socket);
+            assertEquals("HTTPS", socket.getSSLParameters().getEndpointIdentificationAlgorithm());
+        }
+    }
 }

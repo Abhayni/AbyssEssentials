@@ -120,4 +120,21 @@ final class ScreenshotStoreTest {
         assertEquals("shot", ScreenshotStore.baseName("shot.PNG"));
         assertEquals("plain", ScreenshotStore.baseName("plain"));
     }
+
+    @Test
+    void readsPngDimensionsFromBytesAndRejectsMalformed() {
+        byte[] ok = minimalPngHeader(512, 256, 0);
+        int[] dims = ScreenshotStore.readPngDimensionsFromBytes(ok);
+        assertEquals(512, dims[0]);
+        assertEquals(256, dims[1]);
+
+        byte[] bad = new byte[]{1, 2, 3, 4};
+        int[] badDims = ScreenshotStore.readPngDimensionsFromBytes(bad);
+        assertEquals(0, badDims[0]);
+        assertEquals(0, badDims[1]);
+
+        int[] nullDims = ScreenshotStore.readPngDimensionsFromBytes(null);
+        assertEquals(0, nullDims[0]);
+        assertEquals(0, nullDims[1]);
+    }
 }
