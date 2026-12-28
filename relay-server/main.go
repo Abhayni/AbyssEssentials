@@ -63,12 +63,16 @@ func main() {
 	if err := relay.Start(ctx); err != nil {
 		log.Fatalf("start relay: %v", err)
 	}
-	log.Printf("Abyss Relay started (host=%s guest=%s health=%s tls=%v)",
-		relay.HostListenAddr(), relay.GuestListenAddr(), relay.HealthListenAddr(), cfg.TLSConfig != nil)
+	if cfg.AdminAddr == "" && !*devInsecure {
+		log.Println(`{"event":"admin_disabled","reason":"RELAY_ADMIN_ADDR_unset"}`)
+	}
+	log.Printf(`{"event":"relay_started","host":%q,"guest":%q,"health":%q,"adminSeparate":%t,"tls":%t}`,
+		relay.HostListenAddr(), relay.GuestListenAddr(), relay.HealthListenAddr(), cfg.AdminAddr != "", cfg.TLSConfig != nil)
 
 	<-ctx.Done()
-	log.Println("Shutting down Abyss Relay...")
+	log.Println(`{"event":"relay_stopping"}`)
 	relay.Close()
+	log.Println(`{"event":"relay_stopped"}`)
 }
 
 func envOr(key, fallback string) string {

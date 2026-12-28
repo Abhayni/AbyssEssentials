@@ -9,5 +9,5 @@ RUN adduser -D -H -s /sbin/nologin abyss
 COPY --from=builder /abyss-relay /usr/local/bin/abyss-relay
 USER abyss
 EXPOSE 25569 25570 8080
-HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:8080/readyz || exit 1
 ENTRYPOINT ["/usr/local/bin/abyss-relay"]

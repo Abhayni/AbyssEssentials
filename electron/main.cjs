@@ -244,33 +244,14 @@ function downloadFile(input, dest, redirects = 0) {
   })
 }
 
+const {
+  writeEssentialsSession,
+  clearEssentialsSession,
+} = require('./session-handoff.cjs')
+
 let mainWindow = null
 let activeLauncherProcess = null
 let activeSessionFilePath = null
-
-function clearEssentialsSession(filePath) {
-  if (!filePath) return
-  try { fs.unlinkSync(filePath) } catch (err) { if (err.code !== 'ENOENT') {} }
-}
-
-function writeEssentialsSession(instRoot, configuredPortalUrl, session) {
-  const directory = path.join(instRoot, 'abyss_essentials')
-  const filePath = path.join(directory, 'session.json')
-  clearEssentialsSession(filePath)
-  if (!session?.token || !configuredPortalUrl) return null
-  const configured = parseHttpsUrl(configuredPortalUrl)
-  let supplied
-  try { supplied = parseHttpsUrl(session.portalUrl) } catch { throw new Error('The launcher session portal URL is invalid.') }
-  if (configured.origin !== supplied.origin || configured.pathname !== '/' || supplied.pathname !== '/') {
-    throw new Error('The launcher session portal URL does not match the explicitly configured HTTPS portal.')
-  }
-  if (typeof session.token !== 'string' || session.token.length < 1 || session.token.length > 8192) {
-    throw new Error('The launcher session token is invalid.')
-  }
-  fs.mkdirSync(directory, { recursive: true })
-  fs.writeFileSync(filePath, JSON.stringify({ portalUrl: configured.origin, token: session.token }), { mode: 0o600 })
-  return filePath
-}
 
 function resolveAppIcon() {
   const candidates =
@@ -1119,10 +1100,19 @@ async function installAbyssEssentials(instance) {
   }
   const dest = path.join(modsDir, fileName)
   const existing = fs.readdirSync(modsDir).filter((name) => /^abyss-essentials-.*\.jar$/i.test(name))
+  const sha256File = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')
   if (!fs.existsSync(dest) && existing.length === 0) {
     fs.copyFileSync(source, dest)
-  } else if (!fs.existsSync(dest) && existing.length > 0) {
-    sendEvent('launch:log', '[Abyss] Found an existing Abyss Essentials JAR; leaving it untouched.')
+    sendEvent('launch:log', `[Abyss] Installed ${fileName}.`)
+  } else if (fs.existsSync(dest)) {
+    const srcHash = sha256File(source)
+    const dstHash = sha256File(dest)
+    if (srcHash !== dstHash) {
+      fs.copyFileSync(source, dest)
+      sendEvent('launch:log', `[Abyss] Updated ${fileName} to the latest bundled build (sha256=${srcHash.slice(0, 12)}...).`)
+    }
+  } else if (existing.length > 0) {
+    sendEvent('launch:log', '[Abyss] Found a different Abyss Essentials JAR version; leaving it untouched.')
   }
   await abyssToolkit.resolveWithDependencies('fabric-api', '1.21.4', 'fabric', modsDir, downloadFile)
   return { installed: true, fileName }
@@ -1175,7 +1165,13 @@ ipcMain.handle('game:launch', async (_e, { instance, account, settings, cosmetic
     }
     const instRoot = resolveInstanceDir(instance.id)
     fs.mkdirSync(instRoot, { recursive: true })
-    sessionFilePath = writeEssentialsSession(instRoot, settings?.essentialsPortalUrl, portalSession)
+    const targetPortalUrl = settings?.essentialsPortalUrl || portalSession?.portalUrl || DEFAULT_PORTAL_URL
+    sessionFilePath = writeEssentialsSession(instRoot, targetPortalUrl, portalSession)
+    if (sessionFilePath) {
+      sendEvent('launch:log', `[Abyss] Synced portal session to abyss_essentials/session.json (portal=${targetPortalUrl.replace(/\/+$/, '')}, tokenLen=${portalSession.token.trim().length})`)
+    } else {
+      sendEvent('launch:log', '[Abyss] WARNING: No Abyss Portal session token received from launcher — sign in via Abyss Login ([O]) inside Minecraft.')
+    }
     fs.mkdirSync(SHARED_ROOT, { recursive: true })
     const versionsRoot = path.join(SHARED_ROOT, 'versions')
     fs.mkdirSync(versionsRoot, { recursive: true })
@@ -1324,10 +1320,11 @@ ipcMain.handle('game:launch', async (_e, { instance, account, settings, cosmetic
         percent: pct,
       })
     })
+    let proc = null
     launcher.on('close', (code) => {
-      activeLauncherProcess = null
-      clearEssentialsSession(activeSessionFilePath)
-      activeSessionFilePath = null
+      if (activeLauncherProcess === proc) activeLauncherProcess = null
+      clearEssentialsSession(sessionFilePath)
+      if (activeSessionFilePath === sessionFilePath) activeSessionFilePath = null
       if (code && code !== 0) {
         sendEvent('launch:status', { phase: 'error', message: `Minecraft exited with error code ${code}. Open Console or Crash Doctor.`, percent: 0 })
       } else {
@@ -1337,7 +1334,6 @@ ipcMain.handle('game:launch', async (_e, { instance, account, settings, cosmetic
     })
 
     sendEvent('launch:status', { phase: 'starting', message: `Launching MC ${instance.mcVersion}...`, percent: 94 })
-    let proc = null
     try {
       proc = await launcher.launch(opts)
     } finally {

@@ -1,30 +1,116 @@
 package com.abysslauncher.essentials.auth;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.util.EnumSet;
 import java.util.Optional;
+import java.util.Set;
 import net.fabricmc.loader.api.FabricLoader;
 
+/**
+ * Local HTTPS Abyss portal session reader/writer (<gameDir>/abyss_essentials/session.json).
+ * SECURITY: Stores ONLY the HTTPS portal URL and issued session token — NEVER the user's password.
+ */
 public record PortalSession(URI portalUri, String token) {
+    public static final String DEFAULT_PORTAL_URL = "https://abyss-launcher.cloud.run";
+    public static final int MAX_TOKEN_LEN = 8192;
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    public static Path sessionFile() {
+        return FabricLoader.getInstance().getGameDir().resolve("abyss_essentials").resolve("session.json");
+    }
+
     public static Optional<PortalSession> read() {
-        Path file = FabricLoader.getInstance().getGameDir().resolve("abyss_essentials").resolve("session.json");
-        if (!Files.isRegularFile(file)) return Optional.empty();
+        return readFrom(sessionFile());
+    }
+
+    public static Optional<PortalSession> readFrom(Path file) {
+        if (file == null || !Files.isRegularFile(file)) return Optional.empty();
         try {
-            JsonObject json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            if (Files.size(file) > 32 * 1024) return Optional.empty();
+            JsonObject json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
             String portalUrl = json.has("portalUrl") ? json.get("portalUrl").getAsString() : "";
             String token = json.has("token") ? json.get("token").getAsString() : "";
-            URI uri = URI.create(portalUrl);
-            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) {
-                return Optional.empty();
-            }
-            if (token.isBlank() || token.length() > 8192) return Optional.empty();
-            return Optional.of(new PortalSession(uri, token));
+            URI uri = validatePortalUri(portalUrl);
+            if (uri == null) return Optional.empty();
+            String cleanToken = token == null ? "" : token.trim();
+            if (cleanToken.isEmpty() || cleanToken.length() > MAX_TOKEN_LEN) return Optional.empty();
+            return Optional.of(new PortalSession(uri, cleanToken));
         } catch (IOException | IllegalStateException | IllegalArgumentException ex) {
             return Optional.empty();
+        }
+    }
+
+    public static boolean save(URI portalUri, String token) {
+        return saveTo(sessionFile(), portalUri, token);
+    }
+
+    public static boolean saveTo(Path file, URI portalUri, String token) {
+        if (file == null || portalUri == null || token == null) return false;
+        URI safeUri = validatePortalUri(portalUri.toString());
+        String cleanToken = token.trim();
+        if (safeUri == null || cleanToken.isEmpty() || cleanToken.length() > MAX_TOKEN_LEN) {
+            return false;
+        }
+        try {
+            if (file.getParent() != null) Files.createDirectories(file.getParent());
+            JsonObject json = new JsonObject();
+            json.addProperty("portalUrl", safeUri.toString().replaceAll("/+$", ""));
+            json.addProperty("token", cleanToken);
+            Files.writeString(file, GSON.toJson(json), StandardCharsets.UTF_8);
+            trySetOwnerOnly(file);
+            return true;
+        } catch (IOException ex) {
+            return false;
+        }
+    }
+
+    public static boolean clear() {
+        return clearAt(sessionFile());
+    }
+
+    public static boolean clearAt(Path file) {
+        if (file == null) return false;
+        try {
+            return Files.deleteIfExists(file);
+        } catch (IOException ex) {
+            return false;
+        }
+    }
+
+    /** Validates that the portal URL is strictly HTTPS, has a host, has no embedded credentials, and no CRLF. */
+    public static URI validatePortalUri(String rawUrl) {
+        if (rawUrl == null || rawUrl.isBlank()) return null;
+        String trimmed = rawUrl.trim().replaceAll("/+$", "");
+        if (trimmed.contains("\r") || trimmed.contains("\n") || trimmed.contains("\\")) return null;
+        try {
+            URI uri = URI.create(trimmed);
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getHost().isBlank()) {
+                return null;
+            }
+            if (uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null) {
+                return null;
+            }
+            return uri;
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    private static void trySetOwnerOnly(Path file) {
+        try {
+            Set<PosixFilePermission> perms = EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
+            Files.setPosixFilePermissions(file, perms);
+        } catch (UnsupportedOperationException | IOException ignored) {
+            // Non-POSIX filesystems (Windows) manage permissions via user profile ACLs.
         }
     }
 }

@@ -200,7 +200,7 @@ public final class WorldHostingScreen extends Screen {
             client.execute(() -> {
                 if (failure != null) {
                     if (PortalApi.isAuthFailure(failure)) {
-                        error = "Session expired. Sign in again in Abyss Launcher.";
+                        error = "Session expired. Sign in again in-game ([O]) or in Abyss Launcher.";
                     }
                     return;
                 }
@@ -311,7 +311,7 @@ public final class WorldHostingScreen extends Screen {
                 context.drawTextWithShadow(textRenderer, "Last: " + trim(ServerJoinHelper.getLastAddress(), 30), left + 22, 114, 0xFF9DECF9);
             }
             if (PortalApi.isAuthExpired()) {
-                context.drawTextWithShadow(textRenderer, "Session expired — sign in again in Abyss Launcher.", left + 22, 130, 0xFFF87171);
+                context.drawTextWithShadow(textRenderer, "Session expired — sign in in-game ([O]) or launcher.", left + 22, 130, 0xFFF87171);
             }
         } else {
             context.drawTextWithShadow(textRenderer, "World: " + trim(local.worldName(), 22), left + 22, 69, 0xFFFFF4EF);
@@ -384,7 +384,7 @@ public final class WorldHostingScreen extends Screen {
 
         if (PortalApi.isAuthExpired()) {
             context.drawTextWithShadow(textRenderer, "Auth Expired (HTTP 401)", left + 22, relayY + 7, 0xFFF87171);
-            context.drawTextWithShadow(textRenderer, "Sign in again in Abyss Launcher to sync invites.", left + 22, relayY + 20, 0xFFB9AAA4);
+            context.drawTextWithShadow(textRenderer, "Sign in again in-game ([O]) or launcher to sync.", left + 22, relayY + 20, 0xFFB9AAA4);
         } else if (connPhase == ConnectionSessionManager.Phase.CONNECTING_RELAY
                 || connPhase == ConnectionSessionManager.Phase.JOINING
                 || connPhase == ConnectionSessionManager.Phase.RECONNECTING

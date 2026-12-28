@@ -165,7 +165,7 @@ public final class WorldHostingHelper {
         }
         var optSession = PortalSession.read();
         if (optSession.isEmpty()) {
-            if (onError != null) onError.accept("Sign in through Abyss Launcher first.");
+            if (onError != null) onError.accept("Sign in required — press [O] or open Abyss Login.");
             return;
         }
         if (onStatus != null) onStatus.accept("Validating invite & connecting...");

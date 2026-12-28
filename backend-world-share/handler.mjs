@@ -34,6 +34,84 @@ export function createWorldShareHandler({
   } = relayConfig
 
   const rateBuckets = new Map()
+  const sseClients = new Map() // uid -> Set<ServerResponse>
+  const signalingStore = new Map() // sessionId -> Map<uid, Array<candidate>> (ephemeral metadata only; never persisted to DB)
+  const MAX_ICE_CANDIDATES = 16
+  const MAX_CANDIDATE_TTL_MS = 120_000
+
+  function sanitizeIceCandidates(raw, nowMs = Date.now()) {
+    if (!Array.isArray(raw)) return []
+    const seen = new Set()
+    const out = []
+    for (const c of raw) {
+      if (!c || typeof c !== 'object') continue
+      const type = String(c.type || '').toLowerCase()
+      if (!['host', 'prflx', 'srflx', 'relay'].includes(type)) continue
+      const ip = String(c.ip || '').trim()
+      if (!ip || ip === '0.0.0.0' || ip === '::' || ip.length > 45 || !/^[0-9a-fA-F.:]+$/.test(ip)) continue
+      const port = Number(c.port)
+      if (!Number.isInteger(port) || port < 1 || port > 65535) continue
+      const exp = Math.min(nowMs + MAX_CANDIDATE_TTL_MS, Number(c.expiresAtMs || (nowMs + 60_000)))
+      if (!Number.isFinite(exp) || exp <= nowMs) continue
+      const key = `${type}|${ip}|${port}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push({
+        id: String(c.id || key).slice(0, 64),
+        type,
+        ip,
+        port,
+        priority: Number.isFinite(Number(c.priority)) ? Number(c.priority) : 0,
+        expiresAtMs: exp,
+      })
+      if (out.length >= MAX_ICE_CANDIDATES) break
+    }
+    out.sort((a, b) => b.priority - a.priority)
+    return out
+  }
+
+  function emitEvent(uid, event, data) {
+    const conns = sseClients.get(uid)
+    if (!conns || conns.size === 0) return
+    const frame = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
+    for (const res of [...conns]) {
+      try {
+        res.write(frame)
+      } catch {
+        conns.delete(res)
+      }
+    }
+  }
+
+  function handleSse(req, res, uid) {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    })
+    res.write(': connected\n\n')
+    let conns = sseClients.get(uid)
+    if (!conns) {
+      conns = new Set()
+      sseClients.set(uid, conns)
+    }
+    conns.add(res)
+    const keepAlive = setInterval(() => {
+      try {
+        res.write(': ping\n\n')
+      } catch {
+        clearInterval(keepAlive)
+        conns.delete(res)
+      }
+    }, 20_000)
+    if (typeof keepAlive.unref === 'function') keepAlive.unref()
+    req.on('close', () => {
+      clearInterval(keepAlive)
+      conns.delete(res)
+      if (conns.size === 0) sseClients.delete(uid)
+    })
+  }
 
   function checkRate(bucketKey, limit, nowMs = Date.now()) {
     let hits = rateBuckets.get(bucketKey)
@@ -114,7 +192,10 @@ export function createWorldShareHandler({
   async function buildWorldSharePayload(uid) {
     const session = await store.getActiveSessionByHost(uid)
     const invites = await store.listPendingInvitesForRecipient(uid)
-    return { session: await serializeSession(session), invites }
+    const friendWorlds = store.listJoinableFriendSessions
+      ? await store.listJoinableFriendSessions(uid)
+      : []
+    return { session: await serializeSession(session), invites, friendWorlds }
   }
 
   async function buildPartyPayload(uid) {
@@ -195,6 +276,11 @@ export function createWorldShareHandler({
     }
 
     // ─── World Share Routes ───────────────────────────────────────────────
+    if (p === '/api/world-share/events' && req.method === 'GET') {
+      handleSse(req, res, me.id)
+      return true
+    }
+
     if (p === '/api/world-share' && req.method === 'GET') {
       sendJson(res, 200, await buildWorldSharePayload(me.id))
       return true
@@ -309,6 +395,14 @@ export function createWorldShareHandler({
         return true
       }
       const inv = await store.createInvitation({ sessionId: s.id, hostUid: me.id, recipientUid: friendUid })
+      emitEvent(friendUid, 'world_invite', {
+        inviteId: inv.id,
+        sessionId: s.id,
+        fromUid: me.id,
+        fromUsername: me.username,
+        worldName: s.worldName,
+        expiresAt: new Date(inv.expiresAtMs).toISOString(),
+      })
       sendJson(res, 200, {
         ok: true,
         invite: { id: inv.id, sessionId: s.id, recipientUid: friendUid, expiresAt: new Date(inv.expiresAtMs).toISOString() },
@@ -325,6 +419,7 @@ export function createWorldShareHandler({
         return true
       }
       await store.updateInvitation(inv.id, { status: 'revoked' })
+      emitEvent(inv.recipientUid, 'world_invite_revoked', { inviteId: inv.id, sessionId: s.id })
       sendJson(res, 200, { ok: true, ...(await buildWorldSharePayload(me.id)) })
       return true
     }
@@ -337,6 +432,7 @@ export function createWorldShareHandler({
       }
       const paused = Boolean(body.paused)
       await store.updateSession(s.id, { joinsPaused: paused, status: paused ? 'paused' : 'active' })
+      emitEvent(me.id, 'world_session_updated', { sessionId: s.id, joinsPaused: paused })
       sendJson(res, 200, { ok: true, ...(await buildWorldSharePayload(me.id)) })
       return true
     }
@@ -374,25 +470,50 @@ export function createWorldShareHandler({
         sendJson(res, 429, { error: 'Too many join attempts. Please wait.' })
         return true
       }
-      const inv = await store.getInvitationById(String(body.inviteId || ''))
-      if (!inv) {
-        sendJson(res, 404, { error: 'Invitation not found.' })
+      const inviteId = String(body.inviteId || '').trim()
+      const requestedSessionId = String(body.sessionId || '').trim()
+      let inv = null
+      let s = null
+
+      if (inviteId) {
+        inv = await store.getInvitationById(inviteId)
+        if (!inv) {
+          sendJson(res, 404, { error: 'Invitation not found.' })
+          return true
+        }
+        if (inv.recipientUid !== me.id) {
+          sendJson(res, 403, { error: 'This invitation does not belong to your account.' })
+          return true
+        }
+        if (inv.status === 'revoked') {
+          sendJson(res, 403, { error: 'This invitation was revoked by the host.' })
+          return true
+        }
+        if (inv.expiresAtMs <= Date.now() || inv.status === 'expired') {
+          await store.updateInvitation(inv.id, { status: 'expired' })
+          sendJson(res, 410, { error: 'This invitation has expired.' })
+          return true
+        }
+        s = await store.getSessionById(inv.sessionId)
+      } else if (requestedSessionId) {
+        s = await store.getSessionById(requestedSessionId)
+        if (!s || s.status === 'stopped' || s.status === 'expired' || s.expiresAtMs <= Date.now()) {
+          sendJson(res, 410, { error: "Host's world session is offline." })
+          return true
+        }
+        if (s.hostUid === me.id) {
+          sendJson(res, 400, { error: 'Cannot join your own hosted world as a guest.' })
+          return true
+        }
+        if (s.privacy !== 'friends-only' && s.privacy !== 'public-friends') {
+          sendJson(res, 403, { error: 'This world is invite-only. Ask the host for an invitation.' })
+          return true
+        }
+      } else {
+        sendJson(res, 400, { error: 'Provide either inviteId or sessionId.' })
         return true
       }
-      if (inv.recipientUid !== me.id) {
-        sendJson(res, 403, { error: 'This invitation does not belong to your account.' })
-        return true
-      }
-      if (inv.status === 'revoked') {
-        sendJson(res, 403, { error: 'This invitation was revoked by the host.' })
-        return true
-      }
-      if (inv.expiresAtMs <= Date.now() || inv.status === 'expired') {
-        await store.updateInvitation(inv.id, { status: 'expired' })
-        sendJson(res, 410, { error: 'This invitation has expired.' })
-        return true
-      }
-      const s = await store.getSessionById(inv.sessionId)
+
       if (!s || s.status === 'stopped' || s.status === 'expired' || s.expiresAtMs <= Date.now()) {
         sendJson(res, 410, { error: "Host's world session is offline." })
         return true
@@ -419,8 +540,11 @@ export function createWorldShareHandler({
         sendJson(res, 503, { error: 'Abyss Relay is not configured yet.' })
         return true
       }
-      await store.updateInvitation(inv.id, { status: 'accepted', respondedAtMs: Date.now() })
+      if (inv) {
+        await store.updateInvitation(inv.id, { status: 'accepted', respondedAtMs: Date.now() })
+      }
       await store.upsertGuest({ sessionId: s.id, guestUid: me.id, mcUsername: me.username, state: 'joining' })
+      emitEvent(s.hostUid, 'guest_joining', { sessionId: s.id, guestUid: me.id, username: me.username })
       const guestToken = signRelayToken(signingSecret, {
         sessionId: s.id,
         role: 'guest',
@@ -451,6 +575,7 @@ export function createWorldShareHandler({
       }
       await store.markGuestState(s.id, guestUid, 'kicked')
       await callRelayAdmin(`/internal/sessions/${encodeURIComponent(s.id)}/kick/${encodeURIComponent(guestUid)}`)
+      emitEvent(guestUid, 'guest_kicked', { sessionId: s.id })
       sendJson(res, 200, { ok: true, ...(await buildWorldSharePayload(me.id)) })
       return true
     }
@@ -461,10 +586,91 @@ export function createWorldShareHandler({
         sendJson(res, 403, { error: 'Only the host can stop this session.' })
         return true
       }
+      const prevGuests = await store.listActiveGuests(s.id)
       await store.updateSession(s.id, { status: 'stopped', stoppedAtMs: Date.now() })
       await store.revokeSessionInvitations(s.id)
+      signalingStore.delete(s.id)
       await callRelayAdmin(`/internal/sessions/${encodeURIComponent(s.id)}/stop`)
+      emitEvent(me.id, 'session_stopped', { sessionId: s.id })
+      for (const g of prevGuests) emitEvent(g.uid, 'session_stopped', { sessionId: s.id })
       sendJson(res, 200, { ok: true, ...(await buildWorldSharePayload(me.id)) })
+      return true
+    }
+
+    // ─── Ephemeral P2P ICE Signaling Routes (NEVER stores MC packets) ────
+    if (p === '/api/world-share/signal/candidates' && req.method === 'POST') {
+      if (!checkRate(`sig:${me.id}`, 30)) {
+        sendJson(res, 429, { error: 'Too many signaling requests.' })
+        return true
+      }
+      const sid = String(body.sessionId || '').trim()
+      const s = await store.getSessionById(sid)
+      if (!s || s.status === 'stopped' || s.status === 'expired' || s.expiresAtMs <= Date.now()) {
+        sendJson(res, 404, { error: 'Active session not found.' })
+        return true
+      }
+      const isHost = s.hostUid === me.id
+      if (!isHost && (!(await store.areFriends(s.hostUid, me.id)) || (await store.isBlocked(s.hostUid, me.id)))) {
+        sendJson(res, 403, { error: 'Not authorized to exchange signaling for this session.' })
+        return true
+      }
+      const clean = sanitizeIceCandidates(body.candidates)
+      let byUid = signalingStore.get(sid)
+      if (!byUid) {
+        byUid = new Map()
+        signalingStore.set(sid, byUid)
+      }
+      byUid.set(me.id, clean)
+      if (isHost) {
+        const guests = await store.listActiveGuests(sid)
+        for (const g of guests) emitEvent(g.uid, 'p2p_candidates', { sessionId: sid, role: 'host', candidates: clean })
+      } else {
+        emitEvent(s.hostUid, 'p2p_candidates', { sessionId: sid, role: 'guest', fromUid: me.id, candidates: clean })
+      }
+      sendJson(res, 200, { ok: true, accepted: clean.length })
+      return true
+    }
+
+    if (p === '/api/world-share/signal' && req.method === 'GET') {
+      const sid = String(url.searchParams.get('sessionId') || '').trim()
+      const s = await store.getSessionById(sid)
+      if (!s || s.status === 'stopped' || s.status === 'expired' || s.expiresAtMs <= Date.now()) {
+        sendJson(res, 404, { error: 'Active session not found.' })
+        return true
+      }
+      const isHost = s.hostUid === me.id
+      if (!isHost && (!(await store.areFriends(s.hostUid, me.id)) || (await store.isBlocked(s.hostUid, me.id)))) {
+        sendJson(res, 403, { error: 'Not authorized to read signaling for this session.' })
+        return true
+      }
+      const byUid = signalingStore.get(sid) || new Map()
+      const nowMs = Date.now()
+      const peers = {}
+      for (const [uid, cands] of byUid.entries()) {
+        if (uid === me.id) continue
+        if (!isHost && uid !== s.hostUid) continue // Guests only ever see the host's candidates
+        peers[uid] = cands.filter((c) => c.expiresAtMs > nowMs)
+      }
+      sendJson(res, 200, { ok: true, sessionId: sid, peers })
+      return true
+    }
+
+    if (p === '/api/world-share/signal/state' && req.method === 'POST') {
+      const sid = String(body.sessionId || '').trim()
+      const s = await store.getSessionById(sid)
+      if (!s || s.status === 'stopped') {
+        sendJson(res, 404, { error: 'Active session not found.' })
+        return true
+      }
+      const isHost = s.hostUid === me.id
+      if (!isHost && (!(await store.areFriends(s.hostUid, me.id)) || (await store.isBlocked(s.hostUid, me.id)))) {
+        sendJson(res, 403, { error: 'Not authorized.' })
+        return true
+      }
+      const state = String(body.state || '').slice(0, 32)
+      const mode = String(body.mode || '').slice(0, 32)
+      emitEvent(s.hostUid, 'p2p_state', { sessionId: sid, uid: me.id, state, mode })
+      sendJson(res, 200, { ok: true })
       return true
     }
 

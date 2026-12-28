@@ -181,6 +181,7 @@ func (s *RelayServer) Start(ctx context.Context) error {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", s.handleHealth)
+	mux.HandleFunc("/readyz", s.handleReady)
 	if s.cfg.AdminAddr != "" {
 		s.adminLn, err = net.Listen("tcp", s.cfg.AdminAddr)
 		if err != nil {
@@ -191,9 +192,11 @@ func (s *RelayServer) Start(ctx context.Context) error {
 		}
 		adminMux := http.NewServeMux()
 		adminMux.HandleFunc("/internal/sessions/", s.handleAdminSession)
+		adminMux.HandleFunc("/healthz", s.handleHealth)
 		s.adminSrv = &http.Server{Handler: adminMux, ReadHeaderTimeout: 5 * time.Second}
 		go func() { _ = s.adminSrv.Serve(s.adminLn) }()
-	} else {
+	} else if s.cfg.AllowInsecure {
+		// Allowed ONLY in explicit --dev-insecure-loopback mode for localhost automated tests.
 		mux.HandleFunc("/internal/sessions/", s.handleAdminSession)
 	}
 	s.httpSrv = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
@@ -222,11 +225,13 @@ func (s *RelayServer) Close() {
 	if s.guestLn != nil {
 		_ = s.guestLn.Close()
 	}
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
 	if s.httpSrv != nil {
-		_ = s.httpSrv.Close()
+		_ = s.httpSrv.Shutdown(shutdownCtx)
 	}
 	if s.adminSrv != nil {
-		_ = s.adminSrv.Close()
+		_ = s.adminSrv.Shutdown(shutdownCtx)
 	}
 	s.mu.Lock()
 	list := make([]*hostSession, 0, len(s.sessions))
@@ -607,6 +612,17 @@ func (s *RelayServer) handleHealth(w http.ResponseWriter, _ *http.Request) {
 		"bytesRelayed":   s.bytesRelayed.Load(),
 		"uptimeSeconds":  int64(time.Since(s.startedAt).Seconds()),
 	})
+}
+
+func (s *RelayServer) handleReady(w http.ResponseWriter, _ *http.Request) {
+	ready := !s.closed.Load() && s.hostLn != nil && s.guestLn != nil
+	w.Header().Set("Content-Type", "application/json")
+	if !ready {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_ = json.NewEncoder(w).Encode(map[string]any{"status": "not_ready"})
+		return
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{"status": "ready"})
 }
 
 func (s *RelayServer) handleAdminSession(w http.ResponseWriter, r *http.Request) {

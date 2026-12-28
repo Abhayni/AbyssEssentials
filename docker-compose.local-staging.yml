@@ -1,0 +1,46 @@
+# Local Staging Verification Stack for Abyss Essentials Multiplayer
+# Runs PostgreSQL 17 + PostgREST + Abyss Go Relay + World-Share Backend locally.
+# NEVER commit real production secrets; copy/export staging test values before running.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: abyss_staging
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${LOCAL_PG_PASSWORD:-local_staging_only_change_me}
+    ports:
+      - "127.0.0.1:54322:5432"
+    volumes:
+      - abyss_pg_data:/var/lib/postgresql/data
+      - ./supabase/migrations/20261228_abyss_essentials_hosted_alignment.sql:/docker-entrypoint-initdb.d/02_abyss_alignment.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d abyss_staging"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  relay:
+    build:
+      context: ./relay-server
+      dockerfile: Dockerfile
+    command: ["--dev-insecure-loopback"] # Localhost container testing ONLY; production MUST use TLS certs
+    environment:
+      RELAY_SIGNING_SECRET: ${RELAY_SIGNING_SECRET:-local-dev-relay-signing-secret-minimum-32-bytes}
+      RELAY_ADMIN_SECRET: ${RELAY_ADMIN_SECRET:-local-dev-relay-admin-secret-minimum-32-bytes!!}
+      RELAY_HOST_ADDR: ":25569"
+      RELAY_GUEST_ADDR: ":25570"
+      RELAY_HEALTH_ADDR: ":8080"
+      RELAY_ADMIN_ADDR: ":9090"
+    ports:
+      - "127.0.0.1:25569:25569"
+      - "127.0.0.1:25570:25570"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:9090:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  abyss_pg_data:

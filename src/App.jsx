@@ -619,21 +619,30 @@ export default function App() {
       return
     }
     setLogs((prev) => [...prev, `[Abyss] Launching ${inst.name} as ${activeAccount?.username || 'Player'}...`])
+    const configuredPortalUrl = String(config.settings?.essentialsPortalUrl || portalClient.url).trim().replace(/\/+$/, '')
+    const portalToken = getPortalToken()
+    const clientPortalUrl = String(portalClient.url).trim().replace(/\/+$/, '')
+    let portalSession = null
+    if (!portalToken) {
+      setLogs((prev) => [...prev, '[Abyss] WARNING: No portal token found in launcher — sign in again or use in-game Abyss Login ([O]).'])
+    } else if (configuredPortalUrl !== clientPortalUrl) {
+      setLogs((prev) => [...prev, `[Abyss] WARNING: Launcher session URL (${clientPortalUrl}) differs from configured portal URL (${configuredPortalUrl}); skipping automatic session.json handoff.`])
+    } else {
+      portalSession = { portalUrl: clientPortalUrl, token: portalToken }
+    }
     try {
       const res = await window.abyssAPI.launchGame({
         instance: inst,
         account: activeAccount,
         settings: {
           ...config.settings,
-          essentialsPortalUrl: (config.settings?.essentialsPortalUrl || portalClient.url).trim(),
+          essentialsPortalUrl: configuredPortalUrl,
         },
-        portalSession: getPortalToken()
-          ? { portalUrl: portalClient.url, token: getPortalToken() }
-          : null,
+        portalSession,
         cosmeticsManifest: ecoUser ? {
           abyssId: ecoUser.abyssId || '',
           username: ecoUser.username || '',
-          portalUrl: 'https://abyss-launcher.cloud.run',
+          portalUrl: clientPortalUrl,
           equipped: ecoUser.equipped || {},
         } : null,
       })

@@ -64,7 +64,7 @@ public final class NotificationService {
             } else if (PortalApi.isAuthFailure(failure)) {
                 errorBackoff = 12;
                 nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS * errorBackoff;
-                push("Abyss session expired", "Sign in again in Abyss Launcher", 0xFFF87171);
+                push("Abyss session expired", "Sign in again in-game ([O]) or in Abyss Launcher", 0xFFF87171);
             } else {
                 errorBackoff = Math.min(errorBackoff * 2, 12);
                 nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS * errorBackoff;

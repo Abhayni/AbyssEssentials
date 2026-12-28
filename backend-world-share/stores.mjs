@@ -56,6 +56,32 @@ export function createMemoryStore({ users = [], friendships = [], blocks = [] } 
       return null
     },
     getSessionById: async (sid) => sessions.get(sid) || null,
+    listJoinableFriendSessions: async (viewerUid, nowMs = Date.now()) => {
+      const out = []
+      for (const s of sessions.values()) {
+        if (s.hostUid === viewerUid) continue
+        if (s.status !== 'active' && s.status !== 'paused') continue
+        if (s.expiresAtMs <= nowMs) continue
+        if (nowMs - s.lastHeartbeatAtMs > 3 * 60_000) continue
+        if (s.privacy !== 'friends-only' && s.privacy !== 'public-friends') continue
+        if (!friendPairs.has(pairKey(viewerUid, s.hostUid))) continue
+        if (blockPairs.has(`${viewerUid}|${s.hostUid}`) || blockPairs.has(`${s.hostUid}|${viewerUid}`)) continue
+        const host = userMap.get(s.hostUid)
+        out.push({
+          id: s.id,
+          sessionId: s.id,
+          hostUid: s.hostUid,
+          hostUsername: host?.username || 'Friend',
+          mcUuid: host?.mcUuid || '',
+          worldName: s.worldName,
+          mcVersion: s.mcVersion,
+          privacy: s.privacy,
+          maxPlayers: s.maxPlayers,
+          joinsPaused: s.joinsPaused,
+        })
+      }
+      return out
+    },
     createSession: async (data) => {
       const now = Date.now()
       const s = {

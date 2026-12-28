@@ -56,7 +56,7 @@ public final class PortalApi {
             return CompletableFuture.failedFuture(new PortalException("Portal URL is invalid or unsafe.", ex));
         }
         if (AUTH_EXPIRED.get()) {
-            return CompletableFuture.failedFuture(new PortalException(401, "Your Abyss session expired. Sign in again in the launcher."));
+            return CompletableFuture.failedFuture(new PortalException(401, "Your Abyss session expired. Sign in again in-game or in the launcher."));
         }
         HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
                 .timeout(TIMEOUT)
@@ -80,7 +80,7 @@ public final class PortalApi {
                     int code = response.statusCode();
                     if (code == 401) {
                         AUTH_EXPIRED.set(true);
-                        throw new CompletionException(new PortalException(401, "Your Abyss session expired. Sign in again in the launcher."));
+                        throw new CompletionException(new PortalException(401, "Your Abyss session expired. Sign in again in-game or in the launcher."));
                     }
                     if (code == 429 || code == 502 || code == 503 || code == 504) {
                         if (canRetry) {
@@ -112,11 +112,21 @@ public final class PortalApi {
     }
 
     public static URI validateAndResolve(URI base, String path) {
-        if (base == null || path == null || !path.startsWith("/api/") || path.startsWith("//")
-                || path.contains("\r") || path.contains("\n") || path.contains("\\")) {
+        if (base == null || !"https".equalsIgnoreCase(base.getScheme()) || base.getHost() == null || base.getUserInfo() != null) {
+            throw new IllegalArgumentException("Portal request must stay on the configured HTTPS host.");
+        }
+        if (path == null || !path.startsWith("/api/") || path.startsWith("//")
+                || path.contains("\r") || path.contains("\n") || path.contains("\\") || path.contains("..")) {
             throw new IllegalArgumentException("Invalid portal API path.");
         }
-        URI uri = base.resolve(path);
+        String basePath = base.getRawPath() == null ? "" : base.getRawPath().replaceAll("/+$", "");
+        URI uri;
+        if (basePath.isEmpty()) {
+            uri = base.resolve(path);
+        } else {
+            String full = "https://" + base.getRawAuthority() + basePath + path;
+            uri = URI.create(full);
+        }
         if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null
                 || !base.getHost().equalsIgnoreCase(uri.getHost())) {
             throw new IllegalArgumentException("Portal request must stay on the configured HTTPS host.");

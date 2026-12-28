@@ -4,9 +4,16 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/big"
 	"net"
 	"net/http"
 	"strings"
@@ -14,6 +21,32 @@ import (
 	"testing"
 	"time"
 )
+
+func generateSelfSignedCert(t *testing.T) tls.Certificate {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatalf("generate ecdsa key: %v", err)
+	}
+	tmpl := x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: "127.0.0.1"},
+		IPAddresses:  []net.IP{net.ParseIP("127.0.0.1")},
+		DNSNames:     []string{"localhost"},
+		NotBefore:    time.Now().Add(-time.Minute),
+		NotAfter:     time.Now().Add(time.Hour),
+		KeyUsage:     x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, &tmpl, &tmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatalf("create self-signed cert: %v", err)
+	}
+	return tls.Certificate{
+		Certificate: [][]byte{der},
+		PrivateKey:  key,
+	}
+}
 
 var testSecret = []byte("abyss-test-secret-key-minimum-32-bytes-long-12345")
 var testAdmin = "abyss-admin-secret-key-minimum-32-bytes-long-6789"
@@ -464,4 +497,52 @@ func TestRelaySlowGuestDoesNotBlockOtherGuests(t *testing.T) {
 		t.Fatalf("fast echo mismatch: %q != %q", got, ping)
 	}
 }
+
+func TestRelayReadyAndStrictAdminIsolation(t *testing.T) {
+	// Generate ephemeral TLS cert to verify non-insecure mode strictly hides /internal/sessions/.
+	cert := generateSelfSignedCert(t)
+	relay, err := NewRelayServer(RelayConfig{
+		HostAddr:      "127.0.0.1:0",
+		GuestAddr:     "127.0.0.1:0",
+		HealthAddr:    "127.0.0.1:0",
+		AdminAddr:     "",
+		AdminSecret:   testAdmin,
+		TLSConfig:     &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12},
+		AllowInsecure: false,
+	}, testSecret)
+	if err != nil {
+		t.Fatalf("init tls relay: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if err := relay.Start(ctx); err != nil {
+		t.Fatalf("start tls relay: %v", err)
+	}
+	defer relay.Close()
+
+	// /readyz must return 200 ready
+	respReady, err := http.Get("http://" + relay.HealthListenAddr() + "/readyz")
+	if err != nil {
+		t.Fatalf("readyz req: %v", err)
+	}
+	var readyBody map[string]any
+	_ = json.NewDecoder(respReady.Body).Decode(&readyBody)
+	_ = respReady.Body.Close()
+	if respReady.StatusCode != http.StatusOK || readyBody["status"] != "ready" {
+		t.Fatalf("expected 200 ready, got %d %v", respReady.StatusCode, readyBody)
+	}
+
+	// /internal/sessions/ must NOT be mounted on public health listener when AdminAddr is empty and AllowInsecure=false.
+	req, _ := http.NewRequest(http.MethodPost, "http://"+relay.HealthListenAddr()+"/internal/sessions/any/stop", nil)
+	req.Header.Set("Authorization", "Bearer "+testAdmin)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("admin probe: %v", err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("expected 404 when AdminAddr unset in TLS mode, got %d", resp.StatusCode)
+	}
+}
+
 
