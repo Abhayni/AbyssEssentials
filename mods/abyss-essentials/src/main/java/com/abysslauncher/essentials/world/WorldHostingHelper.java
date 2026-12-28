@@ -30,20 +30,41 @@ import net.minecraft.world.GameMode;
  * - Automatic disconnect detection, AbyssConnectionManager stop & invite revocation on server stop
  */
 public final class WorldHostingHelper {
+    public static final int MAX_FREE_P2P_PLAYERS = com.abysslauncher.essentials.p2p.HostP2PMultiplexer.MAX_TOTAL_PLAYERS;
     private static final AbyssConnectionManager CONNECTION_MANAGER = new AbyssConnectionManager();
+    private static final com.abysslauncher.essentials.p2p.HostP2PMultiplexer HOST_P2P_MUX =
+            new com.abysslauncher.essentials.p2p.HostP2PMultiplexer();
+    private static final com.abysslauncher.essentials.p2p.P2PConnectionManager GUEST_P2P_MANAGER =
+            new com.abysslauncher.essentials.p2p.P2PConnectionManager();
     private static volatile boolean joinsPaused;
     private static volatile boolean relayOnlyMode;
     private static volatile boolean hostRecoveryRunning;
-    private static volatile int configuredMaxPlayers = WorldInviteInbox.DEFAULT_MAX_PLAYERS;
+    private static volatile int configuredMaxPlayers = MAX_FREE_P2P_PLAYERS;
     private static volatile String activeHostedWorldName = "";
     private static volatile String activeHostedAddress = "";
     private static volatile String activeRelaySessionId = "";
     private static volatile int activeLanPort;
     private static final Set<String> INVITED_RECIPIENTS = Collections.synchronizedSet(new HashSet<>());
+    private static final java.util.Map<String, String> P2P_GUEST_UID_BY_NAME =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     private WorldHostingHelper() {}
 
     public static AbyssConnectionManager connectionManager() { return CONNECTION_MANAGER; }
+    public static com.abysslauncher.essentials.p2p.HostP2PMultiplexer hostP2pMux() { return HOST_P2P_MUX; }
+    public static com.abysslauncher.essentials.p2p.P2PConnectionManager guestP2pManager() { return GUEST_P2P_MANAGER; }
+
+    public static void mapP2pGuest(String username, String guestUid) {
+        if (username != null && !username.isBlank() && guestUid != null && !guestUid.isBlank()) {
+            P2P_GUEST_UID_BY_NAME.put(username.trim().toLowerCase(java.util.Locale.ROOT), guestUid.trim());
+        }
+    }
+
+    public static boolean kickP2pGuest(String guestUid) {
+        if (guestUid == null || guestUid.isBlank()) return false;
+        P2P_GUEST_UID_BY_NAME.values().removeIf(v -> v.equals(guestUid));
+        return HOST_P2P_MUX.kickGuest(guestUid);
+    }
 
     public static boolean isRelayOnlyMode() { return relayOnlyMode; }
 
@@ -151,7 +172,7 @@ public final class WorldHostingHelper {
         return INVITED_RECIPIENTS.size();
     }
 
-    /** Shared one-click relay join flow used by Y-key, WorldHostingScreen, and reconnects. */
+    /** Shared one-click P2P-first (+ optional free relay fallback) join flow used by Y-key, WorldHostingScreen, and reconnects. */
     public static void joinRelayInvite(
             MinecraftClient client,
             String inviteId,
@@ -169,7 +190,8 @@ public final class WorldHostingHelper {
             return;
         }
         if (onStatus != null) onStatus.accept("Validating invite & connecting...");
-        WorldHostingApi api = new WorldHostingApi(new PortalApi(optSession.get()));
+        PortalSession session = optSession.get();
+        WorldHostingApi api = new WorldHostingApi(new PortalApi(session));
         api.join(inviteId).whenComplete((data, failure) -> client.execute(() -> {
             if (failure != null) {
                 if (onError != null) onError.accept(messageOf(failure));
@@ -182,11 +204,44 @@ public final class WorldHostingHelper {
             com.google.gson.JsonObject obj = data.getAsJsonObject();
             String hostName = jsonString(obj, "hostName", fallbackHostName);
             String sid = jsonString(obj, "sessionId", "");
-            var creds = WorldHostingApi.parseRelayCredentials(obj, sid, "guestToken");
-            if (creds != null) {
+            var relayCreds = WorldHostingApi.parseRelayCredentials(obj, sid, "guestToken");
+            com.google.gson.JsonObject p2pObj = obj.has("p2p") && obj.get("p2p").isJsonObject()
+                    ? obj.getAsJsonObject("p2p") : null;
+
+            if (p2pObj != null) {
+                Thread t = new Thread(() -> {
+                    var result = GUEST_P2P_MANAGER.connectGuestWithFallback(
+                            () -> establishDirectP2pGuest(session, p2pObj, onStatus),
+                            relayCreds
+                    );
+                    client.execute(() -> {
+                        if (result.connected()) {
+                            String err = com.abysslauncher.essentials.net.ServerJoinHelper
+                                    .joinRelayed(client, hostName, result.localConnectAddress(), inviteId);
+                            if (err != null) {
+                                GUEST_P2P_MANAGER.close();
+                                if (onError != null) onError.accept(err);
+                            } else if (onStatus != null) {
+                                String label = result.mode() == com.abysslauncher.essentials.p2p.ConnectionDiagnostics.Mode.DIRECT_P2P
+                                        ? "Connected via Direct P2P!" : "Connected via Relay fallback!";
+                                onStatus.accept(label);
+                            }
+                        } else if (onError != null) {
+                            onError.accept(result.note() == null || result.note().isBlank()
+                                    ? com.abysslauncher.essentials.p2p.P2PConnectionManager.NO_FREE_RELAY_MESSAGE
+                                    : result.note());
+                        }
+                    });
+                }, "abyss-p2p-guest-connect");
+                t.setDaemon(true);
+                t.start();
+                return;
+            }
+
+            if (relayCreds != null) {
                 Thread t = new Thread(() -> {
                     try {
-                        var ep = CONNECTION_MANAGER.startGuest(creds);
+                        var ep = CONNECTION_MANAGER.startGuest(relayCreds);
                         client.execute(() -> {
                             String err = com.abysslauncher.essentials.net.ServerJoinHelper
                                     .joinRelayed(client, hostName, ep.localConnectAddress(), inviteId);
@@ -210,9 +265,120 @@ public final class WorldHostingHelper {
                 String err = com.abysslauncher.essentials.net.ServerJoinHelper.join(client, hostName, directAddr);
                 if (err != null && onError != null) onError.accept(err);
             } else if (onError != null) {
-                onError.accept("Server did not return relay or direct connection details.");
+                onError.accept(com.abysslauncher.essentials.p2p.P2PConnectionManager.NO_FREE_RELAY_MESSAGE);
             }
         }));
+    }
+
+    private static com.abysslauncher.essentials.p2p.MinecraftTcpBridge establishDirectP2pGuest(
+            PortalSession session,
+            com.google.gson.JsonObject p2pObj,
+            java.util.function.Consumer<String> onStatus
+    ) throws Exception {
+        String sessionId = jsonString(p2pObj, "sessionId", "");
+        String ticketJti = jsonString(p2pObj, "ticketJti", "");
+        String hostUid = jsonString(p2pObj, "hostUid", "");
+        String guestUid = jsonString(p2pObj, "guestUid", "");
+        String keyB64 = jsonString(p2pObj, "sessionKeyB64", "");
+        if (sessionId.isBlank() || ticketJti.isBlank() || hostUid.isBlank() || guestUid.isBlank() || keyB64.isBlank()) {
+            throw new IllegalStateException("ticket_invalid: incomplete P2P ticket");
+        }
+        byte[] sessionKey = java.util.Base64.getDecoder().decode(keyB64);
+        if (sessionKey.length < com.abysslauncher.essentials.p2p.PeerIdentityVerifier.MIN_KEY_BYTES) {
+            java.util.Arrays.fill(sessionKey, (byte) 0);
+            throw new IllegalStateException("ticket_invalid: short P2P session key");
+        }
+
+        java.net.DatagramSocket udp = new java.net.DatagramSocket(0);
+        com.abysslauncher.essentials.p2p.RealtimeSignalingClient sig = null;
+        try {
+            long now = System.currentTimeMillis();
+            java.util.List<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate> local =
+                    new java.util.ArrayList<>(com.abysslauncher.essentials.p2p.IceSessionManager.gatherHostCandidates(udp.getLocalPort(), false, now));
+            var srflx = com.abysslauncher.essentials.p2p.IceSessionManager.queryAnyStunSrflx(udp, null, 1500, now);
+            if (srflx != null) local.add(srflx);
+            boolean symmetric = com.abysslauncher.essentials.p2p.IceSessionManager.detectSymmetricNat(udp, 1200);
+
+            if (onStatus != null) onStatus.accept("Exchanging ICE candidates...");
+            java.util.concurrent.CompletableFuture<java.util.List<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate>> remoteFuture =
+                    new java.util.concurrent.CompletableFuture<>();
+            sig = new com.abysslauncher.essentials.p2p.RealtimeSignalingClient(
+                    PortalSession.DEFAULT_SUPABASE_URL,
+                    PortalSession.DEFAULT_SUPABASE_PUBLISHABLE_KEY,
+                    session.token(),
+                    sessionId,
+                    guestUid
+            );
+            sig.setOnMessage(msg -> {
+                if ("ice_candidate".equals(msg.event()) && hostUid.equals(msg.senderUid())
+                        && msg.payload().has("candidates") && msg.payload().get("candidates").isJsonArray()) {
+                    java.util.List<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate> list = new java.util.ArrayList<>();
+                    for (var el : msg.payload().getAsJsonArray("candidates")) {
+                        if (!el.isJsonObject()) continue;
+                        var o = el.getAsJsonObject();
+                        try {
+                            list.add(new com.abysslauncher.essentials.p2p.IceSessionManager.Candidate(
+                                    jsonString(o, "id", ""),
+                                    com.abysslauncher.essentials.p2p.IceSessionManager.CandidateType.valueOf(
+                                            jsonString(o, "type", "host").toUpperCase(java.util.Locale.ROOT)),
+                                    jsonString(o, "ip", ""),
+                                    o.get("port").getAsInt(),
+                                    o.has("priority") ? o.get("priority").getAsLong() : 0L,
+                                    o.has("expiresAtMs") ? o.get("expiresAtMs").getAsLong() : System.currentTimeMillis() + 60_000L
+                            ));
+                        } catch (RuntimeException ignored) {}
+                    }
+                    if (!list.isEmpty()) remoteFuture.complete(list);
+                }
+            });
+            sig.connect().get(6, java.util.concurrent.TimeUnit.SECONDS);
+            sig.sendCandidates(local).get(4, java.util.concurrent.TimeUnit.SECONDS);
+
+            java.util.List<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate> remote;
+            try {
+                remote = remoteFuture.get(6, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (java.util.concurrent.TimeoutException tex) {
+                throw new java.io.IOException(symmetric ? "symmetric_nat_no_candidates" : "no_candidates_from_host");
+            }
+
+            var pairs = com.abysslauncher.essentials.p2p.IceSessionManager.buildPairs(local, remote, false, System.currentTimeMillis());
+            if (pairs.isEmpty()) {
+                throw new java.io.IOException(symmetric ? "symmetric_nat" : "no_candidates");
+            }
+            if (onStatus != null) onStatus.accept("Testing direct P2P path...");
+            java.net.InetSocketAddress selected = null;
+            for (var pair : pairs) {
+                var target = pair.remote().toSocketAddress();
+                if (com.abysslauncher.essentials.p2p.IceSessionManager.checkConnectivity(udp, target, sessionKey, sessionId, ticketJti, 1800)) {
+                    selected = target;
+                    break;
+                }
+            }
+            if (selected == null) {
+                throw new java.io.IOException(symmetric ? "symmetric_nat_probe_failed" : "probe_timeout");
+            }
+
+            var verifier = new com.abysslauncher.essentials.p2p.PeerIdentityVerifier(sessionKey, sessionId, ticketJti, hostUid);
+            byte[] hNonce = com.abysslauncher.essentials.p2p.IceSessionManager.deriveProbeKey(sessionKey, sessionId, "host-nonce-" + ticketJti);
+            byte[] gNonce = com.abysslauncher.essentials.p2p.IceSessionManager.deriveProbeKey(sessionKey, sessionId, "guest-nonce-" + ticketJti);
+            var keys = verifier.deriveTransportKeys(
+                    java.util.Arrays.copyOf(hNonce, com.abysslauncher.essentials.p2p.PeerIdentityVerifier.NONCE_BYTES),
+                    java.util.Arrays.copyOf(gNonce, com.abysslauncher.essentials.p2p.PeerIdentityVerifier.NONCE_BYTES)
+            );
+            verifier.wipe();
+            var diag = GUEST_P2P_MANAGER.diagnostics();
+            var transport = new com.abysslauncher.essentials.p2p.UdpReliableStreamTransport(udp, selected, keys, false, diag);
+            var bridge = new com.abysslauncher.essentials.p2p.MinecraftTcpBridge(transport, diag);
+            bridge.startGuestListener(10_000);
+            sig.sendState("DIRECT_CONNECTED", "DIRECT_P2P");
+            return bridge;
+        } catch (Exception ex) {
+            udp.close();
+            throw ex;
+        } finally {
+            java.util.Arrays.fill(sessionKey, (byte) 0);
+            if (sig != null) sig.close();
+        }
     }
 
     /** Refreshes the hostToken and reopens the outbound relay TLS tunnel with bounded backoff (BUG-3). */
@@ -293,6 +459,9 @@ public final class WorldHostingHelper {
         relayOnlyMode = false;
         hostRecoveryRunning = false;
         CONNECTION_MANAGER.stop();
+        HOST_P2P_MUX.close();
+        GUEST_P2P_MANAGER.close();
+        P2P_GUEST_UID_BY_NAME.clear();
         List<String> recipients;
         synchronized (INVITED_RECIPIENTS) {
             recipients = new ArrayList<>(INVITED_RECIPIENTS);
@@ -351,6 +520,8 @@ public final class WorldHostingHelper {
         IntegratedServer server = client.getServer();
         ServerPlayerEntity target = server.getPlayerManager().getPlayer(uuid);
         if (target == null || server.isHost(target.getGameProfile())) return false;
+        String mappedUid = P2P_GUEST_UID_BY_NAME.remove(target.getName().getString().trim().toLowerCase(java.util.Locale.ROOT));
+        if (mappedUid != null) HOST_P2P_MUX.kickGuest(mappedUid);
         target.networkHandler.disconnect(Text.literal(reason == null || reason.isBlank() ? "Removed from world by host." : reason));
         return true;
     }
@@ -358,9 +529,11 @@ public final class WorldHostingHelper {
     public static boolean kickGuestByName(MinecraftClient client, String username, String reason) {
         if (client == null || !client.isIntegratedServerRunning() || client.getServer() == null
                 || username == null || username.isBlank()) return false;
+        String mappedUid = P2P_GUEST_UID_BY_NAME.remove(username.trim().toLowerCase(java.util.Locale.ROOT));
+        boolean p2pKicked = mappedUid != null && HOST_P2P_MUX.kickGuest(mappedUid);
         IntegratedServer server = client.getServer();
         ServerPlayerEntity target = server.getPlayerManager().getPlayer(username.trim());
-        if (target == null || server.isHost(target.getGameProfile())) return false;
+        if (target == null || server.isHost(target.getGameProfile())) return p2pKicked;
         target.networkHandler.disconnect(Text.literal(reason == null || reason.isBlank() ? "Removed from world by host." : reason));
         return true;
     }

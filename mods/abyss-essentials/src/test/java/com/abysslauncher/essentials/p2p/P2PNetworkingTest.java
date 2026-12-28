@@ -74,12 +74,14 @@ class P2PNetworkingTest {
 
     @Test
     void iceBidirectionalConnectivityCheckSucceedsOverLoopback() throws Exception {
+        byte[] sessionKey = new byte[32];
+        new SecureRandom().nextBytes(sessionKey);
         try (DatagramSocket a = new DatagramSocket(0, InetAddress.getLoopbackAddress());
              DatagramSocket b = new DatagramSocket(0, InetAddress.getLoopbackAddress())) {
             InetSocketAddress addrA = new InetSocketAddress(InetAddress.getLoopbackAddress(), a.getLocalPort());
             InetSocketAddress addrB = new InetSocketAddress(InetAddress.getLoopbackAddress(), b.getLocalPort());
-            var fa = CompletableFuture.supplyAsync(() -> IceSessionManager.checkConnectivity(a, addrB, "tok-xyz", 2000));
-            var fb = CompletableFuture.supplyAsync(() -> IceSessionManager.checkConnectivity(b, addrA, "tok-xyz", 2000));
+            var fa = CompletableFuture.supplyAsync(() -> IceSessionManager.checkConnectivity(a, addrB, sessionKey, "sess-lb", "jti-lb", 2000));
+            var fb = CompletableFuture.supplyAsync(() -> IceSessionManager.checkConnectivity(b, addrA, sessionKey, "sess-lb", "jti-lb", 2000));
             assertTrue(fa.get(3, TimeUnit.SECONDS));
             assertTrue(fb.get(3, TimeUnit.SECONDS));
         }
@@ -213,6 +215,230 @@ class P2PNetworkingTest {
             assertEquals(1, mgr.diagnostics().snapshot().directAttempts());
             assertEquals(1, mgr.diagnostics().snapshot().relayFallbacks());
             assertEquals("symmetric_nat_timeout", mgr.diagnostics().snapshot().fallbackReason());
+        }
+    }
+
+    @Test
+    void p2pManagerShowsExactFreeOnlyFailureMessageWhenNoRelayConfigured() {
+        try (var mgr = new P2PConnectionManager()) {
+            var res = mgr.connectGuestWithFallback(() -> { throw new java.io.IOException("symmetric_nat"); }, null);
+            assertFalse(res.connected());
+            assertEquals(ConnectionDiagnostics.Mode.FAILED, res.mode());
+            assertEquals("Direct connection unavailable. No free relay fallback is configured.", res.note());
+            assertEquals("Direct connection unavailable. No free relay fallback is configured.", mgr.diagnostics().snapshot().lastError());
+        }
+    }
+
+    @Test
+    void authenticatedIceProbeAcceptsValidHmacRejectsForgedExpiredReplayedAndPlaintext() throws Exception {
+        byte[] sessionKey = new byte[32];
+        new SecureRandom().nextBytes(sessionKey);
+        byte[] wrongKey = new byte[32];
+        new SecureRandom().nextBytes(wrongKey);
+
+        byte[] probeKey = IceSessionManager.deriveProbeKey(sessionKey, "sess-p2p", "jti-1");
+        byte[] wrongProbeKey = IceSessionManager.deriveProbeKey(wrongKey, "sess-p2p", "jti-1");
+        var cache = IceSessionManager.newProbeReplayCache();
+        long now = System.currentTimeMillis();
+
+        // 1. Valid fresh HMAC-SHA256 probe accepted
+        byte[] nonce1 = new byte[IceSessionManager.PROBE_NONCE_BYTES];
+        new SecureRandom().nextBytes(nonce1);
+        byte[] validFrame = IceSessionManager.encodeProbeFrame(probeKey, "sess-p2p", "jti-1", "CHK", now, nonce1);
+        var ok = IceSessionManager.verifyProbeFrame(probeKey, "sess-p2p", "jti-1", validFrame, 0, validFrame.length, now, cache);
+        assertNotNull(ok);
+        assertEquals("CHK", ok.kind());
+
+        // 2. Replayed identical frame rejected
+        assertNull(IceSessionManager.verifyProbeFrame(probeKey, "sess-p2p", "jti-1", validFrame, 0, validFrame.length, now, cache));
+
+        // 3. Invalid/forged HMAC signature rejected (wrong key & tampered MAC)
+        byte[] nonce2 = new byte[IceSessionManager.PROBE_NONCE_BYTES];
+        new SecureRandom().nextBytes(nonce2);
+        byte[] forgedFrame = IceSessionManager.encodeProbeFrame(wrongProbeKey, "sess-p2p", "jti-1", "CHK", now, nonce2);
+        assertNull(IceSessionManager.verifyProbeFrame(probeKey, "sess-p2p", "jti-1", forgedFrame, 0, forgedFrame.length, now, cache));
+
+        byte[] tampered = IceSessionManager.encodeProbeFrame(probeKey, "sess-p2p", "jti-1", "CHK", now, nonce2);
+        tampered[tampered.length - 1] = (byte) (tampered[tampered.length - 1] == 'A' ? 'B' : 'A');
+        assertNull(IceSessionManager.verifyProbeFrame(probeKey, "sess-p2p", "jti-1", tampered, 0, tampered.length, now, cache));
+
+        // 4. Expired timestamp probe (> ±30s) rejected
+        byte[] nonce3 = new byte[IceSessionManager.PROBE_NONCE_BYTES];
+        new SecureRandom().nextBytes(nonce3);
+        byte[] expiredFrame = IceSessionManager.encodeProbeFrame(probeKey, "sess-p2p", "jti-1", "CHK", now - 45_000L, nonce3);
+        assertNull(IceSessionManager.verifyProbeFrame(probeKey, "sess-p2p", "jti-1", expiredFrame, 0, expiredFrame.length, now, cache));
+        byte[] futureFrame = IceSessionManager.encodeProbeFrame(probeKey, "sess-p2p", "jti-1", "CHK", now + 45_000L, nonce3);
+        assertNull(IceSessionManager.verifyProbeFrame(probeKey, "sess-p2p", "jti-1", futureFrame, 0, futureFrame.length, now, cache));
+
+        // 5. Legacy plaintext ABYSS_CHK probe rejected unconditionally
+        byte[] legacy = "ABYSS_CHK:deadbeef".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        assertNull(IceSessionManager.verifyProbeFrame(probeKey, "sess-p2p", "jti-1", legacy, 0, legacy.length, now, cache));
+
+        // 6. Live UDP check: mismatched session keys fail; matching keys succeed
+        try (DatagramSocket sA = new DatagramSocket(0, InetAddress.getLoopbackAddress());
+             DatagramSocket sB = new DatagramSocket(0, InetAddress.getLoopbackAddress())) {
+            InetSocketAddress addrA = (InetSocketAddress) sA.getLocalSocketAddress();
+            InetSocketAddress addrB = (InetSocketAddress) sB.getLocalSocketAddress();
+
+            CompletableFuture<Boolean> bWrong = CompletableFuture.supplyAsync(
+                    () -> IceSessionManager.checkConnectivity(sB, addrA, wrongKey, "sess-p2p", "jti-1", 450));
+            assertFalse(IceSessionManager.checkConnectivity(sA, addrB, sessionKey, "sess-p2p", "jti-1", 450));
+            assertFalse(bWrong.get(2, TimeUnit.SECONDS));
+
+            CompletableFuture<Boolean> bOk = CompletableFuture.supplyAsync(
+                    () -> IceSessionManager.checkConnectivity(sB, addrA, sessionKey, "sess-p2p", "jti-1", 1500));
+            assertTrue(IceSessionManager.checkConnectivity(sA, addrB, sessionKey, "sess-p2p", "jti-1", 1500));
+            assertTrue(bOk.get(3, TimeUnit.SECONDS));
+        }
+    }
+
+    @Test
+    void realtimeSignalingValidatesEventsCandidatesAndRejectsGameplayPayloads() {
+        var wss = RealtimeSignalingClient.deriveWebSocketUri("https://example.supabase.co", "sb_pub_123");
+        assertEquals("wss", wss.getScheme());
+        assertTrue(wss.getRawQuery().contains("apikey=sb_pub_123"));
+        assertFalse(wss.getRawQuery().contains("access_token"));
+        assertThrows(IllegalArgumentException.class, () ->
+                RealtimeSignalingClient.deriveWebSocketUri("http://insecure.supabase.co", "sb_pub_123"));
+
+        String topic = "realtime:abyss-p2p:sess-99";
+        var join = RealtimeSignalingClient.buildPhoenixJoinFrame(topic, "jwt-secret", 1);
+        assertTrue(join.contains("\"private\":true"));
+        assertTrue(join.contains("\"access_token\":\"jwt-secret\""));
+
+        // Gameplay packet event MUST be rejected
+        assertThrows(IllegalArgumentException.class, () ->
+                RealtimeSignalingClient.buildBroadcastFrame(topic, "mc_packet", "alice", new com.google.gson.JsonObject(), 2));
+
+        // Valid ICE candidate broadcast parsed & sanitized (drops wildcard/bad port)
+        com.google.gson.JsonObject body = new com.google.gson.JsonObject();
+        com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
+        com.google.gson.JsonObject good = new com.google.gson.JsonObject();
+        good.addProperty("id", "c1"); good.addProperty("type", "srflx"); good.addProperty("ip", "203.0.113.10");
+        good.addProperty("port", 41234); good.addProperty("priority", 1000L);
+        good.addProperty("expiresAtMs", System.currentTimeMillis() + 30_000L);
+        com.google.gson.JsonObject bad = new com.google.gson.JsonObject();
+        bad.addProperty("id", "c2"); bad.addProperty("type", "host"); bad.addProperty("ip", "0.0.0.0");
+        bad.addProperty("port", 41234); bad.addProperty("priority", 2000L);
+        arr.add(good); arr.add(bad);
+        body.add("candidates", arr);
+        String frame = RealtimeSignalingClient.buildBroadcastFrame(topic, "ice_candidate", "host-uid", body, 3);
+
+        // Self-echo dropped
+        assertNull(RealtimeSignalingClient.parseBroadcastFrame(topic, frame, "host-uid"));
+        // Peer parses only sanitized candidate
+        var parsed = RealtimeSignalingClient.parseBroadcastFrame(topic, frame, "guest-uid");
+        assertNotNull(parsed);
+        assertEquals("ice_candidate", parsed.event());
+        assertEquals("host-uid", parsed.senderUid());
+        assertEquals(1, parsed.payload().getAsJsonArray("candidates").size());
+        assertEquals("203.0.113.10", parsed.payload().getAsJsonArray("candidates").get(0).getAsJsonObject().get("ip").getAsString());
+    }
+
+    @Test
+    void p2pManagerClassifiesNatFailureReasonsAccurately() {
+        assertEquals(ConnectionDiagnostics.FailureReason.SYMMETRIC_NAT,
+                P2PConnectionManager.classifyFailure(new java.io.IOException("symmetric_nat_probe_failed")));
+        assertEquals(ConnectionDiagnostics.FailureReason.NO_CANDIDATES,
+                P2PConnectionManager.classifyFailure(new java.io.IOException("no_candidates_from_host")));
+        assertEquals(ConnectionDiagnostics.FailureReason.TICKET_INVALID,
+                P2PConnectionManager.classifyFailure(new IllegalStateException("ticket_invalid: short key")));
+        assertEquals(ConnectionDiagnostics.FailureReason.PROBE_TIMEOUT,
+                P2PConnectionManager.classifyFailure(new java.io.IOException("probe_timeout")));
+        try (var mgr = new P2PConnectionManager()) {
+            var res = mgr.connectGuestWithFallback(() -> { throw new java.io.IOException("symmetric_nat"); }, null);
+            assertFalse(res.connected());
+            assertEquals(ConnectionDiagnostics.FailureReason.SYMMETRIC_NAT, mgr.diagnostics().snapshot().failureReason());
+            assertEquals("Direct connection unavailable. No free relay fallback is configured.", res.note());
+        }
+    }
+
+    @Test
+    void hostMultiplexerSupportsFiveTotalPlayersRejectsSixthAndKicksIndividually() throws Exception {
+        // Fake local Minecraft LAN echo server
+        try (java.net.ServerSocket lanServer = new java.net.ServerSocket(0, 8, java.net.InetAddress.getLoopbackAddress());
+             HostP2PMultiplexer mux = new HostP2PMultiplexer(lanServer.getLocalPort())) {
+            java.util.concurrent.ExecutorService echoExec = java.util.concurrent.Executors.newCachedThreadPool();
+            echoExec.submit(() -> {
+                while (!lanServer.isClosed()) {
+                    try {
+                        java.net.Socket s = lanServer.accept();
+                        echoExec.submit(() -> {
+                            try (s) {
+                                byte[] buf = new byte[512];
+                                int n;
+                                while ((n = s.getInputStream().read(buf)) != -1) {
+                                    s.getOutputStream().write(buf, 0, n);
+                                    s.getOutputStream().flush();
+                                }
+                            } catch (Exception ignored) {}
+                        });
+                    } catch (Exception ignored) {
+                        break;
+                    }
+                }
+            });
+
+            java.util.List<MinecraftTcpBridge> guestBridges = new java.util.ArrayList<>();
+            java.util.List<java.net.DatagramSocket> guestSockets = new java.util.ArrayList<>();
+            try {
+                // Attach 4 guests (= 5 total players including host)
+                for (int i = 1; i <= HostP2PMultiplexer.MAX_GUESTS; i++) {
+                    byte[] secret = new byte[32];
+                    new java.security.SecureRandom().nextBytes(secret);
+                    byte[] hNonce = PeerIdentityVerifier.generateNonce();
+                    byte[] gNonce = PeerIdentityVerifier.generateNonce();
+                    String uid = "guest-" + i;
+                    PeerIdentityVerifier verifier = new PeerIdentityVerifier(secret, "sess-5p", "jti-" + i, uid);
+                    PeerIdentityVerifier.SessionKeys hostKeys = verifier.deriveTransportKeys(hNonce, gNonce);
+                    PeerIdentityVerifier.SessionKeys guestKeys = verifier.deriveTransportKeys(hNonce, gNonce);
+
+                    java.net.DatagramSocket hSock = new java.net.DatagramSocket(0, java.net.InetAddress.getLoopbackAddress());
+                    java.net.DatagramSocket gSock = new java.net.DatagramSocket(0, java.net.InetAddress.getLoopbackAddress());
+                    guestSockets.add(gSock);
+
+                    mux.attachGuest(uid, hSock, (java.net.InetSocketAddress) gSock.getLocalSocketAddress(), hostKeys, 3000);
+                    UdpReliableStreamTransport gTrans = new UdpReliableStreamTransport(
+                            gSock, (java.net.InetSocketAddress) hSock.getLocalSocketAddress(), guestKeys, false, null);
+                    MinecraftTcpBridge gBridge = new MinecraftTcpBridge(gTrans, null);
+                    String connectAddr = gBridge.startGuestListener(3000);
+                    guestBridges.add(gBridge);
+
+                    // Verify end-to-end echo for this guest
+                    int port = Integer.parseInt(connectAddr.split(":")[1]);
+                    try (java.net.Socket client = new java.net.Socket("127.0.0.1", port)) {
+                        client.setSoTimeout(3000);
+                        byte[] payload = ("HELLO_PLAYER_" + i).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                        client.getOutputStream().write(payload);
+                        client.getOutputStream().flush();
+                        byte[] got = client.getInputStream().readNBytes(payload.length);
+                        assertArrayEquals(payload, got);
+                    }
+                }
+                assertEquals(4, mux.activeGuestCount());
+                assertEquals(5, mux.totalPlayerCount());
+
+                // 5th guest (6th player total) MUST be rejected!
+                byte[] extraSecret = new byte[32];
+                new java.security.SecureRandom().nextBytes(extraSecret);
+                PeerIdentityVerifier extraV = new PeerIdentityVerifier(extraSecret, "sess-5p", "jti-5", "guest-5");
+                PeerIdentityVerifier.SessionKeys extraKeys = extraV.deriveTransportKeys(
+                        PeerIdentityVerifier.generateNonce(), PeerIdentityVerifier.generateNonce());
+                java.net.DatagramSocket extraSock = new java.net.DatagramSocket(0, java.net.InetAddress.getLoopbackAddress());
+                assertThrows(IllegalStateException.class, () ->
+                        mux.attachGuest("guest-5", extraSock, (java.net.InetSocketAddress) extraSock.getLocalSocketAddress(), extraKeys, 1000));
+                assertTrue(extraSock.isClosed());
+
+                // Kick guest-2 only; 3 guests remain active
+                assertTrue(mux.kickGuest("guest-2"));
+                assertFalse(mux.kickGuest("guest-2"));
+                assertEquals(3, mux.activeGuestCount());
+                assertEquals(4, mux.totalPlayerCount());
+            } finally {
+                for (MinecraftTcpBridge b : guestBridges) b.close();
+                for (java.net.DatagramSocket s : guestSockets) s.close();
+                echoExec.shutdownNow();
+            }
         }
     }
 }

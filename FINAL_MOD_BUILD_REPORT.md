@@ -12,9 +12,9 @@
 | --- | --- |
 | **Release Copy Path** | `release/abyss-essentials-0.1.0/abyss-essentials-1.21.4-0.1.0.jar` |
 | **Gradle Source Path** | `mods/abyss-essentials/build/remapped/abyss-essentials-1.21.4-0.1.0.jar` |
-| **SHA-256** | `c86483f3d6cb13a231cffe837c6caedbfe606108f1db24bb6843eb32a7df76cb` |
-| **File Size** | `302,884` bytes (`296 KB`) |
-| **Build Timestamp** | `2026-12-28 05:44:48 UTC` |
+| **SHA-256** | `419949c92c2ca1e9458ed40a27fb94b749857ed931c038ff91fee943e19f598e` |
+| **File Size** | `305,028` bytes (`296 KB`) |
+| **Build Timestamp** | `2026-12-28 09:56:38 UTC` |
 | **Mod ID / Version** | `abyss_essentials` / `0.1.0` |
 | **Minecraft Version** | `~1.21.4` (Yarn `1.21.4+build.8`) |
 | **Java / Bytecode** | `Java >= 21` (bytecode major `65`) |
@@ -30,7 +30,7 @@
 | --- | --- | --- | --- |
 | **Go Relay (`go vet` + `go test -race -count=1`)** | **`7/7` PASS** (0 warnings) | `1.068s` | **PASS** |
 | **Node Backend (`node --check` + `node --test`)** | **`9/9` PASS** (incl. live Go relay, JWT, SSE, friends-only, signaling) | `2.365s` | **PASS** |
-| **Java Fabric Mod (`./gradlew clean test build --no-daemon`)** | **`62/62` PASS** (`0` skipped, `0` failed, `0` errors; incl. `PortalAuthAndSessionTest` `3/3`) | `42s` | **PASS** |
+| **Java Fabric Mod (`./gradlew clean test build --no-daemon`)** | **`63/63` PASS** (`0` skipped, `0` failed, `0` errors; incl. `PortalAuthAndSessionTest` `4/4`) | `42s` | **PASS** |
 | **Client Startup (Live Minecraft 1.21.4 Window)** | Headless Linux VM (no GPU / MC launcher auth) | — | **BLOCKED** |
 
 ---
@@ -38,7 +38,7 @@
 ## 3. Honest Feature Regression Status
 | Area | Feature | Status | Evidence |
 | --- | --- | --- | --- |
-| **AUTH** | In-game login (`AbyssLoginScreen`: ID/Password + Session Token, `PortalAuthClient`, Edge Function URL path-prefix support, zero passwords saved) | **PASS** (`PortalAuthAndSessionTest` `3/3`) / **NOT_RUN** (GUI) | Verified HTTPS-only, `0600` session file, auto-prompt on missing/expired session |
+| **AUTH** | In-game login (`AbyssLoginScreen`: ID/Password + Session Token, `PortalAuthClient`, Edge Function URL path-prefix support, zero passwords saved) | **PASS** (`PortalAuthAndSessionTest` `4/4`) / **NOT_RUN** (GUI) | Verified HTTPS-only, `0600` session file, auto-prompt on missing/expired session |
 | **SOCIAL** | Friends, requests, accept/reject, blocking, profiles, DMs | **NOT_RUN** (UI/live) / **PASS** (backend `9/9`, hosted DB `0` lints) | Live portal `abyss-api` healthy (`200`), auth `401`; in-game GUI untested |
 | **SOCIAL** | Parties | **PASS** (backend `9/9`) / **BLOCKED** (live portal `404`) | Live `/api/party` returns `404` |
 | **COSMETICS** | Metadata catalog / local manifest / 6 particle emotes | **NOT_RUN** (GUI) | Client UI & particle burst only (no real 3D models/pets/sync yet) |
@@ -62,7 +62,7 @@
 - `public/assets/mods/abyss-essentials-1.21.4-0.1.0.jar` is now updated to match `release/abyss-essentials-0.1.0/abyss-essentials-1.21.4-0.1.0.jar`.
 
 ## 6. Release Package Contents (`release/abyss-essentials-0.1.0/`)
-- `abyss-essentials-1.21.4-0.1.0.jar` (`302,884` bytes)
+- `abyss-essentials-1.21.4-0.1.0.jar` (`305,028` bytes)
 - `SHA256SUMS.txt` (`sha256sum -c` verified OK)
 - `INSTALLATION_GUIDE.md`
 - `TEST_RESULTS.md`

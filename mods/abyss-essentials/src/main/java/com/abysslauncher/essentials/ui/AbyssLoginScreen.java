@@ -192,7 +192,13 @@ public final class AbyssLoginScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Rendered once via super.renderBackground() at the start of render() so super.render() never blurs custom Abyss UI.
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.renderBackground(context, mouseX, mouseY, delta);
         context.fill(0, 0, width, height, 0xE80B090A);
         int panelW = Math.min(360, width - 28);
         int panelH = PortalSession.read().isPresent() ? 256 : 234;
@@ -201,20 +207,20 @@ public final class AbyssLoginScreen extends Screen {
         int x = left + 14;
 
         context.fill(left, top, left + panelW, top + panelH, 0xF5151112);
-        context.fill(left, top, left + panelW, top + 3, 0xFFFF5B24);
-        context.drawCenteredTextWithShadow(textRenderer, "Abyss In-Game Login", width / 2, top + 10, 0xFFFF7A36);
+        context.fill(left, top, left + panelW, top + 3, 0xFF3BA4FF);
+        context.drawCenteredTextWithShadow(textRenderer, "Abyss In-Game Login", width / 2, top + 10, 0xFF3BA4FF);
 
         if (!reason.isBlank()) {
             context.drawCenteredTextWithShadow(textRenderer, trim(reason, 56), width / 2, top + 21, 0xFFFDE68A);
         }
 
         int labelBaseY = Math.max(44, (height - 232) / 2 + 24) + 24;
-        context.drawTextWithShadow(textRenderer, "Portal URL (HTTPS)", x, labelBaseY, 0xFFB8A7A0);
+        context.drawTextWithShadow(textRenderer, "Portal URL (HTTPS)", x, labelBaseY, 0xFFA0A0A0);
         if (!tokenMode) {
-            context.drawTextWithShadow(textRenderer, "Abyss ID / Username / Email", x, labelBaseY + 36, 0xFFB8A7A0);
-            context.drawTextWithShadow(textRenderer, "Password (masked, never saved)", x, labelBaseY + 72, 0xFFB8A7A0);
+            context.drawTextWithShadow(textRenderer, "Abyss ID / Username / Email", x, labelBaseY + 36, 0xFFA0A0A0);
+            context.drawTextWithShadow(textRenderer, "Password (masked, never saved)", x, labelBaseY + 72, 0xFFA0A0A0);
         } else {
-            context.drawTextWithShadow(textRenderer, "Session Bearer Token", x, labelBaseY + 36, 0xFFB8A7A0);
+            context.drawTextWithShadow(textRenderer, "Session Bearer Token", x, labelBaseY + 36, 0xFFA0A0A0);
             context.drawTextWithShadow(textRenderer, "Verified via /api/launcher/bootstrap", x, labelBaseY + 72, 0xFF7D6E68);
         }
 
@@ -224,7 +230,7 @@ public final class AbyssLoginScreen extends Screen {
         if (!errorText.isBlank()) {
             context.drawCenteredTextWithShadow(textRenderer, PlainText.fromUntrusted(trim(errorText, 58)), width / 2, msgY, 0xFFFF8D7D);
         } else if (!statusText.isBlank()) {
-            context.drawCenteredTextWithShadow(textRenderer, PlainText.fromUntrusted(trim(statusText, 58)), width / 2, msgY, 0xFF78E6A2);
+            context.drawCenteredTextWithShadow(textRenderer, PlainText.fromUntrusted(trim(statusText, 58)), width / 2, msgY, 0xFF3FD466);
         }
     }
 

@@ -33,18 +33,38 @@ public final class PortalAuthClient {
 
     private PortalAuthClient() {}
 
+    public static boolean isSupabaseFunctionUrl(URI base) {
+        return base != null
+                && "https".equalsIgnoreCase(base.getScheme())
+                && base.getHost() != null
+                && base.getHost().toLowerCase().endsWith(".supabase.co")
+                && base.getRawPath() != null
+                && base.getRawPath().contains("/functions/v1/");
+    }
+
+    public static URI supabaseAuthTokenUri(URI base) {
+        if (!isSupabaseFunctionUrl(base)) {
+            throw new IllegalArgumentException("Not a Supabase Edge Function URL.");
+        }
+        return URI.create("https://" + base.getRawAuthority() + "/auth/v1/token?grant_type=password");
+    }
+
     public static CompletableFuture<AuthResult> loginWithPassword(
             String rawPortalUrl, String identifier, String password, String clientLabel) {
         URI base = PortalSession.validatePortalUri(rawPortalUrl);
         if (base == null) {
-            return CompletableFuture.completedFuture(AuthResult.fail("Enter a valid HTTPS portal URL (e.g. https://abyss-launcher.cloud.run)."));
+            return CompletableFuture.completedFuture(AuthResult.fail("Enter a valid HTTPS portal URL."));
         }
         String id = identifier == null ? "" : identifier.trim();
         if (id.isEmpty()) {
-            return CompletableFuture.completedFuture(AuthResult.fail("Enter your Abyss ID, username, or email."));
+            return CompletableFuture.completedFuture(AuthResult.fail(
+                    isSupabaseFunctionUrl(base) ? "Enter your Supabase email address." : "Enter your Abyss ID, username, or email."));
         }
         if (password == null || password.isEmpty()) {
             return CompletableFuture.completedFuture(AuthResult.fail("Enter your Abyss password."));
+        }
+        if (isSupabaseFunctionUrl(base)) {
+            return loginWithSupabase(base, id, password);
         }
         URI target;
         try {
@@ -86,6 +106,71 @@ public final class PortalAuthClient {
                     }
                     String username = extractUsername(json, id);
                     return AuthResult.ok(new PortalSession(base, token), username);
+                });
+    }
+
+    private static CompletableFuture<AuthResult> loginWithSupabase(URI base, String email, String password) {
+        if (!email.contains("@")) {
+            return CompletableFuture.completedFuture(AuthResult.fail("Enter your registered email for Supabase sign-in."));
+        }
+        String apiKey = base.toString().startsWith(PortalSession.DEFAULT_SUPABASE_URL)
+                ? PortalSession.DEFAULT_SUPABASE_PUBLISHABLE_KEY
+                : "";
+        if (apiKey.isEmpty()) {
+            return CompletableFuture.completedFuture(AuthResult.fail("Custom Supabase URL requires Token Login tab."));
+        }
+        URI authUri = supabaseAuthTokenUri(base);
+        JsonObject body = new JsonObject();
+        body.addProperty("email", email);
+        body.addProperty("password", password);
+        HttpRequest req = HttpRequest.newBuilder(authUri)
+                .timeout(TIMEOUT)
+                .header("Accept", "application/json")
+                .header("Content-Type", "application/json")
+                .header("apikey", apiKey)
+                .POST(HttpRequest.BodyPublishers.ofString(GSON.toJson(body)))
+                .build();
+
+        return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString())
+                .thenCompose(res -> {
+                    int code = res.statusCode();
+                    String text = res.body() == null ? "" : res.body();
+                    if (code < 200 || code >= 300) {
+                        return CompletableFuture.completedFuture(AuthResult.fail(friendlyError(code, text)));
+                    }
+                    String jwt = extractToken(parseObject(text));
+                    if (jwt == null || jwt.isBlank()) {
+                        return CompletableFuture.completedFuture(AuthResult.fail("Supabase returned no access token."));
+                    }
+                    URI loginUri = PortalApi.validateAndResolve(base, "/api/launcher/login");
+                    HttpRequest profileReq = HttpRequest.newBuilder(loginUri)
+                            .timeout(TIMEOUT)
+                            .header("Accept", "application/json")
+                            .header("Authorization", "Bearer " + jwt)
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString("{}"))
+                            .build();
+                    return HTTP.sendAsync(profileReq, HttpResponse.BodyHandlers.ofString())
+                            .handle((pRes, pErr) -> {
+                                if (pErr != null || pRes == null) {
+                                    return AuthResult.ok(new PortalSession(base, jwt), email);
+                                }
+                                if (pRes.statusCode() == 404) {
+                                    return AuthResult.fail("Abyss profile not created yet. Register once on the launcher/web first.");
+                                }
+                                if (pRes.statusCode() < 200 || pRes.statusCode() >= 300) {
+                                    return AuthResult.fail(friendlyError(pRes.statusCode(), pRes.body() == null ? "" : pRes.body()));
+                                }
+                                String uname = extractUsername(parseObject(pRes.body()), email);
+                                return AuthResult.ok(new PortalSession(base, jwt), uname);
+                            });
+                })
+                .exceptionally(err -> {
+                    Throwable root = err.getCause() != null ? err.getCause() : err;
+                    boolean timeout = root instanceof HttpTimeoutException;
+                    return AuthResult.fail(timeout
+                            ? "Supabase login timed out. Check your connection."
+                            : "Cannot reach Supabase Auth.");
                 });
     }
 

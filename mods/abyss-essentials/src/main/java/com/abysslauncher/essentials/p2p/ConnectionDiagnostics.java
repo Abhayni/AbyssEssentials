@@ -17,9 +17,19 @@ public final class ConnectionDiagnostics {
         FAILED
     }
 
+    public enum FailureReason {
+        NONE,
+        SYMMETRIC_NAT,
+        NO_CANDIDATES,
+        PROBE_TIMEOUT,
+        TICKET_INVALID,
+        RELAY_NOT_CONFIGURED
+    }
+
     private static final int MAX_RTT_SAMPLES = 128;
 
     private volatile Mode mode = Mode.CONNECTING;
+    private volatile FailureReason failureReason = FailureReason.NONE;
     private volatile String fallbackReason = "";
     private volatile String lastError = "";
     private volatile long connectTimeMs = -1L;
@@ -36,6 +46,11 @@ public final class ConnectionDiagnostics {
 
     public void setMode(Mode mode) { this.mode = mode == null ? Mode.CONNECTING : mode; }
     public Mode mode() { return mode; }
+
+    public void setFailureReason(FailureReason reason) {
+        this.failureReason = reason == null ? FailureReason.NONE : reason;
+    }
+    public FailureReason failureReason() { return failureReason; }
 
     public void setConnectTimeMs(long ms) { this.connectTimeMs = ms; }
     public long connectTimeMs() { return connectTimeMs; }
@@ -70,6 +85,7 @@ public final class ConnectionDiagnostics {
         }
         return new Snapshot(
                 mode,
+                failureReason,
                 connectTimeMs,
                 medMs,
                 p95Ms,
@@ -85,6 +101,7 @@ public final class ConnectionDiagnostics {
 
     public synchronized void reset() {
         mode = Mode.CONNECTING;
+        failureReason = FailureReason.NONE;
         fallbackReason = "";
         lastError = "";
         connectTimeMs = -1L;
@@ -97,6 +114,7 @@ public final class ConnectionDiagnostics {
 
     public record Snapshot(
             Mode mode,
+            FailureReason failureReason,
             long connectTimeMs,
             double rttMedianMs,
             double rttP95Ms,

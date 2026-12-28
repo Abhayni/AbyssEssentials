@@ -78,23 +78,23 @@ public final class PlayerHeadRenderer {
             }
         }
 
-        int ringColor = statusRank == 2 ? 0xFF22D3EE : statusRank == 1 ? 0xFF34D399 : 0xFF574A4C;
+        int ringColor = statusRank == 2 ? 0xFF3BA4FF : statusRank == 1 ? 0xFF3FD466 : 0xFF424242;
         context.fill(x - 1, y - 1, x + size + 1, y + size + 1, ringColor);
 
         if (texture != null) {
             CacheEntry loaded = CACHE.get(cacheKey);
             int texW = loaded != null ? loaded.width : 8;
             int texH = loaded != null ? loaded.height : 8;
-            context.fill(x, y, x + size, y + size, 0xFF171112);
+            context.fill(x, y, x + size, y + size, 0xFF141414);
             context.drawTexture(RenderLayer::getGuiTextured, texture, x, y, 0.0f, 0.0f, size, size, texW, texH);
         } else {
             int accent = AVATAR_ACCENTS[Math.floorMod(name.toLowerCase(Locale.ROOT).hashCode(), AVATAR_ACCENTS.length)];
-            context.fill(x, y, x + size, y + size, 0xFF1F1617);
+            context.fill(x, y, x + size, y + size, 0xFF1E1E1E);
             context.fill(x, y + size - 2, x + size, y + size, accent);
             String initial = name.isBlank() ? "?" : name.substring(0, 1).toUpperCase(Locale.ROOT);
             int textX = x + (size - textRenderer.getWidth(initial)) / 2;
             int textY = y + (size - 8) / 2;
-            context.drawTextWithShadow(textRenderer, initial, textX, textY, 0xFFFFF4EF);
+            context.drawTextWithShadow(textRenderer, initial, textX, textY, 0xFFF2F2F2);
         }
 
         if (statusRank > 0 && size >= 16) {
@@ -102,7 +102,7 @@ public final class PlayerHeadRenderer {
             int dx = x + size - dot + 1;
             int dy = y + size - dot + 1;
             context.fill(dx - 1, dy - 1, dx + dot + 1, dy + dot + 1, 0xFF151112);
-            context.fill(dx, dy, dx + dot, dy + dot, statusRank == 2 ? 0xFF22D3EE : 0xFF34D399);
+            context.fill(dx, dy, dx + dot, dy + dot, statusRank == 2 ? 0xFF3BA4FF : 0xFF3FD466);
         }
     }
 

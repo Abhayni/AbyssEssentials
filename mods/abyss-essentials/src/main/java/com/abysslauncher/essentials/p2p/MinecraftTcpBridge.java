@@ -72,6 +72,21 @@ public final class MinecraftTcpBridge implements AutoCloseable {
         runBidirectionalPump(sock);
     }
 
+    /**
+     * Non-blocking host side connector: establishes the loopback TCP connection synchronously
+     * (failing fast on connection errors), then runs the bidirectional pump on the bridge executor.
+     */
+    public void startHostConnectorAsync(int localLanPort, int connectTimeoutMs) throws IOException {
+        if (localLanPort < 1 || localLanPort > 65535) {
+            throw new IllegalArgumentException("Invalid local Minecraft LAN port: " + localLanPort);
+        }
+        Socket sock = new Socket();
+        sock.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(), localLanPort), Math.max(1000, connectTimeoutMs));
+        sock.setTcpNoDelay(true);
+        this.localSocket = sock;
+        executor.submit(() -> runBidirectionalPump(sock));
+    }
+
     private void runBidirectionalPump(Socket sock) {
         java.util.concurrent.atomic.AtomicInteger remainingPumps = new java.util.concurrent.atomic.AtomicInteger(2);
         Runnable onPumpDone = () -> {

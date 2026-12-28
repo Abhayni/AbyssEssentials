@@ -59,4 +59,16 @@ class PortalAuthAndSessionTest {
         assertEquals("Bad pass", PortalAuthClient.friendlyError(401, "{\"error\":\"Bad pass\"}"));
         assertEquals("Incorrect ID/password or expired token.", PortalAuthClient.friendlyError(401, ""));
     }
+
+    @Test
+    void detectsSupabaseFunctionUrlAndBuildsAuthTokenEndpoint() {
+        URI sbFn = URI.create(PortalSession.DEFAULT_PORTAL_URL);
+        assertTrue(PortalAuthClient.isSupabaseFunctionUrl(sbFn));
+        assertEquals(
+                "https://pxevwfkhrlesfsllsoqm.supabase.co/auth/v1/token?grant_type=password",
+                PortalAuthClient.supabaseAuthTokenUri(sbFn).toString()
+        );
+        URI legacy = URI.create(PortalSession.LEGACY_CLOUD_RUN_URL);
+        assertFalse(PortalAuthClient.isSupabaseFunctionUrl(legacy));
+    }
 }

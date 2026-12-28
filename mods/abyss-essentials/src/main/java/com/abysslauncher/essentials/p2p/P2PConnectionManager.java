@@ -13,6 +13,10 @@ import java.util.function.Consumer;
  * Zero Minecraft main-thread blocking; clean cancellation and teardown guaranteed.
  */
 public final class P2PConnectionManager implements AutoCloseable {
+    public static final int MAX_FREE_P2P_PLAYERS = HostP2PMultiplexer.MAX_TOTAL_PLAYERS;
+    public static final String NO_FREE_RELAY_MESSAGE =
+            "Direct connection unavailable. No free relay fallback is configured.";
+
     public enum State {
         IDLE,
         SESSION_CREATING,
@@ -104,6 +108,7 @@ public final class P2PConnectionManager implements AutoCloseable {
             transition(State.CONNECTING_DIRECT);
             diagnostics.recordDirectAttempt();
 
+            ConnectionDiagnostics.FailureReason directFailure = ConnectionDiagnostics.FailureReason.PROBE_TIMEOUT;
             try {
                 MinecraftTcpBridge bridge = directAttempt.connectDirect();
                 if (bridge != null) {
@@ -112,10 +117,14 @@ public final class P2PConnectionManager implements AutoCloseable {
                     transition(State.DIRECT_CONNECTED);
                     transition(State.CONNECTED);
                     diagnostics.setMode(ConnectionDiagnostics.Mode.DIRECT_P2P);
+                    diagnostics.setFailureReason(ConnectionDiagnostics.FailureReason.NONE);
                     diagnostics.setConnectTimeMs((System.nanoTime() - startNs) / 1_000_000L);
                     return new ConnectionResult(true, ConnectionDiagnostics.Mode.DIRECT_P2P, bridge.localConnectAddress(), "");
                 }
+                directFailure = ConnectionDiagnostics.FailureReason.NO_CANDIDATES;
+                diagnostics.recordRelayFallback("direct_unavailable");
             } catch (Exception directEx) {
+                directFailure = classifyFailure(directEx);
                 diagnostics.recordRelayFallback(directEx.getMessage() == null ? "direct_failed" : directEx.getMessage());
             }
 
@@ -125,20 +134,37 @@ public final class P2PConnectionManager implements AutoCloseable {
                 ConnectionProvider.GuestEndpoint ep = relayFallback.startGuest(relayCreds);
                 transition(State.CONNECTED);
                 diagnostics.setMode(ConnectionDiagnostics.Mode.RELAY_CONNECTED);
+                diagnostics.setFailureReason(ConnectionDiagnostics.FailureReason.NONE);
                 diagnostics.setConnectTimeMs((System.nanoTime() - startNs) / 1_000_000L);
                 return new ConnectionResult(true, ConnectionDiagnostics.Mode.RELAY_CONNECTED, ep.localConnectAddress(), diagnostics.snapshot().fallbackReason());
             }
 
             diagnostics.setMode(ConnectionDiagnostics.Mode.FAILED);
-            diagnostics.setLastError("Direct P2P failed and no relay fallback credentials are available.");
+            diagnostics.setFailureReason(directFailure == ConnectionDiagnostics.FailureReason.NONE
+                    ? ConnectionDiagnostics.FailureReason.RELAY_NOT_CONFIGURED : directFailure);
+            diagnostics.setLastError(NO_FREE_RELAY_MESSAGE);
             transition(State.FAILED);
-            return new ConnectionResult(false, ConnectionDiagnostics.Mode.FAILED, "", diagnostics.snapshot().lastError());
+            return new ConnectionResult(false, ConnectionDiagnostics.Mode.FAILED, "", NO_FREE_RELAY_MESSAGE);
         } catch (Exception ex) {
             diagnostics.setMode(ConnectionDiagnostics.Mode.FAILED);
+            diagnostics.setFailureReason(classifyFailure(ex));
             diagnostics.setLastError(ex.getMessage() == null ? "connection_error" : ex.getMessage());
             try { transition(State.FAILED); } catch (IllegalStateException ignored) {}
             return new ConnectionResult(false, ConnectionDiagnostics.Mode.FAILED, "", diagnostics.snapshot().lastError());
         }
+    }
+
+    public static ConnectionDiagnostics.FailureReason classifyFailure(Throwable ex) {
+        String msg = ex == null || ex.getMessage() == null ? "" : ex.getMessage().toLowerCase(java.util.Locale.ROOT);
+        if (msg.contains("symmetric")) return ConnectionDiagnostics.FailureReason.SYMMETRIC_NAT;
+        if (msg.contains("no_candidate") || msg.contains("no candidate") || msg.contains("no_peer")) {
+            return ConnectionDiagnostics.FailureReason.NO_CANDIDATES;
+        }
+        if (msg.contains("ticket") || msg.contains("invalid_key") || msg.contains("hmac") || msg.contains("replay") || msg.contains("auth")) {
+            return ConnectionDiagnostics.FailureReason.TICKET_INVALID;
+        }
+        if (msg.contains("timeout") || msg.contains("probe")) return ConnectionDiagnostics.FailureReason.PROBE_TIMEOUT;
+        return ConnectionDiagnostics.FailureReason.RELAY_NOT_CONFIGURED;
     }
 
     @Override

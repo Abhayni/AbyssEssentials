@@ -26,12 +26,19 @@ import java.util.Set;
 public final class IceSessionManager {
     public static final int MAX_CANDIDATES = 16;
     public static final long CANDIDATE_TTL_MS = 60_000L;
+    public static final List<StunServer> DEFAULT_STUN_SERVERS = List.of(
+            new StunServer("stun.l.google.com", 19302),
+            new StunServer("stun1.l.google.com", 19302),
+            new StunServer("stun.cloudflare.com", 3478)
+    );
     private static final int STUN_MAGIC_COOKIE = 0x2112A442;
     private static final int STUN_BINDING_REQUEST = 0x0001;
     private static final int STUN_BINDING_RESPONSE = 0x0101;
     private static final int ATTR_XOR_MAPPED_ADDRESS = 0x0020;
     private static final int ATTR_MAPPED_ADDRESS = 0x0001;
     private static final SecureRandom RNG = new SecureRandom();
+
+    public record StunServer(String host, int port) {}
 
     public enum CandidateType {
         HOST(126),
@@ -139,8 +146,14 @@ public final class IceSessionManager {
                     InetAddress addr = addrs.nextElement();
                     if (addr.isLinkLocalAddress() || addr.isMulticastAddress()) continue;
                     if (addr.isLoopbackAddress() && !includeLoopback) continue;
-                    if (!(addr instanceof Inet4Address)) continue; // Prefer IPv4 for broad compatibility
+                    if (addr instanceof java.net.Inet6Address v6 && !includeLoopback) {
+                        byte[] bytes = v6.getAddress();
+                        if ((bytes[0] & 0xFE) == 0xFC) continue; // Skip unique-local (ULA) for public P2P
+                    }
+                    if (!(addr instanceof Inet4Address) && !(addr instanceof java.net.Inet6Address)) continue;
                     String ip = addr.getHostAddress();
+                    int zoneIdx = ip.indexOf('%');
+                    if (zoneIdx >= 0) ip = ip.substring(0, zoneIdx);
                     long prio = computePriority(CandidateType.HOST, localPref--, 1);
                     out.add(new Candidate("h-" + ip + "-" + boundPort, CandidateType.HOST, ip, boundPort, prio, exp));
                 }
@@ -231,45 +244,197 @@ public final class IceSessionManager {
         }
     }
 
+    public static final String PROBE_VERSION = "v1";
+    public static final long MAX_PROBE_SKEW_MS = 30_000L;
+    public static final int PROBE_NONCE_BYTES = 16;
+    private static final int MAX_PROBE_FRAME_BYTES = 256;
+    private static final int MAX_PROBE_REPLAY_ENTRIES = 512;
+
+    public record VerifiedProbe(String kind, long tsMs, String nonceB64) {}
+
     /**
-     * Performs a real bidirectional authenticated connectivity probe over UDP.
-     * Direct connectivity is declared ONLY after a matching probe reply is received!
+     * Derives a dedicated 32-byte HMAC-SHA256 probe key from the backend-issued sessionKey,
+     * sessionId, and ticketJti. Never uses a hardcoded client secret.
+     */
+    public static byte[] deriveProbeKey(byte[] sessionKey, String sessionId, String ticketJti) {
+        if (sessionKey == null || sessionKey.length < PeerIdentityVerifier.MIN_KEY_BYTES) {
+            throw new IllegalArgumentException("Session key must be at least " + PeerIdentityVerifier.MIN_KEY_BYTES + " bytes.");
+        }
+        if (sessionId == null || sessionId.isBlank() || ticketJti == null || ticketJti.isBlank()) {
+            throw new IllegalArgumentException("sessionId and ticketJti are required for probe key derivation.");
+        }
+        String mat = "abyss-ice-probe-key-v1|" + sessionId + "|" + ticketJti;
+        return PeerIdentityVerifier.hmacSha256(sessionKey, mat.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Creates a bounded synchronized LRU nonce set for probe replay prevention. */
+    public static Set<String> newProbeReplayCache() {
+        return java.util.Collections.newSetFromMap(java.util.Collections.synchronizedMap(
+                new java.util.LinkedHashMap<>(64, 0.75f, true) {
+                    @Override
+                    protected boolean removeEldestEntry(java.util.Map.Entry<String, Boolean> eldest) {
+                        return size() > MAX_PROBE_REPLAY_ENTRIES;
+                    }
+                }
+        ));
+    }
+
+    /**
+     * Encodes an HMAC-SHA256 authenticated ICE probe frame:
+     * {@code v1|<CHK|ACK>|<tsMs>|<nonceB64>|<hmacB64>}.
+     */
+    public static byte[] encodeProbeFrame(byte[] probeKey, String sessionId, String ticketJti,
+                                          String kind, long tsMs, byte[] nonce) {
+        if (probeKey == null || probeKey.length < PeerIdentityVerifier.MIN_KEY_BYTES) {
+            throw new IllegalArgumentException("Probe key must be at least " + PeerIdentityVerifier.MIN_KEY_BYTES + " bytes.");
+        }
+        if (!"CHK".equals(kind) && !"ACK".equals(kind)) {
+            throw new IllegalArgumentException("Probe kind must be CHK or ACK.");
+        }
+        if (nonce == null || nonce.length < 12) {
+            throw new IllegalArgumentException("Probe nonce must be at least 12 bytes.");
+        }
+        String nonceB64 = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(nonce);
+        String body = PROBE_VERSION + "|" + kind + "|" + tsMs + "|" + nonceB64;
+        String signInput = body + "|" + sessionId + "|" + ticketJti;
+        byte[] mac = PeerIdentityVerifier.hmacSha256(probeKey, signInput.getBytes(StandardCharsets.UTF_8));
+        String macB64 = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(mac);
+        return (body + "|" + macB64).getBytes(StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Verifies an authenticated ICE probe frame in constant time: checks version, kind,
+     * timestamp skew (±30s), nonce format, HMAC-SHA256 signature, and replay cache.
+     * Records the nonce ONLY after signature and freshness succeed.
+     */
+    public static VerifiedProbe verifyProbeFrame(byte[] probeKey, String sessionId, String ticketJti,
+                                                 byte[] raw, int offset, int length,
+                                                 long nowMs, Set<String> replayCache) {
+        if (probeKey == null || probeKey.length < PeerIdentityVerifier.MIN_KEY_BYTES) return null;
+        if (sessionId == null || sessionId.isBlank() || ticketJti == null || ticketJti.isBlank()) return null;
+        if (raw == null || length <= 0 || length > MAX_PROBE_FRAME_BYTES) return null;
+        if (offset < 0 || offset + length > raw.length) return null;
+
+        String text = new String(raw, offset, length, StandardCharsets.UTF_8);
+        String[] parts = text.split("\\|", -1);
+        if (parts.length != 5) return null;
+        if (!PROBE_VERSION.equals(parts[0])) return null;
+        String kind = parts[1];
+        if (!"CHK".equals(kind) && !"ACK".equals(kind)) return null;
+
+        long tsMs;
+        try {
+            tsMs = Long.parseLong(parts[2]);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+        if (Math.abs(nowMs - tsMs) > MAX_PROBE_SKEW_MS) return null;
+
+        String nonceB64 = parts[3];
+        String macB64 = parts[4];
+        byte[] nonceBytes;
+        byte[] gotMac;
+        try {
+            nonceBytes = java.util.Base64.getUrlDecoder().decode(nonceB64);
+            gotMac = java.util.Base64.getUrlDecoder().decode(macB64);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+        if (nonceBytes.length < 12 || gotMac.length != 32) return null;
+        // Reject non-canonical trailing padding-bit mutations in Base64URL strings.
+        String canonNonce = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(nonceBytes);
+        String canonMac = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(gotMac);
+        if (!canonNonce.equals(nonceB64) || !canonMac.equals(macB64)) return null;
+
+        String signInput = PROBE_VERSION + "|" + kind + "|" + tsMs + "|" + nonceB64 + "|" + sessionId + "|" + ticketJti;
+        byte[] expectedMac = PeerIdentityVerifier.hmacSha256(probeKey, signInput.getBytes(StandardCharsets.UTF_8));
+        if (!java.security.MessageDigest.isEqual(expectedMac, gotMac)) return null;
+
+        if (replayCache != null) {
+            String key = kind + ":" + nonceB64;
+            if (!replayCache.add(key)) {
+                return null; // Replay detected!
+            }
+        }
+        return new VerifiedProbe(kind, tsMs, nonceB64);
+    }
+
+    /** Queries the free STUN server list in order and returns the first valid server-reflexive candidate. */
+    public static Candidate queryAnyStunSrflx(DatagramSocket socket, List<StunServer> servers, int timeoutMs, long nowMs) {
+        List<StunServer> list = (servers == null || servers.isEmpty()) ? DEFAULT_STUN_SERVERS : servers;
+        for (StunServer s : list) {
+            Candidate c = queryStunSrflx(socket, s.host(), s.port(), timeoutMs, nowMs);
+            if (c != null) return c;
+        }
+        return null;
+    }
+
+    /**
+     * Best-effort Symmetric NAT detector: compares external mapped ports from two independent
+     * free STUN servers over the same UDP socket. Returns true if ports differ.
+     */
+    public static boolean detectSymmetricNat(DatagramSocket socket, int timeoutMs) {
+        if (DEFAULT_STUN_SERVERS.size() < 2) return false;
+        long now = System.currentTimeMillis();
+        Candidate a = queryStunSrflx(socket, DEFAULT_STUN_SERVERS.get(0).host(), DEFAULT_STUN_SERVERS.get(0).port(), timeoutMs, now);
+        Candidate b = queryStunSrflx(socket, DEFAULT_STUN_SERVERS.get(2).host(), DEFAULT_STUN_SERVERS.get(2).port(), timeoutMs, now);
+        return a != null && b != null && (a.port() != b.port() || !a.ip().equals(b.ip()));
+    }
+
+    /**
+     * Performs a real bidirectional HMAC-SHA256 authenticated connectivity probe over UDP with
+     * per-packet CSPRNG nonces, ±30s timestamp freshness checks, constant-time MAC verification,
+     * and bounded replay protection. Direct connectivity is declared ONLY after a verified reply.
      */
     public static boolean checkConnectivity(DatagramSocket socket, InetSocketAddress remote,
-                                            String tokenTag, int timeoutMs) {
-        String req = "ABYSS_CHK:" + tokenTag;
-        String expectedAck = "ABYSS_ACK:" + tokenTag;
-        byte[] reqBytes = req.getBytes(StandardCharsets.UTF_8);
+                                            byte[] sessionKey, String sessionId, String ticketJti,
+                                            int timeoutMs) {
+        byte[] probeKey = deriveProbeKey(sessionKey, sessionId, ticketJti);
+        Set<String> replayCache = newProbeReplayCache();
         long deadline = System.currentTimeMillis() + Math.max(200, timeoutMs);
         try {
             int prevTimeout = socket.getSoTimeout();
             socket.setSoTimeout(150);
             try {
                 while (System.currentTimeMillis() < deadline) {
+                    long now = System.currentTimeMillis();
+                    byte[] chkNonce = new byte[PROBE_NONCE_BYTES];
+                    RNG.nextBytes(chkNonce);
+                    byte[] reqBytes = encodeProbeFrame(probeKey, sessionId, ticketJti, "CHK", now, chkNonce);
                     socket.send(new DatagramPacket(reqBytes, reqBytes.length, remote));
-                    byte[] rx = new byte[256];
+
+                    byte[] rx = new byte[MAX_PROBE_FRAME_BYTES + 16];
                     DatagramPacket dp = new DatagramPacket(rx, rx.length);
                     try {
                         socket.receive(dp);
-                        String got = new String(dp.getData(), dp.getOffset(), dp.getLength(), StandardCharsets.UTF_8);
-                        if (got.equals(req)) {
-                            // Peer probed us simultaneously — reply with ACK and confirm!
-                            byte[] ackBytes = expectedAck.getBytes(StandardCharsets.UTF_8);
+                        long rxNow = System.currentTimeMillis();
+                        VerifiedProbe vp = verifyProbeFrame(probeKey, sessionId, ticketJti,
+                                dp.getData(), dp.getOffset(), dp.getLength(), rxNow, replayCache);
+                        if (vp == null) {
+                            continue; // Drop unauthenticated, expired, malformed, or replayed probe.
+                        }
+                        if ("CHK".equals(vp.kind())) {
+                            byte[] ackNonce = new byte[PROBE_NONCE_BYTES];
+                            RNG.nextBytes(ackNonce);
+                            byte[] ackBytes = encodeProbeFrame(probeKey, sessionId, ticketJti, "ACK", rxNow, ackNonce);
                             socket.send(new DatagramPacket(ackBytes, ackBytes.length, dp.getSocketAddress()));
                             socket.send(new DatagramPacket(ackBytes, ackBytes.length, remote));
                             return true;
                         }
-                        if (got.equals(expectedAck)) {
+                        if ("ACK".equals(vp.kind())) {
                             return true;
                         }
                     } catch (SocketTimeoutException ignored) {
-                        // Retry until deadline
+                        // Retry until deadline with fresh nonce & timestamp
                     }
                 }
             } finally {
                 socket.setSoTimeout(prevTimeout);
+                java.util.Arrays.fill(probeKey, (byte) 0);
             }
-        } catch (IOException ignored) {}
+        } catch (IOException ignored) {
+            java.util.Arrays.fill(probeKey, (byte) 0);
+        }
         return false;
     }
 

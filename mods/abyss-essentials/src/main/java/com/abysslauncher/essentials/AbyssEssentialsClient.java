@@ -45,6 +45,7 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
         EssentialsConfig.load();
         ServerJoinHelper.registerClientHooks();
         WorldHostingHelper.registerServerHooks();
+        com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer.register();
         openFriendsKey = registerKey("key.abyss_essentials.open_friends", GLFW.GLFW_KEY_O);
         openRequestsKey = registerKey("key.abyss_essentials.open_requests", GLFW.GLFW_KEY_I);
         openPartyKey = registerKey("key.abyss_essentials.open_party", GLFW.GLFW_KEY_J);
@@ -60,31 +61,24 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
         NotificationService.registerHud();
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             AccountSwitcherScreen.captureInitialSession(client.getSession());
-            if (screen instanceof GameMenuScreen) {
-                int buttonWidth = Math.min(190, scaledWidth - 24);
-                int x = (scaledWidth - buttonWidth) / 2;
-                int half = (buttonWidth - 4) / 2;
-                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        ButtonWidget.builder(pauseButtonLabel("Abyss Friends", openFriendsKey), button -> open(client, "friends"))
-                                .dimensions(x, scaledHeight - 36, half, 20).build());
-                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        ButtonWidget.builder(pauseButtonLabel("World Host", openWorldHostKey), button -> openWorldHost(client))
-                                .dimensions(x + half + 4, scaledHeight - 36, buttonWidth - half - 4, 20).build());
+            if (screen instanceof net.minecraft.client.gui.screen.TitleScreen || screen instanceof GameMenuScreen) {
+                com.abysslauncher.essentials.ui.MenuOverlayController.install(client, screen, scaledWidth, scaledHeight);
             } else if (screen instanceof MultiplayerScreen) {
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        ButtonWidget.builder(Text.literal("Accounts"), button -> openAccountSwitcher(client))
-                                .dimensions(8, 6, 78, 20).build());
+                        com.abysslauncher.essentials.ui.AbyssButton.standard(8, 6, 76, 20, "Accounts", false,
+                                button -> openAccountSwitcher(client)));
                 int count = WorldInviteInbox.totalCount();
                 boolean hasSession = PortalSession.read().isPresent() && !com.abysslauncher.essentials.api.PortalApi.isAuthExpired();
                 String label = !hasSession ? "Abyss Login" : (count > 0 ? "Friend Worlds (" + count + ")" : "Friend Worlds");
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        ButtonWidget.builder(Text.literal(label), button -> openFriendWorldsFromMenu(client, screen))
-                                .dimensions(scaledWidth - 118, 6, 110, 20).build());
+                        com.abysslauncher.essentials.ui.AbyssButton.standard(scaledWidth - 118, 6, 110, 20, label, count > 0,
+                                button -> openFriendWorldsFromMenu(client, screen)));
             }
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             AccountSwitcherScreen.captureInitialSession(client.getSession());
             NotificationService.tick(client);
+            com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer.tickAura(client);
             while (openFriendsKey.wasPressed()) {
                 open(client, "friends");
             }
@@ -269,19 +263,45 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
     }
 
     public static void openCosmetics(net.minecraft.client.MinecraftClient client) {
-        if (client.player == null) return;
-        var opt = PortalSession.read();
-        if (opt.isPresent() && !com.abysslauncher.essentials.api.PortalApi.isAuthExpired()) {
-            client.setScreen(new CosmeticsScreen(opt.get()));
-        } else {
-            String reason = opt.isPresent() ? "Session expired — sign in again." : "Sign in to access Cosmetics.";
-            openLogin(client, client.currentScreen, reason, s -> client.setScreen(new CosmeticsScreen(s)));
-        }
+        if (client == null) return;
+        client.setScreen(new CosmeticsScreen(PortalSession.read().orElse(null), "cosmetics", client.currentScreen));
     }
 
     public static void openScreenshots(net.minecraft.client.MinecraftClient client) {
         if (client == null) return;
         client.setScreen(new ScreenshotManagerScreen(client.currentScreen));
+    }
+
+    public static void openSocialFromMenu(net.minecraft.client.MinecraftClient client, net.minecraft.client.gui.screen.Screen parent, String tab) {
+        if (client == null) return;
+        var opt = PortalSession.read();
+        if (opt.isPresent() && !com.abysslauncher.essentials.api.PortalApi.isAuthExpired()) {
+            client.setScreen(new AbyssFriendsScreen(opt.get(), tab));
+        } else {
+            String reason = opt.isPresent() ? "Session expired — sign in again." : "Sign in to your Abyss account.";
+            openLogin(client, parent, reason, s -> client.setScreen(new AbyssFriendsScreen(s, tab)));
+        }
+    }
+
+    public static void openCosmeticsFromMenu(net.minecraft.client.MinecraftClient client, net.minecraft.client.gui.screen.Screen parent) {
+        if (client == null) return;
+        client.setScreen(new CosmeticsScreen(PortalSession.read().orElse(null), "cosmetics", parent));
+    }
+
+    public static void openInviteFriends(net.minecraft.client.MinecraftClient client, net.minecraft.client.gui.screen.Screen parent) {
+        if (client == null) return;
+        var opt = PortalSession.read();
+        if (opt.isPresent() && !com.abysslauncher.essentials.api.PortalApi.isAuthExpired()) {
+            client.setScreen(new com.abysslauncher.essentials.ui.InviteFriendsModal(opt.get(), parent));
+        } else {
+            String reason = opt.isPresent() ? "Session expired — sign in again." : "Sign in to invite friends.";
+            openLogin(client, parent, reason, s -> client.setScreen(new com.abysslauncher.essentials.ui.InviteFriendsModal(s, parent)));
+        }
+    }
+
+    public static void openSettings(net.minecraft.client.MinecraftClient client, net.minecraft.client.gui.screen.Screen parent) {
+        if (client == null) return;
+        client.setScreen(new com.abysslauncher.essentials.ui.AbyssSettingsScreen(parent));
     }
 
     public static void openAccountSwitcher(net.minecraft.client.MinecraftClient client) {

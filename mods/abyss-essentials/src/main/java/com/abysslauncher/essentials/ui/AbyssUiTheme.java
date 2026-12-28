@@ -1,0 +1,416 @@
+package com.abysslauncher.essentials.ui;
+
+import java.util.UUID;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.session.Session;
+import net.minecraft.client.util.DefaultSkinHelper;
+import net.minecraft.client.util.SkinTextures;
+import net.minecraft.util.Identifier;
+
+/**
+ * Shared flat matte-charcoal UI design system for Abyss Essentials.
+ * Matches the crisp Minecraft-native dark panel layout with 1px beveled highlights/shadows,
+ * sliding ON/OFF toggle switches, red square notification badges, pixel-crisp drawn icons
+ * (zero Unicode glyph tofu issues on Windows or Android), and standing character previews.
+ *
+ * 100% original Abyss branding — zero proprietary assets or paid store elements.
+ */
+public final class AbyssUiTheme {
+    // Core flat matte charcoal palette
+    public static final int DIM_OVERLAY   = 0x99000000;
+    public static final int PANEL_BG      = 0xF5181818;
+    public static final int SIDEBAR_BG    = 0xF51E1E1E;
+    public static final int HEADER_BG     = 0xF5202020;
+    public static final int ROW_BG        = 0xFF232323;
+    public static final int ROW_HOVER     = 0xFF2B2B2B;
+    public static final int INPUT_BG      = 0xFF141414;
+
+    public static final int BTN_BG        = 0xFF2E2E2E;
+    public static final int BTN_HOVER     = 0xFF3C3C3C;
+    public static final int BTN_DISABLED  = 0xFF222222;
+
+    public static final int PRIMARY_BG    = 0xFF1E78D8;
+    public static final int PRIMARY_HOVER = 0xFF2A88EB;
+    public static final int PRIMARY_LIGHT = 0xFF4CA0F4;
+    public static final int PRIMARY_DARK  = 0xFF0E4785;
+
+    public static final int BORDER_OUTER  = 0xFF0B0B0B;
+    public static final int BORDER_LIGHT  = 0xFF4A4A4A;
+    public static final int BORDER_DARK   = 0xFF141414;
+    public static final int DIVIDER       = 0xFF323232;
+
+    public static final int ACCENT_BLUE   = 0xFF3BA4FF;
+    public static final int ACCENT_CYAN   = 0xFF22D3EE;
+    public static final int STATUS_GREEN  = 0xFF3FD466;
+    public static final int FREE_GREEN_BG = 0xFF1E8E46;
+    public static final int STATUS_AMBER  = 0xFFF5A623;
+    public static final int BADGE_RED     = 0xFFD12F2F;
+    public static final int BADGE_BORDER  = 0xFF7A1515;
+
+    public static final int TEXT          = 0xFFF2F2F2;
+    public static final int TEXT_MUTED    = 0xFFA0A0A0;
+    public static final int TEXT_DIM      = 0xFF6B6B6B;
+
+    public enum Icon {
+        NONE, DIAMOND, INVITE, SOCIAL, PICTURES, SETTINGS, FOLDER,
+        WARDROBE, GLOBE, SIGNAL, BELL, BELL_OFF, FULLSCREEN,
+        CLOSE, SEARCH, PLUS, REFRESH, ENVELOPE, CHEVRON_DOWN, DROPDOWN_ARROWS,
+        DOWNLOAD, CHECK
+    }
+
+    private AbyssUiTheme() {}
+
+    /** Flat matte modal panel with crisp 1px outer border and inner top-left highlight. */
+    public static void drawPanel(DrawContext ctx, int x, int y, int w, int h) {
+        drawPanel(ctx, x, y, w, h, PANEL_BG);
+    }
+
+    public static void drawPanel(DrawContext ctx, int x, int y, int w, int h, int bg) {
+        ctx.fill(x, y, x + w, y + h, BORDER_OUTER);
+        ctx.fill(x + 1, y + 1, x + w - 1, y + h - 1, bg);
+        ctx.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFF353535);
+        ctx.fill(x + 1, y + 1, x + 2, y + h - 1, 0xFF2F2F2F);
+        ctx.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0xFF101010);
+        ctx.fill(x + w - 2, y + 1, x + w - 1, y + h - 1, 0xFF101010);
+    }
+
+    /** Exact Minecraft-style flat matte beveled button matching all 4 reference photos. */
+    public static void drawBeveledBox(DrawContext ctx, int x, int y, int w, int h,
+                                      int fill, int topLight, int botDark, int outer) {
+        ctx.fill(x, y, x + w, y + h, outer);
+        ctx.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
+        if (w > 2 && h > 2) {
+            ctx.fill(x + 1, y + 1, x + w - 1, y + 2, topLight);
+            ctx.fill(x + 1, y + 1, x + 2, y + h - 1, topLight);
+            ctx.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, botDark);
+            ctx.fill(x + w - 2, y + 1, x + w - 1, y + h - 1, botDark);
+        }
+    }
+
+    public static void drawButton(DrawContext ctx, TextRenderer tr, int x, int y, int w, int h,
+                                  String label, boolean hovered, boolean primary, boolean enabled) {
+        int fill = !enabled ? BTN_DISABLED : primary ? (hovered ? PRIMARY_HOVER : PRIMARY_BG) : (hovered ? BTN_HOVER : BTN_BG);
+        int light = !enabled ? 0xFF2A2A2A : primary ? PRIMARY_LIGHT : (hovered ? 0xFF5C5C5C : BORDER_LIGHT);
+        int dark = primary ? PRIMARY_DARK : BORDER_DARK;
+        drawBeveledBox(ctx, x, y, w, h, fill, light, dark, BORDER_OUTER);
+        int col = !enabled ? TEXT_DIM : TEXT;
+        if (label != null && !label.isEmpty()) {
+            String shown = trimToWidth(tr, label, Math.max(8, w - 8));
+            ctx.drawTextWithShadow(tr, shown, x + (w - tr.getWidth(shown)) / 2, y + (h - 8) / 2, col);
+        }
+    }
+
+    public static void drawIconSquare(DrawContext ctx, int x, int y, int size, Icon icon, boolean hovered, boolean active) {
+        int fill = active ? 0xFF333C47 : (hovered ? BTN_HOVER : BTN_BG);
+        int light = active ? ACCENT_BLUE : (hovered ? 0xFF5C5C5C : BORDER_LIGHT);
+        drawBeveledBox(ctx, x, y, size, size, fill, light, BORDER_DARK, BORDER_OUTER);
+        drawIcon(ctx, icon, x + (size - 10) / 2, y + (size - 10) / 2, active ? TEXT : (hovered ? 0xFFFFFFFF : 0xFFDCDCDC));
+    }
+
+    /** Crisp red square notification count badge positioned directly left of the Social button. */
+    public static void drawBadge(DrawContext ctx, TextRenderer tr, int x, int y, int size, int count) {
+        if (count <= 0) return;
+        String text = count > 99 ? "99" : String.valueOf(count);
+        int w = Math.max(size, tr.getWidth(text) + 8);
+        drawBeveledBox(ctx, x, y, w, size, BADGE_RED, 0xFFEA5353, BADGE_BORDER, BORDER_OUTER);
+        ctx.drawTextWithShadow(tr, text, x + (w - tr.getWidth(text)) / 2, y + (size - 8) / 2, 0xFFFFFFFF);
+    }
+
+    /** Green "FREE" pill shown beside the Wardrobe button (100% free — no paid store). */
+    public static void drawFreeTag(DrawContext ctx, TextRenderer tr, int x, int y, int h) {
+        String label = "FREE";
+        int w = tr.getWidth(label) + 10;
+        drawBeveledBox(ctx, x, y, w, h, FREE_GREEN_BG, 0xFF35B864, 0xFF11572A, BORDER_OUTER);
+        ctx.drawTextWithShadow(tr, label, x + (w - tr.getWidth(label)) / 2, y + (h - 8) / 2, 0xFFFFFFFF);
+    }
+
+    /** Exact sliding ON/OFF toggle switch from reference Photo 2 ("Cheats"). */
+    public static void drawToggleSwitch(DrawContext ctx, int x, int y, boolean on) {
+        int w = 24;
+        int h = 12;
+        ctx.fill(x, y, x + w, y + h, BORDER_OUTER);
+        ctx.fill(x + 1, y + 1, x + w - 1, y + h - 1, on ? PRIMARY_BG : 0xFF303030);
+        // Inner thumb
+        int thumbW = 10;
+        int thumbX = on ? (x + w - thumbW - 1) : (x + 1);
+        drawBeveledBox(ctx, thumbX, y + 1, thumbW, h - 2, on ? 0xFFF2F2F2 : 0xFF8C8C8C,
+                on ? 0xFFFFFFFF : 0xFFAFAFAF, on ? 0xFFC5C5C5 : 0xFF555555, BORDER_OUTER);
+        // Small O / I indicator on empty side
+        if (!on) {
+            ctx.fill(x + 15, y + 4, x + 19, y + 8, 0xFF666666);
+            ctx.fill(x + 16, y + 5, x + 18, y + 7, 0xFF303030);
+        } else {
+            ctx.fill(x + 5, y + 4, x + 7, y + 8, 0xFFFFFFFF);
+        }
+    }
+
+    /** Exact horizontal hairline section divider: "───── Selected ─────". */
+    public static void drawSectionHeader(DrawContext ctx, TextRenderer tr, int x, int w, int y, String label) {
+        int textW = tr.getWidth(label);
+        int textX = x + (w - textW) / 2;
+        int lineY = y + 4;
+        if (textX - 6 > x) ctx.fill(x, lineY, textX - 6, lineY + 1, 0xFF424242);
+        ctx.drawTextWithShadow(tr, label, textX, y, TEXT_MUTED);
+        if (textX + textW + 6 < x + w) ctx.fill(textX + textW + 6, lineY, x + w, lineY + 1, 0xFF424242);
+    }
+
+    /** Exact matte dropdown box with double diamond arrows from reference Photo 2. */
+    public static void drawDropdown(DrawContext ctx, TextRenderer tr, int x, int y, int w, int h,
+                                    String value, boolean hovered) {
+        drawBeveledBox(ctx, x, y, w, h, hovered ? 0xFF323232 : INPUT_BG,
+                hovered ? BORDER_LIGHT : 0xFF343434, 0xFF0A0A0A, BORDER_OUTER);
+        String shown = trimToWidth(tr, value, Math.max(10, w - 20));
+        ctx.drawTextWithShadow(tr, shown, x + 7, y + (h - 8) / 2, TEXT);
+        drawIcon(ctx, Icon.DROPDOWN_ARROWS, x + w - 13, y + (h - 10) / 2, TEXT_MUTED);
+    }
+
+    /** Exact bottom-right toast card "[ ✉ Invite sent to <name> ]" from reference Photo 3. */
+    public static void drawToast(DrawContext ctx, TextRenderer tr, int rightX, int y, String text) {
+        String shown = trimToWidth(tr, text, 210);
+        int w = tr.getWidth(shown) + 28;
+        int h = 20;
+        int x = rightX - w;
+        drawPanel(ctx, x, y, w, h, 0xF51A1A1A);
+        drawIcon(ctx, Icon.ENVELOPE, x + 6, y + 5, TEXT);
+        ctx.drawTextWithShadow(tr, shown, x + 20, y + 6, TEXT);
+    }
+
+    /**
+     * Renders the standing player character on the left side of the menus:
+     * - In-game (client.player != null): live 3D player entity rotating toward cursor!
+     * - Title Screen (client.player == null): crisp full-body Minecraft skin sprite with idle sway.
+     */
+    public static void drawCharacterPreview(DrawContext ctx, MinecraftClient client,
+                                            int centerX, int bottomY, int scale, int mouseX, int mouseY) {
+        if (client == null) return;
+        if (client.player != null && client.world != null) {
+            try {
+                int boxW = scale * 2 + 24;
+                int boxH = scale * 3 + 20;
+                int x1 = centerX - boxW / 2;
+                int y1 = bottomY - boxH;
+                InventoryScreen.drawEntity(ctx, x1, y1, x1 + boxW, bottomY,
+                        scale, 0.0625f, (float) mouseX, (float) mouseY, client.player);
+                return;
+            } catch (RuntimeException ignored) {
+                // Fall through cleanly to 2D skin preview on headless/restricted renderers.
+            }
+        }
+        drawSkinStandee(ctx, client.getSession(), centerX, bottomY, Math.max(2, scale / 10));
+    }
+
+    /** Draws a crisp pixel-perfect full-body standing character from the active session's SkinTextures. */
+    private static void drawSkinStandee(DrawContext ctx, Session session, int centerX, int bottomY, int px) {
+        UUID uuid = (session != null && session.getUuidOrNull() != null)
+                ? session.getUuidOrNull() : UUID.nameUUIDFromBytes("OfflinePlayer:Steve".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        SkinTextures skin = DefaultSkinHelper.getSkinTextures(uuid);
+        Identifier tex = skin.texture();
+        boolean slim = skin.model() == SkinTextures.Model.SLIM;
+        int armW = slim ? 3 : 4;
+
+        // Soft ground shadow oval
+        int shadowW = 14 * px;
+        ctx.fill(centerX - shadowW / 2, bottomY - px, centerX + shadowW / 2, bottomY + px, 0x55000000);
+
+        // Subtle idle breathing bob
+        int bob = (int) Math.round(Math.sin(System.currentTimeMillis() / 900.0) * (px * 0.35));
+        int base = bottomY - 2 * px + bob;
+
+        int legH = 12 * px;
+        int bodyH = 12 * px;
+        int headS = 8 * px;
+        int legY = base - legH;
+        int bodyY = legY - bodyH;
+        int headY = bodyY - headS;
+
+        // Right & Left legs (front faces from 64x64 MC skin)
+        drawSkinPart(ctx, tex, centerX - 4 * px, legY, 4 * px, legH, 4, 20, 4, 12);
+        drawSkinPart(ctx, tex, centerX,          legY, 4 * px, legH, 20, 52, 4, 12);
+        // Leg outer layer
+        drawSkinPart(ctx, tex, centerX - 4 * px, legY, 4 * px, legH, 4, 36, 4, 12);
+        drawSkinPart(ctx, tex, centerX,          legY, 4 * px, legH, 4, 52, 4, 12);
+
+        // Torso + jacket layer
+        drawSkinPart(ctx, tex, centerX - 4 * px, bodyY, 8 * px, bodyH, 20, 20, 8, 12);
+        drawSkinPart(ctx, tex, centerX - 4 * px, bodyY, 8 * px, bodyH, 20, 36, 8, 12);
+
+        // Arms + sleeve layers
+        int awPx = armW * px;
+        drawSkinPart(ctx, tex, centerX - 4 * px - awPx, bodyY, awPx, bodyH, 44, 20, armW, 12);
+        drawSkinPart(ctx, tex, centerX + 4 * px,        bodyY, awPx, bodyH, 36, 52, armW, 12);
+        drawSkinPart(ctx, tex, centerX - 4 * px - awPx, bodyY, awPx, bodyH, 44, 36, armW, 12);
+        drawSkinPart(ctx, tex, centerX + 4 * px,        bodyY, awPx, bodyH, 52, 52, armW, 12);
+
+        // Head + hat layer
+        drawSkinPart(ctx, tex, centerX - 4 * px, headY, headS, headS, 8, 8, 8, 8);
+        drawSkinPart(ctx, tex, centerX - 4 * px, headY, headS, headS, 40, 8, 8, 8);
+    }
+
+    private static void drawSkinPart(DrawContext ctx, Identifier tex,
+                                     int x, int y, int w, int h,
+                                     float u, float v, int regionW, int regionH) {
+        ctx.drawTexture(RenderLayer::getGuiTextured, tex, x, y, u, v, w, h, regionW, regionH, 64, 64);
+    }
+
+    /** Draws crisp 10x10 pixel-art UI icons via DrawContext.fill (works identically on Windows & Android). */
+    public static void drawIcon(DrawContext ctx, Icon icon, int x, int y, int color) {
+        switch (icon) {
+            case DIAMOND -> {
+                ctx.fill(x + 4, y + 1, x + 6, y + 9, ACCENT_CYAN);
+                ctx.fill(x + 3, y + 2, x + 7, y + 8, ACCENT_CYAN);
+                ctx.fill(x + 2, y + 3, x + 8, y + 7, ACCENT_BLUE);
+                ctx.fill(x + 1, y + 4, x + 9, y + 6, ACCENT_BLUE);
+                ctx.fill(x + 4, y + 2, x + 6, y + 4, 0xFFBAE6FD);
+            }
+            case INVITE -> {
+                // Person head + shoulders
+                ctx.fill(x + 2, y + 1, x + 6, y + 5, color);
+                ctx.fill(x + 1, y + 6, x + 7, y + 9, color);
+                // Plus sign right side
+                ctx.fill(x + 8, y + 2, x + 9, y + 7, color);
+                ctx.fill(x + 6, y + 4, x + 11, y + 5, color);
+            }
+            case SOCIAL -> {
+                // Two small Minecraft heads/shoulders
+                ctx.fill(x + 1, y + 2, x + 4, y + 5, color);
+                ctx.fill(x + 0, y + 6, x + 5, y + 9, color);
+                ctx.fill(x + 6, y + 2, x + 9, y + 5, color);
+                ctx.fill(x + 5, y + 6, x + 10, y + 9, color);
+            }
+            case PICTURES -> {
+                ctx.fill(x, y + 1, x + 10, y + 9, color);
+                ctx.fill(x + 1, y + 2, x + 9, y + 8, 0xFF222222);
+                ctx.fill(x + 2, y + 3, x + 4, y + 5, color); // sun
+                ctx.fill(x + 2, y + 6, x + 8, y + 8, color); // mountain base
+                ctx.fill(x + 4, y + 5, x + 7, y + 6, color); // peak
+            }
+            case SETTINGS -> {
+                // Two horizontal slider bars with knobs
+                ctx.fill(x, y + 2, x + 10, y + 3, color);
+                ctx.fill(x + 6, y + 1, x + 8, y + 4, color);
+                ctx.fill(x, y + 7, x + 10, y + 8, color);
+                ctx.fill(x + 2, y + 6, x + 4, y + 9, color);
+            }
+            case FOLDER -> {
+                ctx.fill(x, y + 1, x + 4, y + 3, color);
+                ctx.fill(x, y + 2, x + 10, y + 9, color);
+                ctx.fill(x + 1, y + 3, x + 9, y + 8, 0xFF242424);
+            }
+            case WARDROBE -> {
+                // T-shirt silhouette
+                ctx.fill(x + 2, y + 1, x + 8, y + 3, color);
+                ctx.fill(x, y + 2, x + 10, y + 5, color);
+                ctx.fill(x + 2, y + 3, x + 8, y + 9, color);
+                ctx.fill(x + 4, y + 1, x + 6, y + 2, 0xFF222222); // collar notch
+            }
+            case GLOBE -> {
+                ctx.fill(x + 2, y, x + 8, y + 10, color);
+                ctx.fill(x, y + 2, x + 10, y + 8, color);
+                ctx.fill(x + 1, y + 2, x + 9, y + 8, 0xFF222222);
+                ctx.fill(x + 2, y + 1, x + 8, y + 9, 0xFF222222);
+                ctx.fill(x + 4, y + 1, x + 6, y + 9, color);
+                ctx.fill(x + 1, y + 4, x + 9, y + 6, color);
+            }
+            case SIGNAL -> {
+                ctx.fill(x + 1, y + 7, x + 3, y + 9, color);
+                ctx.fill(x + 4, y + 4, x + 6, y + 9, color);
+                ctx.fill(x + 7, y + 1, x + 9, y + 9, color);
+            }
+            case BELL, BELL_OFF -> {
+                ctx.fill(x + 3, y + 1, x + 7, y + 3, color);
+                ctx.fill(x + 2, y + 3, x + 8, y + 7, color);
+                ctx.fill(x + 1, y + 6, x + 9, y + 8, color);
+                ctx.fill(x + 4, y + 8, x + 6, y + 9, color);
+                if (icon == Icon.BELL_OFF) {
+                    for (int i = 0; i < 9; i++) {
+                        ctx.fill(x + i, y + i, x + i + 2, y + i + 1, BADGE_RED);
+                    }
+                }
+            }
+            case FULLSCREEN -> {
+                ctx.fill(x, y, x + 3, y + 1, color);
+                ctx.fill(x, y, x + 1, y + 3, color);
+                ctx.fill(x + 7, y, x + 10, y + 1, color);
+                ctx.fill(x + 9, y, x + 10, y + 3, color);
+                ctx.fill(x, y + 9, x + 3, y + 10, color);
+                ctx.fill(x, y + 7, x + 1, y + 10, color);
+                ctx.fill(x + 7, y + 9, x + 10, y + 10, color);
+                ctx.fill(x + 9, y + 7, x + 10, y + 10, color);
+            }
+            case CLOSE -> {
+                for (int i = 0; i < 8; i++) {
+                    ctx.fill(x + 1 + i, y + 1 + i, x + 3 + i, y + 2 + i, color);
+                    ctx.fill(x + 8 - i, y + 1 + i, x + 10 - i, y + 2 + i, color);
+                }
+            }
+            case SEARCH -> {
+                ctx.fill(x + 1, y + 1, x + 6, y + 6, color);
+                ctx.fill(x + 2, y + 2, x + 5, y + 5, INPUT_BG);
+                ctx.fill(x + 6, y + 6, x + 9, y + 9, color);
+            }
+            case PLUS -> {
+                ctx.fill(x + 4, y + 1, x + 6, y + 9, color);
+                ctx.fill(x + 1, y + 4, x + 9, y + 6, color);
+            }
+            case REFRESH -> {
+                ctx.fill(x + 2, y + 1, x + 8, y + 2, color);
+                ctx.fill(x + 2, y + 8, x + 8, y + 9, color);
+                ctx.fill(x + 1, y + 2, x + 2, y + 8, color);
+                ctx.fill(x + 8, y + 2, x + 9, y + 6, color);
+                ctx.fill(x + 6, y + 5, x + 10, y + 6, color);
+            }
+            case ENVELOPE -> {
+                ctx.fill(x, y + 2, x + 10, y + 8, color);
+                ctx.fill(x + 1, y + 3, x + 9, y + 7, 0xFF1A1A1A);
+                ctx.fill(x + 1, y + 3, x + 3, y + 4, color);
+                ctx.fill(x + 7, y + 3, x + 9, y + 4, color);
+                ctx.fill(x + 3, y + 4, x + 7, y + 5, color);
+            }
+            case CHEVRON_DOWN -> {
+                ctx.fill(x + 1, y + 3, x + 9, y + 4, color);
+                ctx.fill(x + 2, y + 4, x + 8, y + 5, color);
+                ctx.fill(x + 3, y + 5, x + 7, y + 6, color);
+                ctx.fill(x + 4, y + 6, x + 6, y + 7, color);
+            }
+            case DROPDOWN_ARROWS -> {
+                ctx.fill(x + 4, y + 1, x + 6, y + 2, color);
+                ctx.fill(x + 3, y + 2, x + 7, y + 3, color);
+                ctx.fill(x + 2, y + 3, x + 8, y + 4, color);
+                ctx.fill(x + 2, y + 6, x + 8, y + 7, color);
+                ctx.fill(x + 3, y + 7, x + 7, y + 8, color);
+                ctx.fill(x + 4, y + 8, x + 6, y + 9, color);
+            }
+            case DOWNLOAD -> {
+                ctx.fill(x + 4, y + 1, x + 6, y + 6, color);
+                ctx.fill(x + 2, y + 4, x + 8, y + 6, color);
+                ctx.fill(x + 3, y + 6, x + 7, y + 7, color);
+                ctx.fill(x + 1, y + 8, x + 9, y + 9, color);
+            }
+            case CHECK -> {
+                ctx.fill(x + 1, y + 5, x + 3, y + 7, color);
+                ctx.fill(x + 3, y + 7, x + 5, y + 8, color);
+                ctx.fill(x + 5, y + 5, x + 7, y + 7, color);
+                ctx.fill(x + 7, y + 3, x + 9, y + 5, color);
+            }
+            case NONE -> {}
+        }
+    }
+
+    public static String trimToWidth(TextRenderer tr, String s, int maxWidth) {
+        if (s == null || s.isEmpty()) return "";
+        if (tr.getWidth(s) <= maxWidth) return s;
+        String ell = "…";
+        int limit = Math.max(0, maxWidth - tr.getWidth(ell));
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (tr.getWidth(sb.toString() + c) > limit) break;
+            sb.append(c);
+        }
+        return sb + ell;
+    }
+}

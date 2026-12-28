@@ -64,7 +64,7 @@ public final class NotificationService {
             } else if (PortalApi.isAuthFailure(failure)) {
                 errorBackoff = 12;
                 nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS * errorBackoff;
-                push("Abyss session expired", "Sign in again in-game ([O]) or in Abyss Launcher", 0xFFF87171);
+                push("Abyss session expired", "Sign in again in-game ([O]) or in Abyss Launcher", 0xFFD12F2F);
             } else {
                 errorBackoff = Math.min(errorBackoff * 2, 12);
                 nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS * errorBackoff;
@@ -149,7 +149,7 @@ public final class NotificationService {
             String fromName = string(invite, "fromUsername");
             if (fromName.isBlank()) fromName = "A friend";
             if (primed && !id.isBlank() && PARTY_INVITES.add(id) && !NotificationPrefs.isMuted(NotificationPrefs.Kind.PARTY_INVITE)) {
-                push("Party invite", fromName + " invited you to a party", 0xFF22D3EE);
+                push("Party invite", fromName + " invited you to a party", 0xFF3BA4FF);
             } else if (!id.isBlank()) PARTY_INVITES.add(id);
         }
         JsonArray worldInvites = array(data.get("worldInvites"));
@@ -196,6 +196,15 @@ public final class NotificationService {
         primed = true;
     }
 
+    public static int unreadCount() {
+        int total = REQUESTS.size() + PARTY_INVITES.size() + WorldInviteInbox.totalCount();
+        return Math.min(99, total);
+    }
+
+    public static void pushNotice(String title, String message, int color) {
+        push(title, message, color);
+    }
+
     private static void push(String title, String message, int color) {
         TOASTS.addLast(new Toast(title, message.replace('\n', ' '), color, System.currentTimeMillis() + 4_500));
         while (TOASTS.size() > 3) TOASTS.removeFirst();
@@ -206,7 +215,7 @@ public final class NotificationService {
         INVITE_POPUPS.removeIf(p -> p.inviteId().equals(entry.id()));
         String title = entry.publicToFriends() ? "Friend World Open!" : "World Invite!";
         String detail = entry.hostName() + " • " + entry.worldName() + " (max " + entry.maxPlayers() + ")";
-        int accent = entry.publicToFriends() ? 0xFF22D3EE : 0xFF34D399;
+        int accent = entry.publicToFriends() ? 0xFF3BA4FF : 0xFF3FD466;
         INVITE_POPUPS.addLast(new InvitePopup(entry.id(), title, detail, accent, now, now + INVITE_POPUP_TTL_MS, false));
         while (INVITE_POPUPS.size() > 2) INVITE_POPUPS.removeFirst();
     }
@@ -215,7 +224,7 @@ public final class NotificationService {
         long now = System.currentTimeMillis();
         INVITE_POPUPS.removeIf(p -> p.inviteId().equals(entry.id()));
         String detail = entry.hostName() + " • " + entry.worldName() + " (max " + entry.maxPlayers() + ")";
-        INVITE_POPUPS.addLast(new InvitePopup(entry.id(), "Abyss Relay Invite!", detail, 0xFF22D3EE, now, now + INVITE_POPUP_TTL_MS, true));
+        INVITE_POPUPS.addLast(new InvitePopup(entry.id(), "Abyss Relay Invite!", detail, 0xFF3BA4FF, now, now + INVITE_POPUP_TTL_MS, true));
         while (INVITE_POPUPS.size() > 2) INVITE_POPUPS.removeFirst();
     }
 
@@ -231,10 +240,10 @@ public final class NotificationService {
         for (Toast toast : TOASTS) {
             int w = Math.min(260, Math.max(140, sw - 20));
             int x = sw - w - 10;
-            context.fill(x, y, x + w, y + 38, 0xF0191415);
+            context.fill(x, y, x + w, y + 38, 0xF51A1A1A);
             context.fill(x, y, x + 3, y + 38, toast.color());
-            context.drawTextWithShadow(mc.textRenderer, toast.title(), x + 10, y + 6, 0xFFFFC49A);
-            context.drawTextWithShadow(mc.textRenderer, trim(toast.message(), Math.max(12, w / 6)), x + 10, y + 21, 0xFFF2E8E3);
+            context.drawTextWithShadow(mc.textRenderer, toast.title(), x + 10, y + 6, 0xFFF2F2F2);
+            context.drawTextWithShadow(mc.textRenderer, trim(toast.message(), Math.max(12, w / 6)), x + 10, y + 21, 0xFFE5E5E5);
             y += 44;
         }
 
@@ -245,12 +254,12 @@ public final class NotificationService {
         for (InvitePopup popup : INVITE_POPUPS) {
             int w = Math.min(248, Math.max(168, sw - 20));
             int x = sw - w - 10;
-            context.fill(x, py, x + w, py + 48, 0xF5141012);
+            context.fill(x, py, x + w, py + 48, 0xF51A1A1A);
             context.fill(x, py, x + 4, py + 48, popup.color());
             context.fill(x, py, x + w, py + 1, popup.color());
             context.drawTextWithShadow(mc.textRenderer, popup.title(), x + 10, py + 6, popup.color());
-            context.drawTextWithShadow(mc.textRenderer, trim(popup.detail(), Math.max(14, (w - 14) / 6)), x + 10, py + 19, 0xFFF5ECE8);
-            context.drawTextWithShadow(mc.textRenderer, "Press [" + joinKey + "] to Join (1-click)", x + 10, py + 32, 0xFF86EFAC);
+            context.drawTextWithShadow(mc.textRenderer, trim(popup.detail(), Math.max(14, (w - 14) / 6)), x + 10, py + 19, 0xFFF2F2F2);
+            context.drawTextWithShadow(mc.textRenderer, "Press [" + joinKey + "] to Join (1-click)", x + 10, py + 32, 0xFF6CE889);
 
             // Live countdown bar
             float remain = Math.max(0f, Math.min(1f, (popup.until() - now) / (float) Math.max(1L, popup.until() - popup.createdAt())));
