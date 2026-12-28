@@ -102,6 +102,73 @@ public final class WorldHostingApi {
         return api.post("/api/world-share/kick", gson.toJson(body));
     }
 
+    public CompletableFuture<JsonElement> allocateRelay(String sessionId, String region) {
+        JsonObject body = new JsonObject();
+        body.addProperty("sessionId", sessionId);
+        if (region != null && !region.isBlank()) body.addProperty("region", region);
+        return api.post("/api/world-share/allocate-relay", gson.toJson(body));
+    }
+
+    public CompletableFuture<JsonElement> registerHost(String sessionId) {
+        JsonObject body = new JsonObject();
+        body.addProperty("sessionId", sessionId);
+        return api.post("/api/world-share/register-host", gson.toJson(body));
+    }
+
+    public CompletableFuture<JsonElement> registerGuest(String sessionId, String state) {
+        JsonObject body = new JsonObject();
+        body.addProperty("sessionId", sessionId);
+        body.addProperty("state", state == null || state.isBlank() ? "connected" : state);
+        return api.post("/api/world-share/register-guest", gson.toJson(body));
+    }
+
+    public CompletableFuture<JsonElement> updateSettings(String sessionId, String worldName, String privacy, int maxPlayers) {
+        JsonObject body = new JsonObject();
+        body.addProperty("sessionId", sessionId);
+        if (worldName != null && !worldName.isBlank()) body.addProperty("worldName", WorldInviteInbox.sanitizeWorldName(worldName));
+        if (privacy != null && !privacy.isBlank()) body.addProperty("privacy", WorldInviteInbox.PermissionScope.fromApiValue(privacy).apiValue);
+        if (maxPlayers > 0) body.addProperty("maxPlayers", WorldInviteInbox.clampMaxPlayers(maxPlayers));
+        return api.post("/api/world-share/settings", gson.toJson(body));
+    }
+
+    public CompletableFuture<JsonElement> inviteParty(String sessionId) {
+        JsonObject body = new JsonObject();
+        body.addProperty("sessionId", sessionId);
+        return api.post("/api/world-share/invite-party", gson.toJson(body));
+    }
+
+    public CompletableFuture<JsonElement> listInvitations() {
+        return api.get("/api/world-share/invitations");
+    }
+
+    public CompletableFuture<JsonElement> listMembers(String sessionId) {
+        String q = (sessionId == null || sessionId.isBlank()) ? "" : "?sessionId=" + java.net.URLEncoder.encode(sessionId, java.nio.charset.StandardCharsets.UTF_8);
+        return api.get("/api/world-share/members" + q);
+    }
+
+    public CompletableFuture<JsonElement> revokeAll(String sessionId) {
+        JsonObject body = new JsonObject();
+        body.addProperty("sessionId", sessionId);
+        return api.post("/api/world-share/revoke-all", gson.toJson(body));
+    }
+
+    public CompletableFuture<JsonElement> requestJoinAuth(String inviteId, String inviteSecret) {
+        JsonObject body = new JsonObject();
+        body.addProperty("inviteId", inviteId);
+        body.addProperty("protocolVersion", com.abysslauncher.essentials.connection.RelayControlProtocol.VERSION);
+        if (inviteSecret != null && !inviteSecret.isBlank()) body.addProperty("inviteSecret", inviteSecret);
+        return api.post("/api/world-share/join-auth", gson.toJson(body));
+    }
+
+    public CompletableFuture<JsonElement> joinWithTicket(String inviteId, String inviteSecret, String joinTicket) {
+        JsonObject body = new JsonObject();
+        body.addProperty("inviteId", inviteId);
+        body.addProperty("protocolVersion", com.abysslauncher.essentials.connection.RelayControlProtocol.VERSION);
+        if (inviteSecret != null && !inviteSecret.isBlank()) body.addProperty("inviteSecret", inviteSecret);
+        if (joinTicket != null && !joinTicket.isBlank()) body.addProperty("joinTicket", joinTicket);
+        return api.post("/api/world-share/join", gson.toJson(body));
+    }
+
     public static ConnectionProvider.RelayCredentials parseRelayCredentials(JsonObject response, String sessionId, String tokenKey) {
         if (response == null || !response.has("relay") || !response.get("relay").isJsonObject()) return null;
         JsonObject r = response.getAsJsonObject("relay");

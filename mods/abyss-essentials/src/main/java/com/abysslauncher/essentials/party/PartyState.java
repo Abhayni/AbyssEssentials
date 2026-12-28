@@ -14,10 +14,13 @@ public final class PartyState {
     public JsonObject party;
     public final List<JsonObject> members = new ArrayList<>();
     public final List<JsonObject> incomingInvites = new ArrayList<>();
+    public final List<JsonObject> outgoingInvites = new ArrayList<>();
     public String partyId = "";
     public String leaderUid = "";
     public String serverIp = "";
     public String expiresAt = "";
+    public String status = "active";
+    public int maxMembers = 8;
 
     public boolean inParty() {
         return party != null && !partyId.isBlank();
@@ -40,10 +43,13 @@ public final class PartyState {
         party = null;
         members.clear();
         incomingInvites.clear();
+        outgoingInvites.clear();
         partyId = "";
         leaderUid = "";
         serverIp = "";
         expiresAt = "";
+        status = "active";
+        maxMembers = 8;
         if (response == null) return;
 
         JsonObject p = object(response.get("party"));
@@ -53,6 +59,13 @@ public final class PartyState {
             leaderUid = firstNonBlank(p, "leaderUid", "leaderId");
             serverIp = firstNonBlank(p, "serverIp", "serverAddress");
             expiresAt = string(p, "expiresAt");
+            String st = string(p, "status");
+            if (!st.isBlank()) status = st.toLowerCase();
+            try {
+                if (p.has("maxMembers") && p.get("maxMembers").isJsonPrimitive()) {
+                    maxMembers = Math.max(2, Math.min(16, p.get("maxMembers").getAsInt()));
+                }
+            } catch (RuntimeException ignored) {}
             JsonArray arr = array(p.get("members"));
             for (JsonElement el : arr) {
                 if (el.isJsonObject()) members.add(el.getAsJsonObject());
@@ -62,6 +75,10 @@ public final class PartyState {
         if (invites.isEmpty()) invites = array(response.get("partyInvites"));
         for (JsonElement el : invites) {
             if (el.isJsonObject()) incomingInvites.add(el.getAsJsonObject());
+        }
+        JsonArray outgoing = array(response.get("outgoingInvites"));
+        for (JsonElement el : outgoing) {
+            if (el.isJsonObject()) outgoingInvites.add(el.getAsJsonObject());
         }
     }
 

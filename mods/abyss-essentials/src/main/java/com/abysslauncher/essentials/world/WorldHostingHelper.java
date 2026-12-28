@@ -31,6 +31,8 @@ import net.minecraft.world.GameMode;
  */
 public final class WorldHostingHelper {
     private static final AbyssConnectionManager CONNECTION_MANAGER = new AbyssConnectionManager();
+    private static final com.abysslauncher.essentials.connection.WorldShareStateMachine STATE_MACHINE =
+            new com.abysslauncher.essentials.connection.WorldShareStateMachine();
     private static volatile boolean joinsPaused;
     private static volatile boolean relayOnlyMode;
     private static volatile boolean hostRecoveryRunning;
@@ -44,6 +46,8 @@ public final class WorldHostingHelper {
     private WorldHostingHelper() {}
 
     public static AbyssConnectionManager connectionManager() { return CONNECTION_MANAGER; }
+
+    public static com.abysslauncher.essentials.connection.WorldShareStateMachine stateMachine() { return STATE_MACHINE; }
 
     public static boolean isRelayOnlyMode() { return relayOnlyMode; }
 
@@ -168,20 +172,30 @@ public final class WorldHostingHelper {
             if (onError != null) onError.accept("Sign in through Abyss Launcher first.");
             return;
         }
+        if (!STATE_MACHINE.tryBeginGuestJoin("Validating invite & connecting...")) {
+            if (onError != null) onError.accept("A join attempt is already in progress.");
+            return;
+        }
         if (onStatus != null) onStatus.accept("Validating invite & connecting...");
         WorldHostingApi api = new WorldHostingApi(new PortalApi(optSession.get()));
         api.join(inviteId).whenComplete((data, failure) -> client.execute(() -> {
             if (failure != null) {
+                STATE_MACHINE.fail("JOIN_FAILED", messageOf(failure));
                 if (onError != null) onError.accept(messageOf(failure));
                 return;
             }
             if (data == null || !data.isJsonObject()) {
+                STATE_MACHINE.fail("INVALID_RESPONSE", "Invalid join response from portal.");
                 if (onError != null) onError.accept("Invalid join response from portal.");
                 return;
             }
             com.google.gson.JsonObject obj = data.getAsJsonObject();
             String hostName = jsonString(obj, "hostName", fallbackHostName);
             String sid = jsonString(obj, "sessionId", "");
+            STATE_MACHINE.setSessionId(sid);
+            STATE_MACHINE.transition(
+                    com.abysslauncher.essentials.connection.WorldShareStateMachine.State.CONNECTING,
+                    "Connecting to relay...");
             var creds = WorldHostingApi.parseRelayCredentials(obj, sid, "guestToken");
             if (creds != null) {
                 Thread t = new Thread(() -> {
@@ -192,11 +206,17 @@ public final class WorldHostingHelper {
                                     .joinRelayed(client, hostName, ep.localConnectAddress(), inviteId);
                             if (err != null) {
                                 CONNECTION_MANAGER.stop();
+                                STATE_MACHINE.fail("MC_CONNECT_FAILED", err);
                                 if (onError != null) onError.accept(err);
+                            } else {
+                                STATE_MACHINE.transition(
+                                        com.abysslauncher.essentials.connection.WorldShareStateMachine.State.CONNECTED,
+                                        "Connected via Abyss Relay");
                             }
                         });
                     } catch (Exception ex) {
                         client.execute(() -> {
+                            STATE_MACHINE.fail("RELAY_JOIN_FAILED", messageOf(ex));
                             if (onError != null) onError.accept("Relay join failed: " + messageOf(ex));
                         });
                     }
@@ -208,9 +228,19 @@ public final class WorldHostingHelper {
             String directAddr = jsonString(obj, "joinAddress", "");
             if (com.abysslauncher.essentials.net.ServerJoinHelper.isValidAddress(directAddr)) {
                 String err = com.abysslauncher.essentials.net.ServerJoinHelper.join(client, hostName, directAddr);
-                if (err != null && onError != null) onError.accept(err);
-            } else if (onError != null) {
-                onError.accept("Server did not return relay or direct connection details.");
+                if (err != null) {
+                    STATE_MACHINE.fail("DIRECT_JOIN_FAILED", err);
+                    if (onError != null) onError.accept(err);
+                } else {
+                    STATE_MACHINE.transition(
+                            com.abysslauncher.essentials.connection.WorldShareStateMachine.State.CONNECTED,
+                            "Connected");
+                }
+            } else {
+                STATE_MACHINE.fail("MISSING_ENDPOINT", "Server did not return relay or direct connection details.");
+                if (onError != null) {
+                    onError.accept("Server did not return relay or direct connection details.");
+                }
             }
         }));
     }
@@ -292,6 +322,7 @@ public final class WorldHostingHelper {
         activeLanPort = 0;
         relayOnlyMode = false;
         hostRecoveryRunning = false;
+        STATE_MACHINE.cancel();
         CONNECTION_MANAGER.stop();
         List<String> recipients;
         synchronized (INVITED_RECIPIENTS) {
@@ -306,7 +337,8 @@ public final class WorldHostingHelper {
         PortalSession.read().ifPresent(session -> {
             PortalApi api = new PortalApi(session);
             if (!relayId.isBlank()) {
-                new WorldHostingApi(api).stop(relayId);
+                WorldHostingApi whApi = new WorldHostingApi(api);
+                whApi.revokeAll(relayId).whenComplete((r, e) -> whApi.stop(relayId));
             }
             if (!address.isBlank() && !recipients.isEmpty()) {
                 ChatApi chatApi = new ChatApi(api);

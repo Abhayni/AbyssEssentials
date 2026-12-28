@@ -26,10 +26,22 @@ public final class PartyApi {
         return api.post("/api/party/create", "{}");
     }
 
+    public CompletableFuture<JsonElement> create(int maxMembers) {
+        JsonObject body = new JsonObject();
+        body.addProperty("maxMembers", Math.max(2, Math.min(16, maxMembers)));
+        return api.post("/api/party/create", gson.toJson(body));
+    }
+
     public CompletableFuture<JsonElement> invite(String friendUid) {
         JsonObject body = new JsonObject();
         body.addProperty("friendUid", friendUid);
         return api.post("/api/party/invite", gson.toJson(body));
+    }
+
+    public CompletableFuture<JsonElement> cancelInvite(String inviteId) {
+        JsonObject body = new JsonObject();
+        body.addProperty("inviteId", inviteId);
+        return api.post("/api/party/invite/cancel", gson.toJson(body));
     }
 
     public CompletableFuture<JsonElement> respond(String inviteId, String action) {

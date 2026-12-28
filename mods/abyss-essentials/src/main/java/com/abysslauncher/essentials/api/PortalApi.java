@@ -91,7 +91,20 @@ public final class PortalApi {
                                 code == 429 ? "Portal rate limit reached. Please wait." : "Portal temporarily unavailable (HTTP " + code + ")."));
                     }
                     if (code < 200 || code >= 300) {
-                        throw new CompletionException(new PortalException(code, "Portal request failed (HTTP " + code + ")."));
+                        String errCode = "";
+                        String errMsg = "Portal request failed (HTTP " + code + ").";
+                        try {
+                            String body = response.body();
+                            if (body != null && !body.isBlank()) {
+                                JsonElement el = JsonParser.parseString(body);
+                                if (el.isJsonObject()) {
+                                    var obj = el.getAsJsonObject();
+                                    if (obj.has("code") && obj.get("code").isJsonPrimitive()) errCode = obj.get("code").getAsString();
+                                    if (obj.has("error") && obj.get("error").isJsonPrimitive()) errMsg = com.abysslauncher.essentials.ui.PlainText.sanitize(obj.get("error").getAsString());
+                                }
+                            }
+                        } catch (RuntimeException ignored) {}
+                        throw new CompletionException(new PortalException(code, errCode, errMsg));
                     }
                     AUTH_EXPIRED.set(false);
                     try {
@@ -160,10 +173,17 @@ public final class PortalApi {
 
     public static final class PortalException extends RuntimeException {
         private final int statusCode;
-        public PortalException(String message) { this(0, message); }
-        public PortalException(int statusCode, String message) { super(message); this.statusCode = statusCode; }
-        public PortalException(String message, Throwable cause) { super(message, cause); this.statusCode = 0; }
+        private final String errorCode;
+        public PortalException(String message) { this(0, "", message); }
+        public PortalException(int statusCode, String message) { this(statusCode, "", message); }
+        public PortalException(int statusCode, String errorCode, String message) {
+            super(message);
+            this.statusCode = statusCode;
+            this.errorCode = errorCode == null ? "" : errorCode;
+        }
+        public PortalException(String message, Throwable cause) { super(message, cause); this.statusCode = 0; this.errorCode = ""; }
         public int statusCode() { return statusCode; }
+        public String errorCode() { return errorCode; }
         public boolean isAuthExpired() { return statusCode == 401; }
     }
 }

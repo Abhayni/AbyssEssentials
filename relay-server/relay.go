@@ -17,19 +17,24 @@ import (
 )
 
 type RelayConfig struct {
-	HostAddr       string
-	GuestAddr      string
-	HealthAddr     string
-	AdminAddr      string // Optional separate listener for /internal/* admin endpoints
-	AdminSecret    string
-	MaxSessions    int
-	MaxGuestsCap   int
-	DefaultBpsCap  int64 // bytes per minute per session
-	SessionMaxAge  time.Duration
-	HeartbeatEvery time.Duration
-	IdleTimeout    time.Duration
-	TLSConfig      *tls.Config
-	AllowInsecure  bool
+	HostAddr            string
+	GuestAddr           string
+	HealthAddr          string
+	AdminAddr           string // Optional separate listener for /internal/* admin endpoints
+	AdminSecret         string
+	MaxSessions         int
+	MaxGuestsCap        int
+	MaxGlobalConns      int
+	MaxHandshakes       int
+	MaxConnsPerIPPerMin int
+	DefaultBpsCap       int64 // bytes per minute per session
+	SessionMaxAge       time.Duration
+	HeartbeatEvery      time.Duration
+	IdleTimeout         time.Duration
+	TLSConfig           *tls.Config
+	AllowInsecure       bool
+	LogWriter           io.Writer
+	QuietLogs           bool
 }
 
 const (
@@ -40,6 +45,9 @@ const (
 type RelayServer struct {
 	cfg       RelayConfig
 	verifier  *TokenVerifier
+	logger    *StructuredLogger
+	limiter   *ConnRateLimiter
+	hsSem     chan struct{}
 	startedAt time.Time
 
 	hostLn   net.Listener
@@ -52,9 +60,16 @@ type RelayServer struct {
 	mu       sync.RWMutex
 	sessions map[string]*hostSession
 
-	bytesRelayed atomic.Int64
-	activeGuests atomic.Int64
-	closed       atomic.Bool
+	bytesRelayed       atomic.Int64
+	activeGuests       atomic.Int64
+	activeConns        atomic.Int64
+	totalSessions      atomic.Int64
+	relayAllocations   atomic.Int64
+	failedConnections  atomic.Int64
+	cleanedSessions    atomic.Int64
+	rateLimitedConns   atomic.Int64
+	lastSessionDurMs   atomic.Int64
+	closed             atomic.Bool
 }
 
 type hostSession struct {
@@ -62,6 +77,7 @@ type hostSession struct {
 	hostUID        string
 	conn           net.Conn
 	writeMu        sync.Mutex
+	jsonControl    bool
 	maxGuests      int
 	maxBytesPerMin int64
 	createdAt      time.Time
@@ -131,6 +147,18 @@ func NewRelayServer(cfg RelayConfig, secret []byte) (*RelayServer, error) {
 	if cfg.MaxGuestsCap <= 0 {
 		cfg.MaxGuestsCap = 15
 	}
+	if cfg.MaxGlobalConns <= 0 {
+		cfg.MaxGlobalConns = cfg.MaxSessions * (cfg.MaxGuestsCap + 1)
+		if cfg.MaxGlobalConns < 32 {
+			cfg.MaxGlobalConns = 32
+		}
+	}
+	if cfg.MaxHandshakes <= 0 {
+		cfg.MaxHandshakes = 64
+	}
+	if cfg.MaxConnsPerIPPerMin <= 0 {
+		cfg.MaxConnsPerIPPerMin = 120
+	}
 	if cfg.DefaultBpsCap <= 0 {
 		cfg.DefaultBpsCap = 60 * 1024 * 1024
 	}
@@ -143,9 +171,14 @@ func NewRelayServer(cfg RelayConfig, secret []byte) (*RelayServer, error) {
 	if cfg.IdleTimeout <= 0 {
 		cfg.IdleTimeout = 65 * time.Second
 	}
+	logger := NewStructuredLogger(cfg.LogWriter)
+	logger.silent = cfg.QuietLogs
 	return &RelayServer{
 		cfg:       cfg,
 		verifier:  v,
+		logger:    logger,
+		limiter:   NewConnRateLimiter(cfg.MaxConnsPerIPPerMin, time.Minute, 10_000),
+		hsSem:     make(chan struct{}, cfg.MaxHandshakes),
 		startedAt: time.Now(),
 		sessions:  make(map[string]*hostSession),
 	}, nil
@@ -181,6 +214,7 @@ func (s *RelayServer) Start(ctx context.Context) error {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", s.handleHealth)
+	mux.HandleFunc("/readyz", s.handleReady)
 	if s.cfg.AdminAddr != "" {
 		s.adminLn, err = net.Listen("tcp", s.cfg.AdminAddr)
 		if err != nil {
@@ -202,6 +236,12 @@ func (s *RelayServer) Start(ctx context.Context) error {
 	go s.acceptLoop(ctx, s.guestLn, s.handleGuestConn)
 	go func() { _ = s.httpSrv.Serve(s.healthLn) }()
 	go s.sweeper(ctx)
+	s.logger.Log("info", "relay_started", map[string]any{
+		"protocolVersion": ControlProtocolVersion,
+		"maxSessions":     s.cfg.MaxSessions,
+		"maxGlobalConns":  s.cfg.MaxGlobalConns,
+		"tls":             s.cfg.TLSConfig != nil,
+	})
 	return nil
 }
 
@@ -238,9 +278,12 @@ func (s *RelayServer) Close() {
 	for _, hs := range list {
 		s.teardownSession(hs)
 	}
+	s.logger.Log("info", "relay_stopped", map[string]any{
+		"cleanedSessions": s.cleanedSessions.Load(),
+	})
 }
 
-func (s *RelayServer) acceptLoop(ctx context.Context, ln net.Listener, handler func(net.Conn)) {
+func (s *RelayServer) acceptLoop(ctx context.Context, ln net.Listener, handler func(net.Conn, func())) {
 	for {
 		conn, err := ln.Accept()
 		if err != nil {
@@ -249,23 +292,104 @@ func (s *RelayServer) acceptLoop(ctx context.Context, ln net.Listener, handler f
 			}
 			continue
 		}
-		go handler(conn)
+		if s.limiter != nil && !s.limiter.Allow(conn.RemoteAddr().String(), time.Now()) {
+			s.rateLimitedConns.Add(1)
+			s.failedConnections.Add(1)
+			_, _ = io.WriteString(conn, "ERR rate_limited\n")
+			_ = conn.Close()
+			continue
+		}
+		if int(s.activeConns.Load()) >= s.cfg.MaxGlobalConns {
+			s.failedConnections.Add(1)
+			_, _ = io.WriteString(conn, "ERR relay_at_capacity\n")
+			_ = conn.Close()
+			continue
+		}
+		select {
+		case s.hsSem <- struct{}{}:
+			s.activeConns.Add(1)
+			go func(c net.Conn) {
+				defer s.activeConns.Add(-1)
+				var once sync.Once
+				releaseHS := func() {
+					once.Do(func() { <-s.hsSem })
+				}
+				defer releaseHS()
+				handler(c, releaseHS)
+			}(conn)
+		default:
+			s.failedConnections.Add(1)
+			_, _ = io.WriteString(conn, "ERR handshake_busy\n")
+			_ = conn.Close()
+		}
 	}
 }
 
-func (s *RelayServer) handleHostConn(conn net.Conn) {
+func (s *RelayServer) writeControlError(conn net.Conn, jsonMode bool, requestID, code, message string) {
+	if jsonMode {
+		_ = WriteControlMessage(conn, ControlMessage{
+			Type:      MsgError,
+			RequestID: requestID,
+			Code:      code,
+			Message:   message,
+		})
+		return
+	}
+	_, _ = io.WriteString(conn, "ERR "+code+"\n")
+}
+
+func (s *RelayServer) handleHostConn(conn net.Conn, releaseHS func()) {
 	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
-	reader := bufio.NewReaderSize(conn, 4096)
+	reader := bufio.NewReaderSize(conn, MaxControlMessageBytes+64)
 	line, err := reader.ReadString('\n')
-	if err != nil || !strings.HasPrefix(line, "HOST_HELLO ") {
+	if err != nil {
+		s.failedConnections.Add(1)
 		_, _ = io.WriteString(conn, "ERR bad_hello\n")
 		_ = conn.Close()
 		return
 	}
-	token := strings.TrimSpace(strings.TrimPrefix(line, "HOST_HELLO "))
+
+	trimmed := strings.TrimSpace(line)
+	jsonMode := strings.HasPrefix(trimmed, "{")
+	var token, reqID, claimedSID string
+	if jsonMode {
+		msg, parseErr := ParseControlMessage([]byte(trimmed))
+		if parseErr != nil {
+			s.failedConnections.Add(1)
+			code := "bad_control"
+			if errors.Is(parseErr, ErrControlVersion) {
+				code = "unsupported_version"
+			} else if errors.Is(parseErr, ErrControlTooLarge) {
+				code = "message_too_large"
+			} else if errors.Is(parseErr, ErrControlType) {
+				code = "unknown_message_type"
+			}
+			s.writeControlError(conn, true, "", code, parseErr.Error())
+			_ = conn.Close()
+			return
+		}
+		if msg.Type != MsgHostRegister {
+			s.failedConnections.Add(1)
+			s.writeControlError(conn, true, msg.RequestID, "unexpected_message_type", "expected HOST_REGISTER")
+			_ = conn.Close()
+			return
+		}
+		token = strings.TrimSpace(msg.Auth)
+		reqID = msg.RequestID
+		claimedSID = msg.SessionID
+	} else if strings.HasPrefix(line, "HOST_HELLO ") {
+		token = strings.TrimSpace(strings.TrimPrefix(line, "HOST_HELLO "))
+	} else {
+		s.failedConnections.Add(1)
+		_, _ = io.WriteString(conn, "ERR bad_hello\n")
+		_ = conn.Close()
+		return
+	}
+
 	claims, err := s.verifier.VerifyAndConsume(token, RoleHost, time.Now())
-	if err != nil {
-		_, _ = io.WriteString(conn, "ERR unauthorized\n")
+	if err != nil || (claimedSID != "" && claimedSID != claims.SessionID) {
+		s.failedConnections.Add(1)
+		s.writeControlError(conn, jsonMode, reqID, "unauthorized", "invalid or expired host authorization")
 		_ = conn.Close()
 		return
 	}
@@ -283,6 +407,7 @@ func (s *RelayServer) handleHostConn(conn net.Conn) {
 		id:             claims.SessionID,
 		hostUID:        claims.UID,
 		conn:           conn,
+		jsonControl:    jsonMode,
 		maxGuests:      maxGuests,
 		maxBytesPerMin: bpsCap,
 		createdAt:      time.Now(),
@@ -295,7 +420,8 @@ func (s *RelayServer) handleHostConn(conn net.Conn) {
 	s.mu.Lock()
 	if len(s.sessions) >= s.cfg.MaxSessions {
 		s.mu.Unlock()
-		_, _ = io.WriteString(conn, "ERR relay_full\n")
+		s.failedConnections.Add(1)
+		s.writeControlError(conn, jsonMode, reqID, "relay_full", "relay session capacity reached")
 		_ = conn.Close()
 		return
 	}
@@ -305,12 +431,34 @@ func (s *RelayServer) handleHostConn(conn net.Conn) {
 	}
 	s.sessions[hs.id] = hs
 	s.mu.Unlock()
+	s.totalSessions.Add(1)
+	s.relayAllocations.Add(1)
 
 	_ = conn.SetDeadline(time.Time{})
-	if err := hs.writeRaw("OK " + hs.id + "\n"); err != nil {
+	var ackErr error
+	if jsonMode {
+		hs.writeMu.Lock()
+		ackErr = WriteControlMessage(hs.conn, ControlMessage{
+			Type:      MsgHostRegistered,
+			SessionID: hs.id,
+			RequestID: reqID,
+			MaxGuests: maxGuests,
+			ExpiresAt: claims.ExpiresAt,
+		})
+		hs.writeMu.Unlock()
+	} else {
+		ackErr = hs.writeRaw("OK " + hs.id + "\n")
+	}
+	if ackErr != nil {
 		s.removeAndTeardown(hs)
 		return
 	}
+	releaseHS()
+	s.logger.Log("info", "host_registered", map[string]any{
+		"sessionId":   hs.id,
+		"maxGuests":   maxGuests,
+		"jsonControl": jsonMode,
+	})
 
 	go s.heartbeatHost(hs)
 	s.readHostLoop(hs, reader)
@@ -355,19 +503,63 @@ func (s *RelayServer) readHostLoop(hs *hostSession, r io.Reader) {
 	}
 }
 
-func (s *RelayServer) handleGuestConn(conn net.Conn) {
+func (s *RelayServer) handleGuestConn(conn net.Conn, releaseHS func()) {
 	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
-	reader := bufio.NewReaderSize(conn, 4096)
+	reader := bufio.NewReaderSize(conn, MaxControlMessageBytes+64)
 	line, err := reader.ReadString('\n')
-	if err != nil || !strings.HasPrefix(line, "GUEST_HELLO ") {
+	if err != nil {
+		s.failedConnections.Add(1)
 		_, _ = io.WriteString(conn, "ERR bad_hello\n")
 		_ = conn.Close()
 		return
 	}
-	token := strings.TrimSpace(strings.TrimPrefix(line, "GUEST_HELLO "))
+
+	trimmed := strings.TrimSpace(line)
+	jsonMode := strings.HasPrefix(trimmed, "{")
+	var token, reqID, claimedSID string
+	if jsonMode {
+		msg, parseErr := ParseControlMessage([]byte(trimmed))
+		if parseErr != nil {
+			s.failedConnections.Add(1)
+			code := "bad_control"
+			if errors.Is(parseErr, ErrControlVersion) {
+				code = "unsupported_version"
+			} else if errors.Is(parseErr, ErrControlTooLarge) {
+				code = "message_too_large"
+			} else if errors.Is(parseErr, ErrControlType) {
+				code = "unknown_message_type"
+			}
+			s.writeControlError(conn, true, "", code, parseErr.Error())
+			_ = conn.Close()
+			return
+		}
+		if msg.Type == MsgHeartbeat {
+			_ = WriteControlMessage(conn, ControlMessage{Type: MsgHeartbeatAck, RequestID: msg.RequestID})
+			_ = conn.Close()
+			return
+		}
+		if msg.Type != MsgGuestRequest {
+			s.failedConnections.Add(1)
+			s.writeControlError(conn, true, msg.RequestID, "unexpected_message_type", "expected GUEST_REQUEST")
+			_ = conn.Close()
+			return
+		}
+		token = strings.TrimSpace(msg.Auth)
+		reqID = msg.RequestID
+		claimedSID = msg.SessionID
+	} else if strings.HasPrefix(line, "GUEST_HELLO ") {
+		token = strings.TrimSpace(strings.TrimPrefix(line, "GUEST_HELLO "))
+	} else {
+		s.failedConnections.Add(1)
+		_, _ = io.WriteString(conn, "ERR bad_hello\n")
+		_ = conn.Close()
+		return
+	}
+
 	claims, err := s.verifier.VerifyAndConsume(token, RoleGuest, time.Now())
-	if err != nil {
-		_, _ = io.WriteString(conn, "ERR unauthorized\n")
+	if err != nil || (claimedSID != "" && claimedSID != claims.SessionID) {
+		s.failedConnections.Add(1)
+		s.writeControlError(conn, jsonMode, reqID, "unauthorized", "invalid or expired guest authorization")
 		_ = conn.Close()
 		return
 	}
@@ -376,7 +568,8 @@ func (s *RelayServer) handleGuestConn(conn net.Conn) {
 	hs := s.sessions[claims.SessionID]
 	s.mu.RUnlock()
 	if hs == nil {
-		_, _ = io.WriteString(conn, "ERR session_offline\n")
+		s.failedConnections.Add(1)
+		s.writeControlError(conn, jsonMode, reqID, "session_offline", "host session is offline")
 		_ = conn.Close()
 		return
 	}
@@ -384,13 +577,15 @@ func (s *RelayServer) handleGuestConn(conn net.Conn) {
 	hs.mu.Lock()
 	if hs.closed {
 		hs.mu.Unlock()
-		_, _ = io.WriteString(conn, "ERR session_closed\n")
+		s.failedConnections.Add(1)
+		s.writeControlError(conn, jsonMode, reqID, "session_closed", "host session is closed")
 		_ = conn.Close()
 		return
 	}
 	if len(hs.guests) >= hs.maxGuests {
 		hs.mu.Unlock()
-		_, _ = io.WriteString(conn, "ERR session_full\n")
+		s.failedConnections.Add(1)
+		s.writeControlError(conn, jsonMode, reqID, "session_full", "session has reached capacity")
 		_ = conn.Close()
 		return
 	}
@@ -416,14 +611,40 @@ func (s *RelayServer) handleGuestConn(conn net.Conn) {
 
 	if err := hs.writeFrame(Frame{Type: FrameOpen, StreamID: streamID}); err != nil {
 		hs.dropGuest(streamID, &s.activeGuests)
-		_, _ = io.WriteString(conn, "ERR host_unreachable\n")
+		s.failedConnections.Add(1)
+		s.writeControlError(conn, jsonMode, reqID, "host_unreachable", "unable to reach host session")
 		return
 	}
-	if _, err := io.WriteString(conn, "OK\n"); err != nil {
-		hs.dropGuest(streamID, &s.activeGuests)
-		_ = hs.writeFrame(Frame{Type: FrameClose, StreamID: streamID})
-		return
+	if jsonMode {
+		if err := WriteControlMessage(conn, ControlMessage{
+			Type:      MsgGuestAuthorized,
+			SessionID: hs.id,
+			RequestID: reqID,
+			StreamID:  streamID,
+			ExpiresAt: claims.ExpiresAt,
+		}); err != nil {
+			hs.dropGuest(streamID, &s.activeGuests)
+			_ = hs.writeFrame(Frame{Type: FrameClose, StreamID: streamID})
+			return
+		}
+		if err := WriteControlMessage(conn, ControlMessage{
+			Type:      MsgGuestConnected,
+			SessionID: hs.id,
+			RequestID: reqID,
+			StreamID:  streamID,
+		}); err != nil {
+			hs.dropGuest(streamID, &s.activeGuests)
+			_ = hs.writeFrame(Frame{Type: FrameClose, StreamID: streamID})
+			return
+		}
+	} else {
+		if _, err := io.WriteString(conn, "OK\n"); err != nil {
+			hs.dropGuest(streamID, &s.activeGuests)
+			_ = hs.writeFrame(Frame{Type: FrameClose, StreamID: streamID})
+			return
+		}
 	}
+	releaseHS()
 
 	buf := make([]byte, MaxFrameSize)
 	for {
@@ -526,7 +747,23 @@ func (s *RelayServer) teardownSession(hs *hostSession) {
 			s.activeGuests.Add(-1)
 		}
 	}
+	if hs.jsonControl {
+		hs.writeMu.Lock()
+		_ = WriteControlMessage(hs.conn, ControlMessage{
+			Type:      MsgSessionClosed,
+			SessionID: hs.id,
+		})
+		hs.writeMu.Unlock()
+	}
 	_ = hs.conn.Close()
+	durMs := time.Since(hs.createdAt).Milliseconds()
+	s.lastSessionDurMs.Store(durMs)
+	s.cleanedSessions.Add(1)
+	s.logger.Log("info", "session_cleaned", map[string]any{
+		"sessionId":  hs.id,
+		"durationMs": durMs,
+		"guests":     len(guests),
+	})
 }
 
 func (hs *hostSession) dropGuest(streamID uint32, counter *atomic.Int64) {
@@ -599,13 +836,40 @@ func (s *RelayServer) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	s.mu.RLock()
 	activeSessions := len(s.sessions)
 	s.mu.RUnlock()
+	ready := !s.closed.Load() && s.hostLn != nil && s.guestLn != nil && activeSessions < s.cfg.MaxSessions
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"status":         "ok",
-		"activeSessions": activeSessions,
-		"activeGuests":   s.activeGuests.Load(),
-		"bytesRelayed":   s.bytesRelayed.Load(),
-		"uptimeSeconds":  int64(time.Since(s.startedAt).Seconds()),
+		"status":                "ok",
+		"ready":                 ready,
+		"protocolVersion":       ControlProtocolVersion,
+		"activeSessions":        activeSessions,
+		"totalSessions":         s.totalSessions.Load(),
+		"activeGuests":          s.activeGuests.Load(),
+		"activeConnections":     s.activeConns.Load(),
+		"relayAllocations":      s.relayAllocations.Load(),
+		"failedConnections":     s.failedConnections.Load(),
+		"cleanedSessions":       s.cleanedSessions.Load(),
+		"rateLimitedConns":      s.rateLimitedConns.Load(),
+		"bytesRelayed":          s.bytesRelayed.Load(),
+		"lastSessionDurationMs": s.lastSessionDurMs.Load(),
+		"uptimeSeconds":         int64(time.Since(s.startedAt).Seconds()),
+	})
+}
+
+func (s *RelayServer) handleReady(w http.ResponseWriter, _ *http.Request) {
+	s.mu.RLock()
+	activeSessions := len(s.sessions)
+	s.mu.RUnlock()
+	ready := !s.closed.Load() && s.hostLn != nil && s.guestLn != nil && activeSessions < s.cfg.MaxSessions
+	w.Header().Set("Content-Type", "application/json")
+	if !ready {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"ready":           ready,
+		"protocolVersion": ControlProtocolVersion,
+		"activeSessions":  activeSessions,
+		"maxSessions":     s.cfg.MaxSessions,
 	})
 }
 

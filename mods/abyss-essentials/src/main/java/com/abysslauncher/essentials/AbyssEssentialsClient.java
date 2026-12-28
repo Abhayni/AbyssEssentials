@@ -61,6 +61,8 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
             com.abysslauncher.essentials.pets.PetManager.shared().setLocalOwnerEntityId(-1);
             com.abysslauncher.essentials.emotes.EmoteManager.shared().clearAll();
             com.abysslauncher.essentials.sync.VisualSyncClient.shared().disconnect();
+            com.abysslauncher.essentials.social.SocialRealtimeClient.shared().stop();
+            PortalSession.read().ifPresent(s -> new com.abysslauncher.essentials.api.LauncherApi(new com.abysslauncher.essentials.api.PortalApi(s)).setPresenceOffline());
             com.abysslauncher.essentials.model.TextureVault.shared().clear(client);
             com.abysslauncher.essentials.model.GpuResourceRegistry.destroyAll(client);
         });
@@ -78,6 +80,7 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             EssentialsConfig.save();
             com.abysslauncher.essentials.sync.VisualSyncClient.shared().disconnect();
+            com.abysslauncher.essentials.social.SocialRealtimeClient.shared().stop();
             com.abysslauncher.essentials.model.TextureVault.shared().clear(client);
             com.abysslauncher.essentials.model.GpuResourceRegistry.destroyAll(client);
             com.abysslauncher.essentials.model.ModelCache.shared().clear();
@@ -113,6 +116,8 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
             }
         });
         final int[] syncTickCounter = {0};
+        final com.abysslauncher.essentials.social.PresenceHeartbeat presenceHb =
+                new com.abysslauncher.essentials.social.PresenceHeartbeat();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player != null) {
                 com.abysslauncher.essentials.render.CosmeticRenderState.setLocalPlayerEntityId(client.player.getId());
@@ -137,6 +142,17 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
                         );
                     }
                 }
+            }
+            long nowMs = System.currentTimeMillis();
+            String status = client.player != null
+                    ? (client.isInSingleplayer() && client.getServer() != null && client.getServer().isRemote() ? "in_world" : "in_minecraft")
+                    : "online";
+            if (!com.abysslauncher.essentials.api.PortalApi.isAuthExpired() && presenceHb.shouldSend(status, "1.21.4", nowMs)) {
+                PortalSession.read().ifPresent(s -> {
+                    presenceHb.markSent(status, "1.21.4", nowMs);
+                    new com.abysslauncher.essentials.api.LauncherApi(new com.abysslauncher.essentials.api.PortalApi(s))
+                            .setPresence(status, "1.21.4");
+                });
             }
             AccountSwitcherScreen.captureInitialSession(client.getSession());
             NotificationService.tick(client);

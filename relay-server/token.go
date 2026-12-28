@@ -17,15 +17,17 @@ const (
 	MinSecretBytes   = 32
 	MaxTokenLength   = 2048
 	MaxTokenLifetime = 10 * time.Minute
+	DefaultMaxJTIs   = 50_000
 )
 
 var (
-	ErrTokenMalformed = errors.New("malformed session token")
-	ErrTokenSignature = errors.New("invalid token signature")
-	ErrTokenExpired   = errors.New("session token expired")
-	ErrTokenReplayed  = errors.New("session token already used")
-	ErrTokenRole      = errors.New("invalid token role")
-	ErrTokenTTLTooBig = errors.New("token lifetime exceeds maximum")
+	ErrTokenMalformed       = errors.New("malformed session token")
+	ErrTokenSignature       = errors.New("invalid token signature")
+	ErrTokenExpired         = errors.New("session token expired")
+	ErrTokenReplayed        = errors.New("session token already used")
+	ErrTokenRole            = errors.New("invalid token role")
+	ErrTokenTTLTooBig       = errors.New("token lifetime exceeds maximum")
+	ErrTokenReplayStoreFull = errors.New("replay protection store capacity reached")
 )
 
 // TokenClaims represents a short-lived, single-purpose relay authorization token
@@ -41,9 +43,10 @@ type TokenClaims struct {
 }
 
 type TokenVerifier struct {
-	secret []byte
-	mu     sync.Mutex
-	used   map[string]int64 // jti -> expiry unix seconds
+	secret  []byte
+	maxUsed int
+	mu      sync.Mutex
+	used    map[string]int64 // jti -> expiry unix seconds
 }
 
 func NewTokenVerifier(secret []byte) (*TokenVerifier, error) {
@@ -53,8 +56,9 @@ func NewTokenVerifier(secret []byte) (*TokenVerifier, error) {
 	cp := make([]byte, len(secret))
 	copy(cp, secret)
 	return &TokenVerifier{
-		secret: cp,
-		used:   make(map[string]int64),
+		secret:  cp,
+		maxUsed: DefaultMaxJTIs,
+		used:    make(map[string]int64),
 	}, nil
 }
 
@@ -130,6 +134,9 @@ func (v *TokenVerifier) VerifyAndConsume(token, expectedRole string, now time.Ti
 	}
 	if _, exists := v.used[claims.JTI]; exists {
 		return zero, ErrTokenReplayed
+	}
+	if v.maxUsed > 0 && len(v.used) >= v.maxUsed {
+		return zero, ErrTokenReplayStoreFull
 	}
 	v.used[claims.JTI] = claims.ExpiresAt
 	return claims, nil

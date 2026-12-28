@@ -24,10 +24,19 @@ export function sanitizeWorldName(raw) {
   return (s || 'Survival World').slice(0, 64)
 }
 
+export function hashSecret(raw) {
+  return crypto.createHash('sha256').update(String(raw || ''), 'utf8').digest('hex')
+}
+
+export function generateOpaqueSecret(bytes = 24) {
+  return crypto.randomBytes(bytes).toString('base64url')
+}
+
 /**
- * In-memory store implementing the exact data contract of the Supabase migration
- * (20261227_phase33_world_hosting.sql) for automated testing and local dry-runs.
- * Production deployments should pass a Supabase-backed store using service_role.
+ * In-memory store implementing the exact data contract of the Supabase migrations
+ * (20261227_phase33_world_hosting.sql + 2026122801_phase9_world_share.sql) for automated
+ * testing and local dry-runs.
+ * Production deployments MUST pass a Supabase-backed store using service_role.
  */
 export function createMemoryStore({ users = [], friendships = [], blocks = [] } = {}) {
   const userMap = new Map(users.map((u) => [u.id, u]))
@@ -38,6 +47,9 @@ export function createMemoryStore({ users = [], friendships = [], blocks = [] } 
   const guests = new Map()
   const parties = new Map()
   const partyInvites = new Map()
+  const relayAllocations = new Map()
+  const joinAuthorizations = new Map()
+  const events = []
 
   const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`)
 
@@ -68,11 +80,14 @@ export function createMemoryStore({ users = [], friendships = [], blocks = [] } 
         allowCheats: Boolean(data.allowCheats),
         privacy: normalizePrivacy(data.privacy),
         maxPlayers: clampPlayers(data.maxPlayers),
+        protocolVersion: Number(data.protocolVersion || 1),
+        relayAllocationId: null,
         joinsPaused: false,
         status: 'active',
         lastHeartbeatAtMs: now,
         expiresAtMs: now + SESSION_TTL_MS,
         createdAtMs: now,
+        updatedAtMs: now,
         stoppedAtMs: null,
       }
       sessions.set(s.id, s)
@@ -81,7 +96,7 @@ export function createMemoryStore({ users = [], friendships = [], blocks = [] } 
     updateSession: async (sid, patch) => {
       const s = sessions.get(sid)
       if (!s) return null
-      Object.assign(s, patch)
+      Object.assign(s, patch, { updatedAtMs: Date.now() })
       return s
     },
     stopHostSessions: async (hostUid) => {
@@ -91,13 +106,112 @@ export function createMemoryStore({ users = [], friendships = [], blocks = [] } 
         if (s.hostUid === hostUid && s.status !== 'stopped' && s.status !== 'expired') {
           s.status = 'stopped'
           s.stoppedAtMs = now
+          s.updatedAtMs = now
           stopped.push(s.id)
           for (const inv of invitations.values()) {
             if (inv.sessionId === s.id && inv.status === 'pending') inv.status = 'revoked'
           }
+          for (const auth of joinAuthorizations.values()) {
+            if (auth.sessionId === s.id && auth.status === 'issued') auth.status = 'revoked'
+          }
+          for (const alloc of relayAllocations.values()) {
+            if (alloc.sessionId === s.id && (alloc.status === 'allocated' || alloc.status === 'host_connected')) {
+              alloc.status = 'closed'
+              alloc.closedAtMs = now
+            }
+          }
         }
       }
       return stopped
+    },
+
+    // Relay allocations
+    createRelayAllocation: async (data) => {
+      const now = Date.now()
+      const alloc = {
+        id: crypto.randomUUID(),
+        sessionId: data.sessionId,
+        hostUid: data.hostUid,
+        relayHost: String(data.relayHost || ''),
+        hostPort: Number(data.hostPort || 25569),
+        guestPort: Number(data.guestPort || 25570),
+        region: String(data.region || 'bom').slice(0, 32),
+        useTls: data.useTls !== false,
+        protocolVersion: Number(data.protocolVersion || 1),
+        status: 'allocated',
+        maxConnections: Math.max(1, Math.min(15, Number(data.maxConnections || 7))),
+        allocatedAtMs: now,
+        expiresAtMs: now + SESSION_TTL_MS,
+        closedAtMs: null,
+        updatedAtMs: now,
+      }
+      relayAllocations.set(alloc.sessionId, alloc)
+      const s = sessions.get(alloc.sessionId)
+      if (s) s.relayAllocationId = alloc.id
+      return alloc
+    },
+    getRelayAllocationBySession: async (sessionId) => relayAllocations.get(sessionId) || null,
+    updateRelayAllocation: async (sessionId, patch) => {
+      const alloc = relayAllocations.get(sessionId)
+      if (!alloc) return null
+      Object.assign(alloc, patch, { updatedAtMs: Date.now() })
+      return alloc
+    },
+
+    // One-time join authorizations (hashed ticket only; replay protected)
+    createJoinAuthorization: async ({ sessionId, invitationId, hostUid, guestUid, ticketHash, protocolVersion = 1, ttlMs = 2 * 60 * 1000 }) => {
+      const now = Date.now()
+      const auth = {
+        id: crypto.randomUUID(),
+        sessionId,
+        invitationId,
+        hostUid,
+        guestUid,
+        ticketHash,
+        protocolVersion,
+        status: 'issued',
+        createdAtMs: now,
+        expiresAtMs: now + ttlMs,
+        consumedAtMs: null,
+      }
+      joinAuthorizations.set(ticketHash, auth)
+      return auth
+    },
+    getJoinAuthorizationByHash: async (ticketHash) => joinAuthorizations.get(ticketHash) || null,
+    consumeJoinAuthorization: async (ticketHash, guestUid, expectedProtocol = 1, nowMs = Date.now()) => {
+      const auth = joinAuthorizations.get(ticketHash)
+      if (!auth) return { ok: false, code: 'JOIN_TICKET_NOT_FOUND', error: 'Join authorization not found.' }
+      if (auth.guestUid !== guestUid) return { ok: false, code: 'JOIN_TICKET_FORBIDDEN', error: 'Join authorization belongs to another user.' }
+      if (auth.status === 'consumed') return { ok: false, code: 'JOIN_TICKET_REPLAYED', error: 'Join authorization has already been used.' }
+      if (auth.status !== 'issued') return { ok: false, code: 'JOIN_TICKET_REVOKED', error: 'Join authorization was revoked.' }
+      if (auth.expiresAtMs <= nowMs) {
+        auth.status = 'expired'
+        return { ok: false, code: 'JOIN_TICKET_EXPIRED', error: 'Join authorization has expired.' }
+      }
+      if (auth.protocolVersion !== expectedProtocol) {
+        return { ok: false, code: 'PROTOCOL_VERSION_MISMATCH', error: 'Incompatible relay protocol version.' }
+      }
+      auth.status = 'consumed'
+      auth.consumedAtMs = nowMs
+      return { ok: true, auth }
+    },
+    revokeSessionJoinAuthorizations: async (sessionId) => {
+      let count = 0
+      for (const auth of joinAuthorizations.values()) {
+        if (auth.sessionId === sessionId && auth.status === 'issued') {
+          auth.status = 'revoked'
+          count++
+        }
+      }
+      return count
+    },
+
+    // Audit events
+    recordEvent: async (sessionId, actorUid, eventType, detail = {}) => {
+      const ev = { id: events.length + 1, sessionId, actorUid, eventType, detail, createdAtMs: Date.now() }
+      events.push(ev)
+      if (events.length > 2000) events.shift()
+      return ev
     },
 
     // Invitations
@@ -110,18 +224,21 @@ export function createMemoryStore({ users = [], friendships = [], blocks = [] } 
       }
       return null
     },
-    createInvitation: async ({ sessionId, hostUid, recipientUid, ttlMs = INVITE_TTL_MS }) => {
+    createInvitation: async ({ sessionId, hostUid, recipientUid, partyId = null, inviteSecretHash = null, ttlMs = INVITE_TTL_MS }) => {
       const now = Date.now()
       const inv = {
         id: crypto.randomUUID(),
         sessionId,
         hostUid,
         recipientUid,
+        partyId,
+        inviteSecretHash,
         status: 'pending',
         tokenJti: crypto.randomUUID(),
         createdAtMs: now,
         expiresAtMs: now + ttlMs,
         respondedAtMs: null,
+        consumedAtMs: null,
       }
       invitations.set(inv.id, inv)
       return inv
@@ -133,9 +250,38 @@ export function createMemoryStore({ users = [], friendships = [], blocks = [] } 
       return inv
     },
     revokeSessionInvitations: async (sessionId) => {
+      let revoked = 0
       for (const inv of invitations.values()) {
-        if (inv.sessionId === sessionId && inv.status === 'pending') inv.status = 'revoked'
+        if (inv.sessionId === sessionId && inv.status === 'pending') {
+          inv.status = 'revoked'
+          revoked++
+        }
       }
+      for (const auth of joinAuthorizations.values()) {
+        if (auth.sessionId === sessionId && auth.status === 'issued') {
+          auth.status = 'revoked'
+        }
+      }
+      return revoked
+    },
+    listInvitationsBySession: async (sessionId, nowMs = Date.now()) => {
+      const out = []
+      for (const inv of invitations.values()) {
+        if (inv.sessionId !== sessionId) continue
+        if (inv.status === 'pending' && inv.expiresAtMs <= nowMs) inv.status = 'expired'
+        const u = userMap.get(inv.recipientUid)
+        out.push({
+          id: inv.id,
+          inviteId: inv.id,
+          sessionId: inv.sessionId,
+          recipientUid: inv.recipientUid,
+          recipientUsername: u?.username || 'Player',
+          partyId: inv.partyId || null,
+          status: inv.status,
+          expiresAt: new Date(inv.expiresAtMs).toISOString(),
+        })
+      }
+      return out
     },
     listPendingInvitesForRecipient: async (recipientUid, nowMs = Date.now()) => {
       const out = []
@@ -154,6 +300,7 @@ export function createMemoryStore({ users = [], friendships = [], blocks = [] } 
           worldName: s.worldName,
           maxPlayers: s.maxPlayers,
           privacy: s.privacy,
+          partyId: inv.partyId || null,
           expiresAt: new Date(inv.expiresAtMs).toISOString(),
         })
       }

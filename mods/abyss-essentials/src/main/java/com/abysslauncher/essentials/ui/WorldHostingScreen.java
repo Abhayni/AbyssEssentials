@@ -413,14 +413,16 @@ public final class WorldHostingScreen extends Screen {
             }
             drawPill(context, right - 64, relayY + 11, 48, 16, p.surfaceAlt(), p.warning(), "Retry", p.warning());
         } else if (worldState.hasActiveSession()) {
-            String relayBadge = connPhase == ConnectionSessionManager.Phase.HOSTING_RELAY ? "Relay Active"
-                    : connPhase == ConnectionSessionManager.Phase.FAILED ? "Relay Error"
-                    : "Session";
+            var smSnap = WorldHostingHelper.stateMachine().snapshot();
+            String dur = com.abysslauncher.essentials.connection.WorldShareStateMachine.formatDuration(smSnap.durationMs(System.currentTimeMillis()));
+            String relayBadge = connPhase == ConnectionSessionManager.Phase.HOSTING_RELAY ? "HOSTING"
+                    : connPhase == ConnectionSessionManager.Phase.FAILED ? "FAILED"
+                    : smSnap.state().name();
             context.drawTextWithShadow(textRenderer,
-                    relayBadge + " • " + worldState.guests.size() + "/" + worldState.maxPlayers + (worldState.joinsPaused ? " (PAUSED)" : ""),
+                    relayBadge + " • " + worldState.guests.size() + "/" + worldState.maxPlayers + " • " + dur + (worldState.joinsPaused ? " (PAUSED)" : ""),
                     left + 22, relayY + 7, connPhase == ConnectionSessionManager.Phase.FAILED ? p.danger() : p.success());
             String codeOrAddr = !worldState.inviteCode.isBlank() ? "Code: " + worldState.inviteCode
-                    : connPhase == ConnectionSessionManager.Phase.HOSTING_RELAY ? "1-click friend invites active"
+                    : connPhase == ConnectionSessionManager.Phase.HOSTING_RELAY ? "Invites: " + WorldHostingHelper.trackedRecipientCount() + " • 1-click active"
                     : worldState.joinAddress;
             if (connPhase == ConnectionSessionManager.Phase.FAILED) {
                 codeOrAddr = connState.lastError();
@@ -428,8 +430,14 @@ public final class WorldHostingScreen extends Screen {
             context.drawTextWithShadow(textRenderer, trim(codeOrAddr, 26), left + 22, relayY + 20,
                     connPhase == ConnectionSessionManager.Phase.FAILED ? p.danger() : p.info());
             if (!invitablePartyMemberUids().isEmpty()) {
-                drawPill(context, right - 196, relayY + 11, 76, 16, p.surfaceAlt(), p.info(), "Invite Party", p.info());
+                drawPill(context, right - 262, relayY + 11, 68, 16, p.surfaceAlt(), p.info(), "Inv Party", p.info());
             }
+            boolean confirmRevAll = "revoke-all-relay".equals(confirmAction);
+            drawPill(context, right - 190, relayY + 11, 68, 16,
+                    confirmRevAll ? p.cardActive() : p.surfaceAlt(),
+                    confirmRevAll ? p.warning() : p.accent(),
+                    confirmRevAll ? "Sure?" : "Revoke All",
+                    confirmRevAll ? p.warning() : p.textPrimary());
             String copyCandidate = !worldState.inviteCode.isBlank() ? worldState.inviteCode : worldState.joinAddress;
             if (!copyCandidate.isBlank()) {
                 drawPill(context, right - 116, relayY + 11, 46, 16, p.surfaceAlt(), p.info(), "Copy", p.info());
@@ -742,8 +750,18 @@ public final class WorldHostingScreen extends Screen {
                 }
             }
             if (worldState.hasActiveSession()) {
-                if (!invitablePartyMemberUids().isEmpty() && x >= right - 196 && x <= right - 120) {
+                if (!invitablePartyMemberUids().isEmpty() && x >= right - 262 && x <= right - 194) {
                     inviteAllParty();
+                    return true;
+                }
+                if (x >= right - 190 && x <= right - 122) {
+                    if ("revoke-all-relay".equals(confirmAction)) {
+                        confirmAction = "";
+                        runRelayCall(worldApi.revokeAll(worldState.sessionId), "Revoked all pending invitations.");
+                    } else {
+                        confirmAction = "revoke-all-relay";
+                        notice = "Click Sure? to revoke all pending invitations.";
+                    }
                     return true;
                 }
                 String copyVal = !worldState.inviteCode.isBlank() ? worldState.inviteCode : worldState.joinAddress;
@@ -757,6 +775,7 @@ public final class WorldHostingScreen extends Screen {
                         confirmAction = "";
                         WorldHostingHelper.setRelayOnlyMode(false);
                         WorldHostingHelper.trackActiveRelaySession("", 0);
+                        WorldHostingHelper.stateMachine().cancel();
                         WorldHostingHelper.connectionManager().stop();
                         runRelayCall(worldApi.stop(worldState.sessionId), "World hosting session stopped.");
                     } else {

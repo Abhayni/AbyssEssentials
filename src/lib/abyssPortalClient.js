@@ -93,4 +93,13 @@ export const portalClient = {
   pauseWorldJoins: (sessionId, paused) => portalReq('/api/world-share/pause', { method: 'POST', body: { sessionId, paused } }),
   kickWorldGuest: (sessionId, guestUid) => portalReq('/api/world-share/kick', { method: 'POST', body: { sessionId, guestUid } }),
   stopWorldShare: (sessionId) => portalReq('/api/world-share/stop', { method: 'POST', body: { sessionId } }),
+  allocateRelay: (sessionId, region) => portalReq('/api/world-share/allocate-relay', { method: 'POST', body: { sessionId, region } }),
+  registerWorldHost: (sessionId) => portalReq('/api/world-share/register-host', { method: 'POST', body: { sessionId } }),
+  registerWorldGuest: (sessionId, state = 'connected') => portalReq('/api/world-share/register-guest', { method: 'POST', body: { sessionId, state } }),
+  updateWorldSettings: (payload) => portalReq('/api/world-share/settings', { method: 'POST', body: payload }),
+  invitePartyToWorld: (sessionId) => portalReq('/api/world-share/invite-party', { method: 'POST', body: { sessionId } }),
+  getWorldInvitations: () => portalReq('/api/world-share/invitations'),
+  getWorldMembers: (sessionId) => portalReq(`/api/world-share/members${sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : ''}`),
+  revokeAllWorldInvites: (sessionId) => portalReq('/api/world-share/revoke-all', { method: 'POST', body: { sessionId } }),
+  requestWorldJoinAuth: (inviteId, inviteSecret) => portalReq('/api/world-share/join-auth', { method: 'POST', body: { inviteId, inviteSecret, protocolVersion: 1 } }),
 }

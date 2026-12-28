@@ -23,55 +23,123 @@ import net.minecraft.util.Identifier;
 
 public final class NotificationService {
     private static final Identifier HUD_LAYER_ID = Identifier.of("abyss_essentials", "notifications");
-    private static final long POLL_INTERVAL_MS = 25_000;
+    private static final int MAX_SEEN_IDS = 1024;
     private static final long INVITE_POPUP_TTL_MS = 15_000;
     private static final ArrayDeque<Toast> TOASTS = new ArrayDeque<>();
     private static final ArrayDeque<InvitePopup> INVITE_POPUPS = new ArrayDeque<>();
     private static final Map<String, Boolean> ONLINE = new HashMap<>();
-    private static final Set<String> REQUESTS = new HashSet<>();
-    private static final Set<String> MESSAGES = new HashSet<>();
-    private static final Set<String> PARTY_INVITES = new HashSet<>();
-    private static final Set<String> WORLD_INVITES = new HashSet<>();
+    private static final Set<String> REQUESTS = boundedSet();
+    private static final Set<String> MESSAGES = boundedSet();
+    private static final Set<String> PARTY_INVITES = boundedSet();
+    private static final Set<String> WORLD_INVITES = boundedSet();
     private static long nextPoll;
     private static boolean pending;
     private static boolean primed;
     private static int errorBackoff = 1;
+    private static volatile int unreadCount;
 
     private NotificationService() {}
+
+    private static Set<String> boundedSet() {
+        return java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(
+                new java.util.LinkedHashMap<>(64, 0.75f, false) {
+                    @Override
+                    protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+                        return size() > MAX_SEEN_IDS;
+                    }
+                }));
+    }
+
+    public static int unreadCount() { return unreadCount; }
+
+    public static void clearUnread() { unreadCount = 0; }
 
     public static void registerHud() {
         HudLayerRegistrationCallback.EVENT.register(drawer ->
                 drawer.attachLayerAfter(IdentifiedLayer.SUBTITLES, HUD_LAYER_ID, NotificationService::render));
     }
 
+    public static void onRealtimeEvent(com.abysslauncher.essentials.social.SocialModels.SocialEvent evt) {
+        if (evt == null) return;
+        JsonObject d = evt.data() == null ? new JsonObject() : evt.data();
+        switch (evt.type()) {
+            case "friend_request_received" -> {
+                if (!NotificationPrefs.isMuted(NotificationPrefs.Kind.FRIEND_REQUEST)) {
+                    JsonObject req = d.has("request") && d.get("request").isJsonObject() ? d.getAsJsonObject("request") : d;
+                    push("Friend request", string(req, "fromUsername") + " sent a request", 0xFFFF6E57);
+                    unreadCount++;
+                }
+            }
+            case "friendship_created" -> {
+                push("Friend added", "You have a new friend!", 0xFF34D399);
+                unreadCount++;
+            }
+            case "message_created" -> {
+                if (!NotificationPrefs.isMuted(NotificationPrefs.Kind.MESSAGE)) {
+                    JsonObject msg = d.has("message") && d.get("message").isJsonObject() ? d.getAsJsonObject("message") : d;
+                    String id = string(msg, "id");
+                    if (id.isBlank() || MESSAGES.add(id)) {
+                        push("New message", string(msg, "body"), 0xFFFFA263);
+                        unreadCount++;
+                    }
+                }
+            }
+            case "party_invitation_received" -> {
+                if (!NotificationPrefs.isMuted(NotificationPrefs.Kind.PARTY_INVITE)) {
+                    String fromName = string(d, "fromUsername");
+                    if (fromName.isBlank()) fromName = "A friend";
+                    push("Party invite", fromName + " invited you to a party", 0xFF22D3EE);
+                    unreadCount++;
+                }
+            }
+            case "party_member_joined" -> {
+                String name = string(d, "username");
+                push("Party update", (name.isBlank() ? "A player" : name) + " joined the party", 0xFF34D399);
+            }
+            case "party_leader_changed" -> push("Party leader", "Party leadership was transferred", 0xFFFBBF24);
+            case "party_disbanded" -> push("Party closed", "The party was disbanded", 0xFFF87171);
+            default -> {}
+        }
+    }
+
     public static void tick(MinecraftClient client) {
         boolean activeContext = client.player != null || client.currentScreen instanceof MultiplayerScreen;
+        long pollInterval = com.abysslauncher.essentials.social.SocialRealtimeClient.shared().recommendedPollIntervalMs();
         if (!activeContext || pending || System.currentTimeMillis() < nextPoll) return;
-        if (!NotificationPrefs.hasEnabledCategory()) { nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS; return; }
+        if (!NotificationPrefs.hasEnabledCategory()) { nextPoll = System.currentTimeMillis() + pollInterval; return; }
         var optional = PortalSession.read();
         if (optional.isEmpty()) {
             primed = false;
             ONLINE.clear(); REQUESTS.clear(); MESSAGES.clear(); PARTY_INVITES.clear(); WORLD_INVITES.clear();
             INVITE_POPUPS.clear();
             WorldInviteInbox.clear();
-            nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS;
+            unreadCount = 0;
+            com.abysslauncher.essentials.social.SocialRealtimeClient.shared().stop();
+            nextPoll = System.currentTimeMillis() + pollInterval;
             return;
         }
-        pending = true;
         PortalSession session = optional.get();
+        if (com.abysslauncher.essentials.social.SocialRealtimeClient.shared().state()
+                == com.abysslauncher.essentials.social.SocialRealtimeClient.State.DISCONNECTED && !PortalApi.isAuthExpired()) {
+            com.abysslauncher.essentials.social.SocialRealtimeClient.shared().start(session,
+                    evt -> client.execute(() -> onRealtimeEvent(evt)));
+        }
+        pending = true;
         new LauncherApi(new PortalApi(session)).bootstrap().whenComplete((data, failure) -> client.execute(() -> {
             pending = false;
-            nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS;
+            long nextInterval = com.abysslauncher.essentials.social.SocialRealtimeClient.shared().recommendedPollIntervalMs();
+            nextPoll = System.currentTimeMillis() + nextInterval;
             if (failure == null && data != null && data.isJsonObject()) {
                 errorBackoff = 1;
                 observe(data.getAsJsonObject());
             } else if (PortalApi.isAuthFailure(failure)) {
                 errorBackoff = 12;
-                nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS * errorBackoff;
+                nextPoll = System.currentTimeMillis() + nextInterval * errorBackoff;
+                com.abysslauncher.essentials.social.SocialRealtimeClient.shared().stop();
                 push("Abyss session expired", "Sign in again in Abyss Launcher", 0xFFF87171);
             } else {
                 errorBackoff = Math.min(errorBackoff * 2, 12);
-                nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS * errorBackoff;
+                nextPoll = System.currentTimeMillis() + nextInterval * errorBackoff;
             }
         }));
     }
