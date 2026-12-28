@@ -31,8 +31,9 @@ ANIM_DIR = ASSET_BASE / "animations" / "cosmetics"
 MAT_DIR = ASSET_BASE / "materials" / "cosmetics"
 CATALOG_DIR = ASSET_BASE / "catalog"
 
-ATLAS_W = 64
-ATLAS_H = 64
+ATLAS_W = 128
+ATLAS_H = 128
+QUAD = ATLAS_W // 2  # 64px per semantic quadrant
 
 
 # ---------------------------------------------------------------------------
@@ -90,18 +91,19 @@ def paint_cosmetic_texture(
     pattern: str,
     translucent: bool = False,
 ) -> Tuple[str, int]:
-    """Generate a rich 64x64 procedural UV atlas split into 4 semantic regions:
-    - [0..31, 0..31]  Primary surface (shaded panels/stripes/noise/bevels)
-    - [32..63, 0..31] Accent / trim / feather / blade surface
-    - [0..31, 32..63] Secondary / dark metal / leather / strap surface
-    - [32..63, 32..63] Emissive core / eyes / gems / rune glyphs
+    """Generate a crisp 128x128 painterly RGBA UV atlas split into 4 semantic 64x64 quadrants:
+    - [0..63, 0..63]     Primary surface (high-detail material + AO + bevels + specular)
+    - [64..127, 0..63]   Accent / filigree / feather-tip / blade trim surface
+    - [0..63, 64..127]   Secondary / dark armor / stitched leather / strap surface
+    - [64..127, 64..127] Emissive core / eyes / gems / rune sigil glow
     """
     buf = bytearray(ATLAS_W * ATLAS_H * 4)
     seed = int(hashlib.sha256(cosmetic_id.encode()).hexdigest()[:8], 16)
-    p = hex_to_rgba(primary, 215 if translucent else 255)
-    a = hex_to_rgba(accent, 230 if translucent else 255)
+    p = hex_to_rgba(primary, 222 if translucent else 255)
+    a = hex_to_rgba(accent, 236 if translucent else 255)
     s = hex_to_rgba(secondary, 255)
-    em = lerp_rgb(a, (255, 255, 255, 255), 0.35)
+    em = lerp_rgb(a, (255, 255, 255, 255), 0.42)
+    qmax = float(QUAD - 1)
 
     def put(x: int, y: int, c: Tuple[int, int, int, int]) -> None:
         idx = (y * ATLAS_W + x) * 4
@@ -116,103 +118,132 @@ def paint_cosmetic_texture(
         return ((h ^ (h >> 16)) & 0xFF) / 255.0
 
     def edge_ao(lx: int, ly: int) -> float:
-        d = min(lx, 31 - lx, ly, 31 - ly)
-        if d == 0:
-            return 0.62
-        if d == 1:
+        d = min(lx, QUAD - 1 - lx, ly, QUAD - 1 - ly)
+        if d <= 1:
+            return 0.60
+        if d <= 3:
             return 0.78
-        if d == 2:
+        if d <= 5:
             return 0.90
         return 1.0
 
     for y in range(ATLAS_H):
         for x in range(ATLAS_W):
-            n = (noise(x, y, 3) - 0.5) * 0.14
-            n2 = (noise(x // 2, y // 2, 11) - 0.5) * 0.10
-            if x < 32 and y < 32:
-                # Primary quadrant: rich painterly material + AO + rim highlight
+            n = (noise(x, y, 3) - 0.5) * 0.13
+            n2 = (noise(x // 2, y // 2, 11) - 0.5) * 0.09
+            n4 = (noise(x // 4, y // 4, 19) - 0.5) * 0.08
+            if x < QUAD and y < QUAD:
+                # Primary quadrant: rich high-detail painterly material + edge AO + rim specular
                 ao = edge_ao(x, y)
-                grad = 0.80 + 0.34 * (1.0 - y / 31.0)
-                spec = max(0.0, 1.0 - math.hypot(x - 9.0, y - 8.0) / 14.0) ** 2.2
+                grad = 0.78 + 0.36 * (1.0 - y / qmax)
+                spec = max(0.0, 1.0 - math.hypot(x - 18.0, y - 16.0) / 28.0) ** 2.4
+                rim_tl = 0.12 if (x in (2, 3) or y in (2, 3)) else 0.0
                 if pattern == "feather":
-                    # Central quill + angled barbules + soft luminous tips
-                    quill = abs(x - 16) <= 1
-                    barb = math.sin((y - abs(x - 16) * 0.85) * 1.15) * 0.14
-                    tip = max(0.0, (y - 20) / 11.0)
-                    c = lerp_rgb(shade_rgb(p, (grad + barb + n * 0.45) * ao), shade_rgb(a, 1.18), tip * 0.55)
+                    # Crisp central rachis quill + layered angled V-barbules + luminous tip fade
+                    cx_off = abs(x - 31.5)
+                    quill = cx_off <= 1.6
+                    barb = math.sin((y - cx_off * 0.92) * 0.95) * 0.16
+                    notch = -0.14 if (abs((y - cx_off * 0.92) % 10.0) < 0.8 and cx_off > 3) else 0.0
+                    tip = max(0.0, (y - 36.0) / 27.0)
+                    c = lerp_rgb(shade_rgb(p, (grad + barb + notch + n * 0.38) * ao + rim_tl), shade_rgb(a, 1.20), tip * 0.62)
                     if quill:
-                        c = lerp_rgb(c, shade_rgb(s, 0.95), 0.45)
-                    c = lerp_rgb(c, (255, 255, 255, c[3]), spec * 0.22)
-                elif pattern == "scale":
-                    # Overlapping staggered rounded dragon/reptile scales
-                    row = y // 6
-                    sx = (x + (row % 2) * 3) % 6
-                    sy = y % 6
-                    d = math.hypot(sx - 2.5, sy - 2.0)
-                    rim = 1.18 if d > 2.4 else (0.72 if sy == 5 else 1.02 - d * 0.08)
-                    c = shade_rgb(p, grad * rim * ao + n * 0.5)
+                        c = lerp_rgb(c, shade_rgb(s, 1.05), 0.52)
                     c = lerp_rgb(c, (255, 255, 255, c[3]), spec * 0.28)
+                elif pattern == "scale":
+                    # Staggered scalloped dragon scales with deep crevices & specular crests
+                    row = y // 10
+                    sx = (x + (row % 2) * 5) % 10
+                    sy = y % 10
+                    d = math.hypot(sx - 4.5, sy - 3.5)
+                    ridge = 1.20 if (2.6 < d < 4.4 and sy < 6) else (0.64 if sy >= 8 else 1.02 - d * 0.06)
+                    row_tint = 0.96 + (row % 2) * 0.08
+                    c = shade_rgb(p, grad * ridge * row_tint * ao + n * 0.42 + rim_tl)
+                    if d < 1.8 and sy < 4:
+                        c = lerp_rgb(c, a, 0.24)
+                    c = lerp_rgb(c, (255, 255, 255, c[3]), spec * 0.32)
                 elif pattern == "fabric":
-                    # Diagonal twill weave + stitched gold trim inside border
-                    weave = 0.07 if ((x + y) % 3 == 0) else (-0.05 if ((x - y) % 3 == 0) else 0.0)
-                    fold = math.sin(x * 0.42 + n2 * 2.0) * 0.08
-                    c = shade_rgb(p, (grad + weave + fold + n * 0.4) * ao)
-                    if (x == 3 or x == 28 or y == 3 or y == 28) and ((x + y) % 2 == 0):
-                        c = lerp_rgb(c, a, 0.55)
+                    # Crisp twill weave + draped fold lighting + stitched accent border
+                    weave = 0.06 if ((x + y) % 4 == 0) else (-0.05 if ((x - y) % 4 == 0) else 0.0)
+                    fold = math.sin(x * 0.22 + n4 * 2.5) * 0.10 + math.sin(y * 0.14) * 0.05
+                    c = shade_rgb(p, (grad + weave + fold + n * 0.32) * ao + rim_tl)
+                    border_band = (x in (6, 57) or y in (6, 57))
+                    stitch = (x in (9, 54) and y % 5 < 3) or (y in (9, 54) and x % 5 < 3)
+                    if border_band:
+                        c = lerp_rgb(c, s, 0.36)
+                    if stitch:
+                        c = lerp_rgb(c, a, 0.65)
                 elif pattern == "metal":
-                    # Brushed steel sheen + crisp bevel highlight + corner rivets
-                    streak = math.sin((x * 0.65 + y * 0.12) + n2) * 0.11
-                    bevel = 0.24 if (x in (1, 2) or y in (1, 2)) else (-0.16 if (x in (29, 30) or y in (29, 30)) else 0.0)
-                    rivet = (x in (5, 26) and y in (5, 26))
-                    c = shade_rgb(p, (0.84 + 0.26 * math.sin((x + y) * 0.20) + streak + bevel + n * 0.25) * ao)
-                    if rivet:
-                        c = lerp_rgb(a, (255, 255, 255, c[3]), 0.45)
-                    c = lerp_rgb(c, (255, 255, 255, c[3]), spec * 0.42)
+                    # Anodized brushed steel + crisp diagonal reflection band + chamfer rivets
+                    streak = math.sin((x * 0.45 + y * 0.08) + n2 * 1.6) * 0.09
+                    sheen = max(0.0, 1.0 - abs((x * 0.72 + y * 0.68) - 42.0) / 14.0) ** 2.0
+                    bevel = 0.24 if (x in (2, 3, 4) or y in (2, 3, 4)) else (-0.18 if (x in (59, 60, 61) or y in (59, 60, 61)) else 0.0)
+                    rivet_d = min(
+                        math.hypot(x - 10, y - 10),
+                        math.hypot(x - 53, y - 10),
+                        math.hypot(x - 10, y - 53),
+                        math.hypot(x - 53, y - 53),
+                    )
+                    c = shade_rgb(p, (0.82 + 0.22 * math.sin((x + y) * 0.12) + streak + bevel + n * 0.20) * ao)
+                    c = lerp_rgb(c, (255, 255, 255, c[3]), sheen * 0.30 + spec * 0.34)
+                    if rivet_d < 2.2:
+                        c = lerp_rgb(a, (255, 255, 255, c[3]), 0.55 if rivet_d < 1.1 else 0.15)
+                    elif rivet_d < 3.2:
+                        c = shade_rgb(c, 0.55)
                 elif pattern == "crystal":
-                    # Sharp diagonal faceted gem planes + bright refraction glint
-                    facet = ((x * 5 - y * 3) % 13) / 13.0
-                    facet2 = ((x * 2 + y * 7) % 11) / 11.0
-                    c = lerp_rgb(shade_rgb(p, 0.72 * ao), shade_rgb(a, 1.24), facet * 0.55 + facet2 * 0.25)
-                    if abs(x + y - 22) <= 1 or abs(x - y - 4) <= 0:
-                        c = lerp_rgb(c, (255, 255, 255, c[3]), 0.65)
+                    # Sharp faceted diamond planes + internal prism refraction + caustic glint
+                    facet = ((x * 5 - y * 3) % 21) / 21.0
+                    facet2 = ((x * 2 + y * 7) % 17) / 17.0
+                    prism = max(0.0, 1.0 - abs((x - y) - 6) / 6.0)
+                    c = lerp_rgb(shade_rgb(p, 0.70 * ao), shade_rgb(a, 1.24), facet * 0.50 + facet2 * 0.28)
+                    if abs(x + y - 46) <= 2 or abs(x * 0.8 - y - 4) <= 1.2:
+                        c = lerp_rgb(c, (255, 255, 255, c[3]), 0.74)
+                    else:
+                        c = lerp_rgb(c, (220, 245, 255, c[3]), prism * 0.32 + spec * 0.28)
                 elif pattern == "wood":
-                    # Warm organic wood grain + darker plank seams
-                    grain = math.sin(y * 0.68 + noise(x // 4, y // 4, 7) * 2.8) * 0.13
-                    seam = 0.68 if (y % 10 == 0) else 1.0
-                    c = shade_rgb(p, (grad + grain + n * 0.45) * seam * ao)
+                    # Layered organic wood rings + plank bevel seams
+                    grain = math.sin(y * 0.42 + noise(x // 6, y // 6, 7) * 3.4) * 0.13
+                    seam = 0.62 if (y % 16 in (0, 1)) else (1.10 if y % 16 == 2 else 1.0)
+                    c = shade_rgb(p, (grad + grain + n * 0.40) * seam * ao + rim_tl)
                 else:
-                    c = shade_rgb(p, (grad + n) * ao)
+                    c = shade_rgb(p, (grad + n + n4) * ao + rim_tl)
                 put(x, y, c)
-            elif x >= 32 and y < 32:
-                # Accent / trim quadrant with embossed chevron sheen + specular
-                lx, ly = x - 32, y
+            elif x >= QUAD and y < QUAD:
+                # Accent / ornate trim quadrant: embossed chevron filigree + specular gleam
+                lx, ly = x - QUAD, y
                 ao = edge_ao(lx, ly)
-                chev = 0.16 * math.sin((abs(lx - 15.5) + ly) * 0.52)
-                spec = max(0.0, 1.0 - math.hypot(lx - 10.0, ly - 9.0) / 13.0) ** 2.0
-                c = shade_rgb(a, (0.94 + chev + n * 0.35) * ao)
-                c = lerp_rgb(c, (255, 255, 255, c[3]), spec * 0.35)
+                chev = 0.18 * math.sin((abs(lx - 31.5) + ly) * 0.34)
+                filigree = (lx in (5, 58) or ly in (5, 58))
+                spec = max(0.0, 1.0 - math.hypot(lx - 20.0, ly - 18.0) / 26.0) ** 2.2
+                c = shade_rgb(a, (0.94 + chev + n * 0.28) * ao)
+                if filigree:
+                    c = lerp_rgb(c, (255, 255, 255, c[3]), 0.34)
+                c = lerp_rgb(c, (255, 255, 255, c[3]), spec * 0.38)
                 put(x, y, c)
-            elif x < 32 and y >= 32:
-                # Secondary / leather / dark armor quadrant with stitched seams & buckles
-                lx, ly = x, y - 32
+            elif x < QUAD and y >= QUAD:
+                # Secondary / armored leather quadrant with stitched seams & metal studs
+                lx, ly = x, y - QUAD
                 ao = edge_ao(lx, ly)
-                stitch = ((ly in (4, 27) and lx % 4 < 2) or (lx in (4, 27) and ly % 4 < 2))
-                c = shade_rgb(s, (0.90 + n2 + n * 0.5) * ao)
+                stitch = ((ly in (7, 56) and lx % 6 < 3) or (lx in (7, 56) and ly % 6 < 3))
+                panel_seam = (lx == 31 or ly == 31)
+                c = shade_rgb(s, (0.92 + n2 + n4 + n * 0.38) * ao)
+                if panel_seam:
+                    c = shade_rgb(c, 0.72)
                 if stitch:
-                    c = lerp_rgb(c, a, 0.50)
+                    c = lerp_rgb(c, a, 0.56)
                 put(x, y, c)
             else:
-                # Emissive core quadrant: intense white-hot center + outer rune ring
-                lx, ly = x - 32, y - 32
-                dx = (lx - 15.5) / 15.5
-                dy = (ly - 15.5) / 15.5
+                # Emissive core quadrant: white-hot radiant center + arcane rune ring + ticks
+                lx, ly = x - QUAD, y - QUAD
+                dx = (lx - 31.5) / 31.5
+                dy = (ly - 31.5) / 31.5
                 dist = math.sqrt(dx * dx + dy * dy)
-                glow = max(0.0, 1.0 - dist * 0.85) ** 1.4
-                ring = max(0.0, 1.0 - abs(dist - 0.68) * 9.0)
+                ang = math.atan2(dy, dx)
+                glow = max(0.0, 1.0 - dist * 0.82) ** 1.35
+                ring = max(0.0, 1.0 - abs(dist - 0.68) * 13.0)
+                ticks = (0.56 < dist < 0.80) and (abs(math.sin(ang * 4.0)) < 0.14)
                 c = lerp_rgb(a, em, glow)
-                c = lerp_rgb(c, (255, 255, 255, 255), (glow ** 2.4) * 0.72 + ring * 0.38)
-                c = (c[0], c[1], c[2], 255)
-                put(x, y, c)
+                c = lerp_rgb(c, (255, 255, 255, 255), (glow ** 2.2) * 0.78 + ring * 0.48 + (0.40 if ticks else 0.0))
+                put(x, y, (c[0], c[1], c[2], 255))
 
     png_bytes = write_png(path, ATLAS_W, ATLAS_H, buf)
     return hashlib.sha256(png_bytes).hexdigest(), len(png_bytes)
@@ -223,21 +254,20 @@ def paint_cosmetic_texture(
 # ---------------------------------------------------------------------------
 
 def _uv_box(region: str) -> Dict[str, Any]:
-    """Return explicit per-face UV dict pointing into one of the 4 atlas quadrants."""
+    """Return distinct per-face UV crops inside each 64x64 atlas quadrant so faces never look flat/smeared."""
     rx, ry = {
         "primary": (0, 0),
-        "accent": (32, 0),
-        "secondary": (0, 32),
-        "emissive": (32, 32),
+        "accent": (QUAD, 0),
+        "secondary": (0, QUAD),
+        "emissive": (QUAD, QUAD),
     }[region]
-    # Use inset margin of 2px so linear/mipmap bleeding never crosses quadrants.
     return {
-        "north": {"uv": [rx + 2, ry + 2], "uv_size": [28, 28]},
-        "south": {"uv": [rx + 2, ry + 2], "uv_size": [28, 28]},
-        "east": {"uv": [rx + 2, ry + 2], "uv_size": [28, 28]},
-        "west": {"uv": [rx + 2, ry + 2], "uv_size": [28, 28]},
-        "up": {"uv": [rx + 2, ry + 2], "uv_size": [28, 28]},
-        "down": {"uv": [rx + 2, ry + 2], "uv_size": [28, 28]},
+        "north": {"uv": [rx + 4, ry + 4], "uv_size": [56, 56]},
+        "south": {"uv": [rx + 6, ry + 6], "uv_size": [52, 52]},
+        "east":  {"uv": [rx + 2, ry + 4], "uv_size": [38, 56]},
+        "west":  {"uv": [rx + 24, ry + 4], "uv_size": [38, 56]},
+        "up":    {"uv": [rx + 4, ry + 2], "uv_size": [56, 36]},
+        "down":  {"uv": [rx + 4, ry + 28], "uv_size": [56, 32]},
     }
 
 
@@ -298,16 +328,24 @@ def build_animation(cosmetic_id: str, anim_type: str) -> Dict[str, Any]:
                     "loop": True,
                     "animation_length": 2.4,
                     "bones": {
-                        "wing_left": {"rotation": {"0.0": [0, 14, 0], "1.2": [0, 34, 4], "2.4": [0, 14, 0]}},
-                        "wing_right": {"rotation": {"0.0": [0, -14, 0], "1.2": [0, -34, -4], "2.4": [0, -14, 0]}},
+                        "wing_left": {"rotation": {"0.0": [0, 14, -4], "1.2": [0, 38, 6], "2.4": [0, 14, -4]}},
+                        "wing_right": {"rotation": {"0.0": [0, -14, 4], "1.2": [0, -38, -6], "2.4": [0, -14, 4]}},
+                    },
+                },
+                f"animation.abyss.{short}.walk": {
+                    "loop": True,
+                    "animation_length": 0.9,
+                    "bones": {
+                        "wing_left": {"rotation": {"0.0": [-4, 16, -6], "0.45": [6, 48, 12], "0.9": [-4, 16, -6]}},
+                        "wing_right": {"rotation": {"0.0": [-4, -16, 6], "0.45": [6, -48, -12], "0.9": [-4, -16, 6]}},
                     },
                 },
                 f"animation.abyss.{short}.special": {
                     "loop": True,
-                    "animation_length": 0.9,
+                    "animation_length": 0.7,
                     "bones": {
-                        "wing_left": {"rotation": {"0.0": [4, 8, -4], "0.45": [-8, 52, 10], "0.9": [4, 8, -4]}},
-                        "wing_right": {"rotation": {"0.0": [4, -8, 4], "0.45": [-8, -52, -10], "0.9": [4, -8, 4]}},
+                        "wing_left": {"rotation": {"0.0": [6, 8, -8], "0.35": [-10, 56, 14], "0.7": [6, 8, -8]}},
+                        "wing_right": {"rotation": {"0.0": [6, -8, 8], "0.35": [-10, -56, -14], "0.7": [6, -8, 8]}},
                     },
                 },
             },
@@ -334,18 +372,36 @@ def build_animation(cosmetic_id: str, anim_type: str) -> Dict[str, Any]:
             "animations": {
                 f"animation.abyss.{short}.idle": {
                     "loop": True,
-                    "animation_length": 2.6,
+                    "animation_length": 2.4,
                     "bones": {
                         "root": {
-                            "position": {"0.0": [0, 0, 0], "1.3": [0, 1.4, 0], "2.6": [0, 0, 0]},
-                            "rotation": {"0.0": [0, 0, 0], "1.3": [0, 12, 0], "2.6": [0, 0, 0]},
-                        }
+                            "position": {"0.0": [0, 0, 0], "1.2": [0, 1.5, 0], "2.4": [0, 0, 0]},
+                            "rotation": {"0.0": [0, -6, 0], "1.2": [0, 10, 4], "2.4": [0, -6, 0]},
+                        },
+                        "wing_left": {"rotation": {"0.0": [0, 0, -10], "0.6": [0, 0, 26], "1.2": [0, 0, -10], "1.8": [0, 0, 26], "2.4": [0, 0, -10]}},
+                        "wing_right": {"rotation": {"0.0": [0, 0, 10], "0.6": [0, 0, -26], "1.2": [0, 0, 10], "1.8": [0, 0, -26], "2.4": [0, 0, 10]}},
+                    },
+                },
+                f"animation.abyss.{short}.walk": {
+                    "loop": True,
+                    "animation_length": 0.8,
+                    "bones": {
+                        "root": {
+                            "position": {"0.0": [0, 0, 0], "0.4": [0, 1.8, 0], "0.8": [0, 0, 0]},
+                            "rotation": {"0.0": [10, -8, 0], "0.4": [14, 8, 0], "0.8": [10, -8, 0]},
+                        },
+                        "wing_left": {"rotation": {"0.0": [0, 0, -24], "0.2": [0, 0, 38], "0.4": [0, 0, -24], "0.6": [0, 0, 38], "0.8": [0, 0, -24]}},
+                        "wing_right": {"rotation": {"0.0": [0, 0, 24], "0.2": [0, 0, -38], "0.4": [0, 0, 24], "0.6": [0, 0, -38], "0.8": [0, 0, 24]}},
                     },
                 },
                 f"animation.abyss.{short}.special": {
                     "loop": True,
-                    "animation_length": 1.6,
-                    "bones": {"root": {"rotation": {"0.0": [0, 0, 0], "0.8": [0, 180, 6], "1.6": [0, 360, 0]}}},
+                    "animation_length": 1.2,
+                    "bones": {
+                        "root": {"rotation": {"0.0": [0, 0, 0], "0.6": [0, 180, 6], "1.2": [0, 360, 0]}},
+                        "wing_left": {"rotation": {"0.0": [0, 0, -30], "0.3": [0, 0, 42], "0.6": [0, 0, -30], "0.9": [0, 0, 42], "1.2": [0, 0, -30]}},
+                        "wing_right": {"rotation": {"0.0": [0, 0, 30], "0.3": [0, 0, -42], "0.6": [0, 0, 30], "0.9": [0, 0, -42], "1.2": [0, 0, 30]}},
+                    },
                 },
             },
         }
@@ -377,6 +433,11 @@ def build_animation(cosmetic_id: str, anim_type: str) -> Dict[str, Any]:
                     "animation_length": 2.8,
                     "bones": {"cape_lower": {"rotation": {"0.0": [6, 0, 0], "1.4": [14, 0, 0], "2.8": [6, 0, 0]}}},
                 },
+                f"animation.abyss.{short}.walk": {
+                    "loop": True,
+                    "animation_length": 0.9,
+                    "bones": {"cape_lower": {"rotation": {"0.0": [18, 0, -3], "0.45": [30, 0, 3], "0.9": [18, 0, -3]}}},
+                },
                 f"animation.abyss.{short}.special": {
                     "loop": True,
                     "animation_length": 1.2,
@@ -406,19 +467,49 @@ def build_animation(cosmetic_id: str, anim_type: str) -> Dict[str, Any]:
             "animations": {
                 f"animation.abyss.{short}.idle": {
                     "loop": True,
-                    "animation_length": 2.2,
+                    "animation_length": 1.8,
                     "bones": {
-                        "root": {"position": {"0.0": [0, 0, 0], "1.1": [0, 1.1, 0], "2.2": [0, 0, 0]}},
-                        "tail": {"rotation": {"0.0": [0, -14, 0], "1.1": [0, 14, 0], "2.2": [0, -14, 0]}},
-                        "wings": {"rotation": {"0.0": [0, 0, -8], "1.1": [0, 0, 18], "2.2": [0, 0, -8]}},
+                        "root": {"position": {"0.0": [0, 0, 0], "0.9": [0, 1.3, 0], "1.8": [0, 0, 0]},
+                                 "rotation": {"0.0": [0, -5, 0], "0.9": [0, 5, 0], "1.8": [0, -5, 0]}},
+                        "tail": {"rotation": {"0.0": [0, -16, 0], "0.9": [0, 16, 0], "1.8": [0, -16, 0]}},
+                        "wing_left": {"rotation": {"0.0": [0, 0, -18], "0.45": [0, 0, 32], "0.9": [0, 0, -18], "1.35": [0, 0, 32], "1.8": [0, 0, -18]}},
+                        "wing_right": {"rotation": {"0.0": [0, 0, 18], "0.45": [0, 0, -32], "0.9": [0, 0, 18], "1.35": [0, 0, -32], "1.8": [0, 0, 18]}},
+                        "leg_left": {"rotation": {"0.0": [-6, 0, 0], "0.9": [6, 0, 0], "1.8": [-6, 0, 0]}},
+                        "leg_right": {"rotation": {"0.0": [6, 0, 0], "0.9": [-6, 0, 0], "1.8": [6, 0, 0]}},
+                        "leg_fl": {"rotation": {"0.0": [-8, 0, 0], "0.9": [8, 0, 0], "1.8": [-8, 0, 0]}},
+                        "leg_fr": {"rotation": {"0.0": [8, 0, 0], "0.9": [-8, 0, 0], "1.8": [8, 0, 0]}},
+                        "leg_bl": {"rotation": {"0.0": [8, 0, 0], "0.9": [-8, 0, 0], "1.8": [8, 0, 0]}},
+                        "leg_br": {"rotation": {"0.0": [-8, 0, 0], "0.9": [8, 0, 0], "1.8": [-8, 0, 0]}},
+                    },
+                },
+                f"animation.abyss.{short}.walk": {
+                    "loop": True,
+                    "animation_length": 0.6,
+                    "bones": {
+                        "root": {"position": {"0.0": [0, 0, 0], "0.15": [0, 1.5, 0], "0.3": [0, 0.2, 0], "0.45": [0, 1.5, 0], "0.6": [0, 0, 0]},
+                                 "rotation": {"0.0": [8, 0, -4], "0.3": [10, 0, 4], "0.6": [8, 0, -4]}},
+                        "tail": {"rotation": {"0.0": [8, -32, 0], "0.3": [14, 32, 0], "0.6": [8, -32, 0]}},
+                        "wing_left": {"rotation": {"0.0": [0, 0, -34], "0.15": [0, 0, 46], "0.3": [0, 0, -34], "0.45": [0, 0, 46], "0.6": [0, 0, -34]}},
+                        "wing_right": {"rotation": {"0.0": [0, 0, 34], "0.15": [0, 0, -46], "0.3": [0, 0, 34], "0.45": [0, 0, -46], "0.6": [0, 0, 34]}},
+                        "leg_left": {"rotation": {"0.0": [-32, 0, 0], "0.3": [32, 0, 0], "0.6": [-32, 0, 0]}},
+                        "leg_right": {"rotation": {"0.0": [32, 0, 0], "0.3": [-32, 0, 0], "0.6": [32, 0, 0]}},
+                        "leg_fl": {"rotation": {"0.0": [-36, 0, 0], "0.3": [36, 0, 0], "0.6": [-36, 0, 0]}},
+                        "leg_fr": {"rotation": {"0.0": [36, 0, 0], "0.3": [-36, 0, 0], "0.6": [36, 0, 0]}},
+                        "leg_bl": {"rotation": {"0.0": [36, 0, 0], "0.3": [-36, 0, 0], "0.6": [36, 0, 0]}},
+                        "leg_br": {"rotation": {"0.0": [-36, 0, 0], "0.3": [36, 0, 0], "0.6": [-36, 0, 0]}},
                     },
                 },
                 f"animation.abyss.{short}.special": {
                     "loop": True,
-                    "animation_length": 1.1,
+                    "animation_length": 0.9,
                     "bones": {
-                        "root": {"rotation": {"0.0": [0, 0, 0], "0.55": [0, 180, 0], "1.1": [0, 360, 0]}},
-                        "tail": {"rotation": {"0.0": [0, -25, 0], "0.55": [0, 25, 0], "1.1": [0, -25, 0]}},
+                        "root": {"position": {"0.0": [0, 0, 0], "0.45": [0, 2.4, 0], "0.9": [0, 0, 0]},
+                                 "rotation": {"0.0": [0, 0, 0], "0.45": [0, 180, 0], "0.9": [0, 360, 0]}},
+                        "tail": {"rotation": {"0.0": [0, -34, 0], "0.45": [0, 34, 0], "0.9": [0, -34, 0]}},
+                        "wing_left": {"rotation": {"0.0": [0, 0, -40], "0.22": [0, 0, 52], "0.45": [0, 0, -40], "0.67": [0, 0, 52], "0.9": [0, 0, -40]}},
+                        "wing_right": {"rotation": {"0.0": [0, 0, 40], "0.22": [0, 0, -52], "0.45": [0, 0, 40], "0.67": [0, 0, -52], "0.9": [0, 0, 40]}},
+                        "leg_left": {"rotation": {"0.0": [-24, 0, 0], "0.45": [24, 0, 0], "0.9": [-24, 0, 0]}},
+                        "leg_right": {"rotation": {"0.0": [24, 0, 0], "0.45": [-24, 0, 0], "0.9": [24, 0, 0]}},
                     },
                 },
             },
@@ -430,7 +521,7 @@ def build_animation(cosmetic_id: str, anim_type: str) -> Dict[str, Any]:
             f"animation.abyss.{short}.idle": {
                 "loop": True,
                 "animation_length": 3.2,
-                "bones": {"root": {"position": {"0.0": [0, 0, 0], "1.6": [0, 0.2, 0], "3.2": [0, 0, 0]}}},
+                "bones": {"root": {"position": {"0.0": [0, 0, 0], "1.6": [0, 0.25, 0], "3.2": [0, 0, 0]}}},
             }
         },
     }
@@ -866,85 +957,123 @@ def _spec_back(cid: str) -> List[Dict[str, Any]]:
 
 
 def _spec_pet(cid: str) -> List[Dict[str, Any]]:
-    # Positioned around shoulder (+X = 10.5, Y = -5.5, Z = -0.5)
+    # Centered around local pet anchor (ox, oy, oz); PetMotionController orbits & walks it around the player!
     ox, oy, oz = 10.5, -5.5, -0.5
     if cid == "pet_star_drone":
         return [
             bone("root", [
                 cube(ox - 2.4, oy - 2.4, oz - 2.4, 4.8, 4.8, 4.8, "primary"),
-                cube(ox - 1.4, oy - 1.2, oz - 2.8, 2.8, 2.0, 0.6, "emissive"),
+                cube(ox - 2.6, oy - 0.6, oz - 2.6, 5.2, 1.2, 5.2, "secondary"),
+                cube(ox - 1.5, oy - 1.3, oz - 2.8, 3.0, 2.2, 0.5, "emissive"),
+                cube(ox - 0.9, oy - 0.7, oz - 3.0, 0.7, 0.7, 0.3, "accent"),
                 cube(ox - 0.5, oy - 4.4, oz - 0.5, 1.0, 2.1, 1.0, "secondary"),
-                cube(ox - 0.9, oy - 5.2, oz - 0.9, 1.8, 1.0, 1.8, "emissive"),
+                cube(ox - 1.0, oy - 5.3, oz - 1.0, 2.0, 1.1, 2.0, "emissive"),
             ], pivot=[ox, oy, oz]),
-            bone("wings", [
-                cube(ox - 5.0, oy - 0.6, oz - 0.8, 2.6, 1.2, 1.6, "accent"),
-                cube(ox + 2.4, oy - 0.6, oz - 0.8, 2.6, 1.2, 1.6, "accent"),
-            ], pivot=[ox, oy, oz]),
+            bone("wing_left", [
+                cube(ox - 5.6, oy - 0.7, oz - 0.9, 3.2, 1.4, 1.8, "accent"),
+                cube(ox - 7.0, oy - 0.4, oz - 0.5, 1.6, 0.8, 1.0, "emissive"),
+            ], pivot=[ox - 2.4, oy, oz]),
+            bone("wing_right", [
+                cube(ox + 2.4, oy - 0.7, oz - 0.9, 3.2, 1.4, 1.8, "accent"),
+                cube(ox + 5.4, oy - 0.4, oz - 0.5, 1.6, 0.8, 1.0, "emissive"),
+            ], pivot=[ox + 2.4, oy, oz]),
             bone("tail", [
-                cube(ox - 1.4, oy + 2.2, oz - 1.4, 2.8, 1.0, 2.8, "secondary"),
+                cube(ox - 1.5, oy + 2.2, oz - 1.5, 3.0, 1.0, 3.0, "secondary"),
+                cube(ox - 1.0, oy + 3.0, oz - 1.0, 2.0, 0.9, 2.0, "emissive"),
             ], pivot=[ox, oy + 2.2, oz]),
         ]
     if cid == "pet_mini_chick":
         return [
             bone("root", [
                 cube(ox - 2.3, oy - 2.0, oz - 2.3, 4.6, 4.4, 4.6, "primary"),
-                cube(ox - 1.0, oy + 0.0, oz - 3.5, 2.0, 1.2, 1.3, "accent"),
+                cube(ox - 2.0, oy - 2.4, oz - 2.0, 4.0, 0.6, 4.0, "primary"),
+                cube(ox - 1.0, oy + 0.0, oz - 3.6, 2.0, 1.2, 1.4, "accent"),
                 cube(ox - 1.6, oy - 1.0, oz - 2.6, 0.9, 0.9, 0.4, "secondary"),
                 cube(ox + 0.7, oy - 1.0, oz - 2.6, 0.9, 0.9, 0.4, "secondary"),
-                cube(ox - 0.5, oy - 3.2, oz - 0.6, 1.0, 1.3, 1.6, "accent"),
-                cube(ox - 1.6, oy + 2.4, oz - 1.0, 1.0, 1.0, 1.6, "accent"),
-                cube(ox + 0.6, oy + 2.4, oz - 1.0, 1.0, 1.0, 1.6, "accent"),
+                cube(ox - 1.5, oy - 1.0, oz - 2.8, 0.35, 0.35, 0.2, "emissive"),
+                cube(ox + 0.8, oy - 1.0, oz - 2.8, 0.35, 0.35, 0.2, "emissive"),
+                cube(ox - 0.5, oy - 3.4, oz - 0.7, 1.0, 1.4, 1.8, "accent"),
             ], pivot=[ox, oy, oz]),
-            bone("wings", [
-                cube(ox - 3.2, oy - 0.4, oz - 1.2, 1.0, 2.2, 2.4, "primary"),
-                cube(ox + 2.2, oy - 0.4, oz - 1.2, 1.0, 2.2, 2.4, "primary"),
-            ], pivot=[ox, oy, oz]),
+            bone("wing_left", [
+                cube(ox - 3.4, oy - 0.5, oz - 1.2, 1.1, 2.4, 2.6, "primary"),
+                cube(ox - 4.0, oy + 0.2, oz - 0.8, 0.7, 1.6, 1.8, "accent"),
+            ], pivot=[ox - 2.3, oy - 0.4, oz]),
+            bone("wing_right", [
+                cube(ox + 2.3, oy - 0.5, oz - 1.2, 1.1, 2.4, 2.6, "primary"),
+                cube(ox + 3.3, oy + 0.2, oz - 0.8, 0.7, 1.6, 1.8, "accent"),
+            ], pivot=[ox + 2.3, oy - 0.4, oz]),
+            bone("leg_left", [cube(ox - 1.6, oy + 2.2, oz - 0.7, 1.0, 1.3, 1.6, "accent")], pivot=[ox - 1.1, oy + 2.2, oz]),
+            bone("leg_right", [cube(ox + 0.6, oy + 2.2, oz - 0.7, 1.0, 1.3, 1.6, "accent")], pivot=[ox + 1.1, oy + 2.2, oz]),
         ]
     if cid == "pet_void_slime":
         return [
             bone("root", [
                 cube(ox - 3.0, oy - 2.2, oz - 3.0, 6.0, 5.0, 6.0, "primary"),
-                cube(ox - 1.7, oy - 1.0, oz - 1.7, 3.4, 3.0, 3.4, "emissive"),
-                cube(ox - 2.0, oy - 0.8, oz - 3.3, 1.1, 1.1, 0.4, "accent"),
-                cube(ox + 0.9, oy - 0.8, oz - 3.3, 1.1, 1.1, 0.4, "accent"),
+                cube(ox - 1.8, oy - 1.1, oz - 1.8, 3.6, 3.2, 3.6, "emissive"),
+                cube(ox - 2.1, oy - 0.9, oz - 3.3, 1.2, 1.2, 0.4, "accent"),
+                cube(ox + 0.9, oy - 0.9, oz - 3.3, 1.2, 1.2, 0.4, "accent"),
+                cube(ox - 1.9, oy - 0.8, oz - 3.5, 0.45, 0.45, 0.2, "emissive"),
+                cube(ox + 1.1, oy - 0.8, oz - 3.5, 0.45, 0.45, 0.2, "emissive"),
                 cube(ox - 1.0, oy + 0.8, oz - 3.2, 2.0, 0.8, 0.4, "secondary"),
-                cube(ox + 1.8, oy - 3.0, oz - 0.4, 1.2, 1.2, 1.2, "emissive"),
+                cube(ox + 1.7, oy - 3.2, oz - 0.6, 1.4, 1.3, 1.4, "emissive"),
+                cube(ox - 2.6, oy - 2.9, oz + 0.8, 1.0, 1.0, 1.0, "accent"),
             ], pivot=[ox, oy, oz]),
         ]
     if cid == "pet_fox_kit":
         return [
             bone("root", [
                 cube(ox - 2.0, oy - 2.6, oz - 2.4, 4.0, 3.4, 3.6, "primary"),
-                cube(ox - 1.0, oy - 0.8, oz - 3.8, 2.0, 1.4, 1.6, "accent"),
-                cube(ox - 2.1, oy - 4.4, oz - 1.0, 1.4, 2.0, 1.0, "primary"),
-                cube(ox + 0.7, oy - 4.4, oz - 1.0, 1.4, 2.0, 1.0, "primary"),
+                cube(ox - 1.1, oy - 0.9, oz - 3.9, 2.2, 1.5, 1.7, "accent"),
+                cube(ox - 0.5, oy - 0.8, oz - 4.1, 1.0, 0.7, 0.4, "secondary"),
+                cube(ox - 2.2, oy - 4.5, oz - 1.0, 1.5, 2.1, 1.0, "primary"),
+                cube(ox + 0.7, oy - 4.5, oz - 1.0, 1.5, 2.1, 1.0, "primary"),
+                cube(ox - 1.9, oy - 4.1, oz - 1.2, 0.9, 1.3, 0.3, "accent"),
+                cube(ox + 1.0, oy - 4.1, oz - 1.2, 0.9, 1.3, 0.3, "accent"),
                 cube(ox - 1.6, oy - 1.6, oz - 2.6, 0.8, 0.8, 0.3, "secondary"),
                 cube(ox + 0.8, oy - 1.6, oz - 2.6, 0.8, 0.8, 0.3, "secondary"),
                 cube(ox - 1.8, oy + 0.8, oz - 1.0, 3.6, 2.6, 4.6, "primary"),
+                cube(ox - 1.9, oy + 0.7, oz - 1.1, 3.8, 0.9, 1.0, "accent"),
             ], pivot=[ox, oy, oz]),
+            bone("leg_fl", [cube(ox - 1.7, oy + 3.2, oz - 0.6, 1.0, 1.8, 1.0, "secondary")], pivot=[ox - 1.2, oy + 3.2, oz - 0.1]),
+            bone("leg_fr", [cube(ox + 0.7, oy + 3.2, oz - 0.6, 1.0, 1.8, 1.0, "secondary")], pivot=[ox + 1.2, oy + 3.2, oz - 0.1]),
+            bone("leg_bl", [cube(ox - 1.7, oy + 3.2, oz + 2.2, 1.0, 1.8, 1.0, "secondary")], pivot=[ox - 1.2, oy + 3.2, oz + 2.7]),
+            bone("leg_br", [cube(ox + 0.7, oy + 3.2, oz + 2.2, 1.0, 1.8, 1.0, "secondary")], pivot=[ox + 1.2, oy + 3.2, oz + 2.7]),
             bone("tail", [
                 cube(ox - 1.2, oy + 0.6, oz + 3.4, 2.4, 2.4, 4.2, "primary"),
-                cube(ox - 1.0, oy + 0.8, oz + 6.8, 2.0, 2.0, 1.6, "accent"),
+                cube(ox - 1.0, oy + 0.8, oz + 6.8, 2.0, 2.0, 1.8, "accent"),
             ], pivot=[ox, oy + 1.6, oz + 3.4]),
         ]
     if cid == "pet_baby_dragon":
         return [
             bone("root", [
                 cube(ox - 2.0, oy - 2.8, oz - 2.6, 4.0, 3.4, 4.0, "primary"),
-                cube(ox - 1.2, oy - 1.4, oz - 4.0, 2.4, 1.8, 1.6, "primary"),
-                cube(ox - 1.8, oy - 4.4, oz - 0.8, 1.0, 2.0, 1.0, "accent"),
-                cube(ox + 0.8, oy - 4.4, oz - 0.8, 1.0, 2.0, 1.0, "accent"),
+                cube(ox - 1.3, oy - 1.5, oz - 4.2, 2.6, 1.9, 1.8, "primary"),
+                cube(ox - 0.8, oy - 1.2, oz - 4.4, 0.5, 0.5, 0.3, "secondary"),
+                cube(ox + 0.3, oy - 1.2, oz - 4.4, 0.5, 0.5, 0.3, "secondary"),
+                cube(ox - 1.8, oy - 4.7, oz - 0.8, 1.0, 2.3, 1.0, "accent"),
+                cube(ox + 0.8, oy - 4.7, oz - 0.8, 1.0, 2.3, 1.0, "accent"),
                 cube(ox - 1.6, oy - 1.8, oz - 2.8, 0.9, 0.9, 0.3, "emissive"),
                 cube(ox + 0.7, oy - 1.8, oz - 2.8, 0.9, 0.9, 0.3, "emissive"),
                 cube(ox - 1.8, oy + 0.6, oz - 1.4, 3.6, 3.2, 4.4, "secondary"),
+                cube(ox - 0.5, oy - 0.2, oz - 0.6, 1.0, 1.0, 3.4, "emissive"),
             ], pivot=[ox, oy, oz]),
-            bone("wings", [
-                cube(ox - 5.2, oy - 0.8, oz + 0.0, 3.4, 2.8, 0.6, "accent", rotation=[0, 0, -18]),
-                cube(ox + 1.8, oy - 0.8, oz + 0.0, 3.4, 2.8, 0.6, "accent", rotation=[0, 0, 18]),
-            ], pivot=[ox, oy, oz]),
+            bone("wing_left", [
+                cube(ox - 5.4, oy - 1.0, oz - 0.2, 3.6, 0.9, 0.9, "secondary", rotation=[0, 0, -16], pivot=[ox - 1.8, oy - 0.4, oz]),
+                cube(ox - 5.2, oy - 0.2, oz + 0.2, 3.4, 2.6, 0.45, "accent", rotation=[0, 0, -16], pivot=[ox - 1.8, oy - 0.4, oz]),
+                cube(ox - 6.2, oy - 1.2, oz + 0.1, 1.4, 2.8, 0.45, "emissive", rotation=[0, 0, -24], pivot=[ox - 1.8, oy - 0.4, oz]),
+            ], pivot=[ox - 1.8, oy - 0.2, oz + 0.2]),
+            bone("wing_right", [
+                cube(ox + 1.8, oy - 1.0, oz - 0.2, 3.6, 0.9, 0.9, "secondary", rotation=[0, 0, 16], pivot=[ox + 1.8, oy - 0.4, oz]),
+                cube(ox + 1.8, oy - 0.2, oz + 0.2, 3.4, 2.6, 0.45, "accent", rotation=[0, 0, 16], pivot=[ox + 1.8, oy - 0.4, oz]),
+                cube(ox + 4.8, oy - 1.2, oz + 0.1, 1.4, 2.8, 0.45, "emissive", rotation=[0, 0, 24], pivot=[ox + 1.8, oy - 0.4, oz]),
+            ], pivot=[ox + 1.8, oy - 0.2, oz + 0.2]),
+            bone("leg_fl", [cube(ox - 1.6, oy + 3.6, oz - 1.0, 1.0, 1.6, 1.0, "primary")], pivot=[ox - 1.1, oy + 3.6, oz - 0.5]),
+            bone("leg_fr", [cube(ox + 0.6, oy + 3.6, oz - 1.0, 1.0, 1.6, 1.0, "primary")], pivot=[ox + 1.1, oy + 3.6, oz - 0.5]),
+            bone("leg_bl", [cube(ox - 1.6, oy + 3.6, oz + 1.8, 1.0, 1.6, 1.0, "primary")], pivot=[ox - 1.1, oy + 3.6, oz + 2.3]),
+            bone("leg_br", [cube(ox + 0.6, oy + 3.6, oz + 1.8, 1.0, 1.6, 1.0, "primary")], pivot=[ox + 1.1, oy + 3.6, oz + 2.3]),
             bone("tail", [
                 cube(ox - 0.8, oy + 1.6, oz + 2.8, 1.6, 1.6, 3.8, "primary"),
-                cube(ox - 1.0, oy + 1.4, oz + 6.4, 2.0, 2.0, 1.4, "emissive"),
+                cube(ox - 1.1, oy + 1.3, oz + 6.4, 2.2, 2.2, 1.6, "emissive"),
             ], pivot=[ox, oy + 2.0, oz + 2.8]),
         ]
     if cid == "pet_snowy_owl":
@@ -952,40 +1081,59 @@ def _spec_pet(cid: str) -> List[Dict[str, Any]]:
             bone("root", [
                 cube(ox - 2.2, oy - 3.2, oz - 2.0, 4.4, 3.6, 4.0, "primary"),
                 cube(ox - 2.6, oy + 0.2, oz - 2.2, 5.2, 4.2, 4.4, "accent"),
-                cube(ox - 0.6, oy - 1.4, oz - 2.9, 1.2, 1.0, 1.0, "secondary"),
-                cube(ox - 1.7, oy - 2.2, oz - 2.2, 1.1, 1.1, 0.4, "emissive"),
-                cube(ox + 0.6, oy - 2.2, oz - 2.2, 1.1, 1.1, 0.4, "emissive"),
-                cube(ox - 2.5, oy - 4.0, oz - 1.4, 1.2, 1.0, 1.4, "secondary"),
-                cube(ox + 1.3, oy - 4.0, oz - 1.4, 1.2, 1.0, 1.4, "secondary"),
+                cube(ox - 0.6, oy - 1.4, oz - 3.0, 1.2, 1.1, 1.1, "secondary"),
+                cube(ox - 1.8, oy - 2.3, oz - 2.2, 1.2, 1.2, 0.4, "emissive"),
+                cube(ox + 0.6, oy - 2.3, oz - 2.2, 1.2, 1.2, 0.4, "emissive"),
+                cube(ox - 2.6, oy - 4.2, oz - 1.4, 1.3, 1.2, 1.5, "secondary"),
+                cube(ox + 1.3, oy - 4.2, oz - 1.4, 1.3, 1.2, 1.5, "secondary"),
             ], pivot=[ox, oy, oz]),
-            bone("wings", [
-                cube(ox - 3.6, oy + 0.4, oz - 1.0, 1.2, 3.4, 3.0, "secondary"),
-                cube(ox + 2.4, oy + 0.4, oz - 1.0, 1.2, 3.4, 3.0, "secondary"),
-            ], pivot=[ox, oy + 1.0, oz]),
+            bone("wing_left", [
+                cube(ox - 3.8, oy + 0.2, oz - 1.1, 1.3, 3.6, 3.2, "secondary"),
+                cube(ox - 4.3, oy + 1.0, oz - 0.7, 0.6, 2.4, 2.2, "primary"),
+            ], pivot=[ox - 2.6, oy + 0.6, oz]),
+            bone("wing_right", [
+                cube(ox + 2.5, oy + 0.2, oz - 1.1, 1.3, 3.6, 3.2, "secondary"),
+                cube(ox + 3.7, oy + 1.0, oz - 0.7, 0.6, 2.4, 2.2, "primary"),
+            ], pivot=[ox + 2.6, oy + 0.6, oz]),
+            bone("leg_left", [cube(ox - 1.6, oy + 4.2, oz - 0.6, 1.0, 1.2, 1.4, "secondary")], pivot=[ox - 1.1, oy + 4.2, oz]),
+            bone("leg_right", [cube(ox + 0.6, oy + 4.2, oz - 0.6, 1.0, 1.2, 1.4, "secondary")], pivot=[ox + 1.1, oy + 4.2, oz]),
         ]
     if cid == "pet_mini_axolotl":
         return [
             bone("root", [
                 cube(ox - 2.4, oy - 1.8, oz - 2.0, 4.8, 3.4, 3.8, "primary"),
-                cube(ox - 4.0, oy - 1.6, oz - 0.6, 1.8, 0.8, 0.6, "accent"),
-                cube(ox - 4.2, oy - 0.4, oz - 0.6, 1.8, 0.8, 0.6, "emissive"),
-                cube(ox + 2.2, oy - 1.6, oz - 0.6, 1.8, 0.8, 0.6, "accent"),
-                cube(ox + 2.4, oy - 0.4, oz - 0.6, 1.8, 0.8, 0.6, "emissive"),
+                cube(ox - 4.2, oy - 1.7, oz - 0.6, 2.0, 0.85, 0.6, "accent"),
+                cube(ox - 4.4, oy - 0.4, oz - 0.6, 2.0, 0.85, 0.6, "emissive"),
+                cube(ox + 2.2, oy - 1.7, oz - 0.6, 2.0, 0.85, 0.6, "accent"),
+                cube(ox + 2.4, oy - 0.4, oz - 0.6, 2.0, 0.85, 0.6, "emissive"),
                 cube(ox - 1.6, oy - 0.8, oz - 2.2, 0.8, 0.8, 0.3, "secondary"),
                 cube(ox + 0.8, oy - 0.8, oz - 2.2, 0.8, 0.8, 0.3, "secondary"),
                 cube(ox - 1.6, oy + 1.4, oz - 1.2, 3.2, 2.0, 4.2, "primary"),
+                cube(ox - 0.8, oy + 0.6, oz - 0.6, 1.6, 0.9, 3.2, "accent"),
             ], pivot=[ox, oy, oz]),
-            bone("tail", [cube(ox - 0.5, oy + 0.8, oz + 2.8, 1.0, 2.6, 4.4, "accent")], pivot=[ox, oy + 1.8, oz + 2.8]),
+            bone("leg_fl", [cube(ox - 2.4, oy + 2.8, oz - 0.6, 1.0, 1.2, 1.0, "accent")], pivot=[ox - 1.9, oy + 2.8, oz - 0.1]),
+            bone("leg_fr", [cube(ox + 1.4, oy + 2.8, oz - 0.6, 1.0, 1.2, 1.0, "accent")], pivot=[ox + 1.9, oy + 2.8, oz - 0.1]),
+            bone("leg_bl", [cube(ox - 2.4, oy + 2.8, oz + 1.8, 1.0, 1.2, 1.0, "accent")], pivot=[ox - 1.9, oy + 2.8, oz + 2.3]),
+            bone("leg_br", [cube(ox + 1.4, oy + 2.8, oz + 1.8, 1.0, 1.2, 1.0, "accent")], pivot=[ox + 1.9, oy + 2.8, oz + 2.3]),
+            bone("tail", [cube(ox - 0.5, oy + 0.8, oz + 2.8, 1.0, 2.6, 4.4, "accent"),
+                          cube(ox - 0.35, oy + 1.2, oz + 6.4, 0.7, 1.8, 1.6, "emissive")], pivot=[ox, oy + 1.8, oz + 2.8]),
         ]
     if cid == "pet_red_panda":
         return [
             bone("root", [
                 cube(ox - 2.4, oy - 2.4, oz - 2.2, 4.8, 3.6, 3.8, "primary"),
-                cube(ox - 1.2, oy - 0.4, oz - 3.0, 2.4, 1.4, 1.0, "accent"),
+                cube(ox - 1.3, oy - 0.5, oz - 3.1, 2.6, 1.5, 1.1, "accent"),
+                cube(ox - 0.5, oy - 0.4, oz - 3.3, 1.0, 0.6, 0.35, "secondary"),
+                cube(ox - 1.6, oy - 1.4, oz - 2.4, 0.8, 0.8, 0.3, "secondary"),
+                cube(ox + 0.8, oy - 1.4, oz - 2.4, 0.8, 0.8, 0.3, "secondary"),
                 cube(ox - 2.8, oy - 3.8, oz - 0.8, 1.6, 1.6, 1.2, "accent"),
                 cube(ox + 1.2, oy - 3.8, oz - 0.8, 1.6, 1.6, 1.2, "accent"),
                 cube(ox - 2.0, oy + 1.2, oz - 1.2, 4.0, 2.6, 4.2, "secondary"),
             ], pivot=[ox, oy, oz]),
+            bone("leg_fl", [cube(ox - 1.9, oy + 3.4, oz - 0.8, 1.1, 1.6, 1.1, "secondary")], pivot=[ox - 1.35, oy + 3.4, oz - 0.25]),
+            bone("leg_fr", [cube(ox + 0.8, oy + 3.4, oz - 0.8, 1.1, 1.6, 1.1, "secondary")], pivot=[ox + 1.35, oy + 3.4, oz - 0.25]),
+            bone("leg_bl", [cube(ox - 1.9, oy + 3.4, oz + 1.6, 1.1, 1.6, 1.1, "secondary")], pivot=[ox - 1.35, oy + 3.4, oz + 2.15]),
+            bone("leg_br", [cube(ox + 0.8, oy + 3.4, oz + 1.6, 1.1, 1.6, 1.1, "secondary")], pivot=[ox + 1.35, oy + 3.4, oz + 2.15]),
             bone("tail", [
                 cube(ox - 1.1, oy + 1.0, oz + 2.8, 2.2, 2.2, 2.0, "primary"),
                 cube(ox - 1.1, oy + 1.0, oz + 4.8, 2.2, 2.2, 1.6, "secondary"),
@@ -996,15 +1144,16 @@ def _spec_pet(cid: str) -> List[Dict[str, Any]]:
         return [
             bone("root", [
                 cube(ox - 2.8, oy - 1.4, oz - 2.0, 5.6, 2.8, 4.0, "primary"),
-                cube(ox - 1.8, oy - 2.6, oz - 2.2, 1.0, 1.4, 1.0, "emissive"),
-                cube(ox + 0.8, oy - 2.6, oz - 2.2, 1.0, 1.4, 1.0, "emissive"),
-                cube(ox - 4.4, oy - 0.8, oz - 3.6, 2.0, 1.8, 2.4, "accent"),
-                cube(ox + 2.4, oy - 0.8, oz - 3.6, 2.0, 1.8, 2.4, "accent"),
-                cube(ox - 4.2, oy + 0.8, oz - 0.8, 1.6, 1.2, 0.8, "secondary"),
-                cube(ox + 2.6, oy + 0.8, oz - 0.8, 1.6, 1.2, 0.8, "secondary"),
-                cube(ox - 4.2, oy + 0.8, oz + 0.8, 1.6, 1.2, 0.8, "secondary"),
-                cube(ox + 2.6, oy + 0.8, oz + 0.8, 1.6, 1.2, 0.8, "secondary"),
+                cube(ox - 1.8, oy - 2.7, oz - 2.2, 1.0, 1.5, 1.0, "emissive"),
+                cube(ox + 0.8, oy - 2.7, oz - 2.2, 1.0, 1.5, 1.0, "emissive"),
+                cube(ox - 4.6, oy - 0.9, oz - 3.8, 2.2, 1.9, 2.6, "accent"),
+                cube(ox + 2.4, oy - 0.9, oz - 3.8, 2.2, 1.9, 2.6, "accent"),
+                cube(ox - 1.0, oy - 0.8, oz - 2.3, 2.0, 1.0, 0.5, "emissive"),
             ], pivot=[ox, oy, oz]),
+            bone("leg_fl", [cube(ox - 4.2, oy + 0.8, oz - 0.9, 1.6, 1.4, 0.9, "secondary")], pivot=[ox - 2.8, oy + 1.0, oz - 0.5]),
+            bone("leg_fr", [cube(ox + 2.6, oy + 0.8, oz - 0.9, 1.6, 1.4, 0.9, "secondary")], pivot=[ox + 2.8, oy + 1.0, oz - 0.5]),
+            bone("leg_bl", [cube(ox - 4.2, oy + 0.8, oz + 0.8, 1.6, 1.4, 0.9, "secondary")], pivot=[ox - 2.8, oy + 1.0, oz + 1.2]),
+            bone("leg_br", [cube(ox + 2.6, oy + 0.8, oz + 0.8, 1.6, 1.4, 0.9, "secondary")], pivot=[ox + 2.8, oy + 1.0, oz + 1.2]),
         ]
     # pet_ember_gecko
     return [
@@ -1013,11 +1162,16 @@ def _spec_pet(cid: str) -> List[Dict[str, Any]]:
             cube(ox - 1.5, oy - 1.0, oz - 3.0, 0.8, 0.8, 0.3, "emissive"),
             cube(ox + 0.7, oy - 1.0, oz - 3.0, 0.8, 0.8, 0.3, "emissive"),
             cube(ox - 1.5, oy + 0.4, oz - 0.2, 3.0, 1.8, 4.6, "primary"),
-            cube(ox - 0.5, oy - 0.2, oz + 0.2, 1.0, 0.8, 3.8, "emissive"),
-            cube(ox - 2.8, oy + 1.2, oz + 0.2, 1.4, 0.8, 1.0, "accent"),
-            cube(ox + 1.4, oy + 1.2, oz + 0.2, 1.4, 0.8, 1.0, "accent"),
+            cube(ox - 0.5, oy - 0.3, oz + 0.2, 1.0, 0.9, 3.8, "emissive"),
         ], pivot=[ox, oy, oz]),
-        bone("tail", [cube(ox - 1.0, oy + 0.6, oz + 4.2, 2.0, 1.2, 4.2, "emissive", rotation=[0, 16, 0])], pivot=[ox, oy + 1.0, oz + 4.2]),
+        bone("leg_fl", [cube(ox - 2.8, oy + 1.2, oz + 0.1, 1.4, 1.0, 1.0, "accent")], pivot=[ox - 1.5, oy + 1.2, oz + 0.6]),
+        bone("leg_fr", [cube(ox + 1.4, oy + 1.2, oz + 0.1, 1.4, 1.0, 1.0, "accent")], pivot=[ox + 1.5, oy + 1.2, oz + 0.6]),
+        bone("leg_bl", [cube(ox - 2.8, oy + 1.2, oz + 2.8, 1.4, 1.0, 1.0, "accent")], pivot=[ox - 1.5, oy + 1.2, oz + 3.3]),
+        bone("leg_br", [cube(ox + 1.4, oy + 1.2, oz + 2.8, 1.4, 1.0, 1.0, "accent")], pivot=[ox + 1.5, oy + 1.2, oz + 3.3]),
+        bone("tail", [
+            cube(ox - 1.0, oy + 0.6, oz + 4.2, 2.0, 1.2, 4.2, "emissive", rotation=[0, 16, 0]),
+            cube(ox - 0.8, oy + 0.8, oz + 7.6, 1.6, 1.0, 1.8, "accent", rotation=[0, 26, 0]),
+        ], pivot=[ox, oy + 1.0, oz + 4.2]),
     ]
 
 
@@ -1427,6 +1581,7 @@ def _spec_companion(cid: str) -> List[Dict[str, Any]]:
             cube(ox - 2.0, oy - 3.6, oz - 2.0, 4.0, 1.0, 4.0, "secondary"),
             cube(ox - 2.6, oy - 2.6, oz - 2.6, 5.2, 5.2, 5.2, "primary"),
             cube(ox - 1.8, oy - 1.8, oz - 1.8, 3.6, 3.6, 3.6, "emissive"),
+            cube(ox - 2.8, oy - 0.5, oz - 2.8, 5.6, 0.8, 5.6, "accent"),
             cube(ox - 2.0, oy + 2.6, oz - 2.0, 4.0, 1.0, 4.0, "secondary"),
             cube(ox - 0.5, oy + 3.6, oz - 0.5, 1.0, 2.8, 1.0, "accent"),
         ], pivot=[ox, oy, oz])]
@@ -1439,14 +1594,22 @@ def _spec_companion(cid: str) -> List[Dict[str, Any]]:
             cube(ox - 1.0, oy - 4.0, oz - 0.4, 2.0, 1.2, 0.8, "emissive"),
         ], pivot=[ox, oy, oz])]
     if cid == "comp_crystal_wisp":
-        return [bone("root", [
-            cube(ox - 1.8, oy - 2.8, oz - 1.8, 3.6, 5.6, 3.6, "emissive", rotation=[0, 45, 0], pivot=[ox, oy, oz]),
-            cube(ox - 2.6, oy - 0.6, oz - 2.6, 5.2, 1.2, 5.2, "primary", rotation=[18, 0, 18], pivot=[ox, oy, oz]),
-            cube(ox - 0.6, oy - 5.2, oz - 0.6, 1.2, 1.4, 1.2, "accent"),
-            cube(ox - 0.6, oy + 3.8, oz - 0.6, 1.2, 1.4, 1.2, "accent"),
-            cube(ox - 3.8, oy - 1.8, oz - 0.6, 1.0, 2.2, 1.0, "primary", rotation=[0, 0, -24]),
-            cube(ox + 2.8, oy - 0.4, oz - 0.6, 1.0, 2.2, 1.0, "primary", rotation=[0, 0, 24]),
-        ], pivot=[ox, oy, oz])]
+        return [
+            bone("root", [
+                cube(ox - 1.8, oy - 2.8, oz - 1.8, 3.6, 5.6, 3.6, "emissive", rotation=[0, 45, 0], pivot=[ox, oy, oz]),
+                cube(ox - 2.6, oy - 0.6, oz - 2.6, 5.2, 1.2, 5.2, "primary", rotation=[18, 0, 18], pivot=[ox, oy, oz]),
+                cube(ox - 0.6, oy - 5.2, oz - 0.6, 1.2, 1.4, 1.2, "accent"),
+                cube(ox - 0.6, oy + 3.8, oz - 0.6, 1.2, 1.4, 1.2, "accent"),
+            ], pivot=[ox, oy, oz]),
+            bone("wing_left", [
+                cube(ox - 4.2, oy - 2.0, oz - 0.5, 1.6, 2.6, 0.9, "primary", rotation=[0, 0, -24]),
+                cube(ox - 5.0, oy - 1.2, oz - 0.4, 1.0, 1.4, 0.7, "emissive", rotation=[0, 0, -32]),
+            ], pivot=[ox - 2.0, oy - 0.5, oz]),
+            bone("wing_right", [
+                cube(ox + 2.6, oy - 2.0, oz - 0.5, 1.6, 2.6, 0.9, "primary", rotation=[0, 0, 24]),
+                cube(ox + 4.0, oy - 1.2, oz - 0.4, 1.0, 1.4, 0.7, "emissive", rotation=[0, 0, 32]),
+            ], pivot=[ox + 2.0, oy - 0.5, oz]),
+        ]
     if cid == "comp_mini_golem":
         return [bone("root", [
             cube(ox - 2.8, oy - 2.4, oz - 2.0, 5.6, 4.8, 4.0, "primary"),
@@ -1475,16 +1638,24 @@ def _spec_companion(cid: str) -> List[Dict[str, Any]]:
             cube(ox + 1.4, oy + 0.4, oz - 0.4, 0.7, 3.8, 0.7, "emissive"),
         ], pivot=[ox, oy, oz])]
     if cid == "comp_clockwork_owlbot":
-        return [bone("root", [
-            cube(ox - 2.4, oy - 2.2, oz - 2.2, 4.8, 4.8, 4.4, "primary"),
-            cube(ox - 1.8, oy - 1.4, oz - 2.6, 1.4, 1.4, 0.6, "emissive"),
-            cube(ox + 0.4, oy - 1.4, oz - 2.6, 1.4, 1.4, 0.6, "emissive"),
-            cube(ox - 0.5, oy - 0.2, oz - 2.9, 1.0, 1.0, 0.8, "secondary"),
-            cube(ox - 3.8, oy - 0.8, oz - 0.8, 1.6, 3.4, 1.8, "accent"),
-            cube(ox + 2.2, oy - 0.8, oz - 0.8, 1.6, 3.4, 1.8, "accent"),
-            cube(ox - 2.6, oy - 3.2, oz - 0.8, 1.2, 1.2, 1.2, "accent"),
-            cube(ox + 1.4, oy - 3.2, oz - 0.8, 1.2, 1.2, 1.2, "accent"),
-        ], pivot=[ox, oy, oz])]
+        return [
+            bone("root", [
+                cube(ox - 2.4, oy - 2.2, oz - 2.2, 4.8, 4.8, 4.4, "primary"),
+                cube(ox - 1.8, oy - 1.4, oz - 2.6, 1.4, 1.4, 0.6, "emissive"),
+                cube(ox + 0.4, oy - 1.4, oz - 2.6, 1.4, 1.4, 0.6, "emissive"),
+                cube(ox - 0.5, oy - 0.2, oz - 2.9, 1.0, 1.0, 0.8, "secondary"),
+                cube(ox - 2.6, oy - 3.2, oz - 0.8, 1.2, 1.2, 1.2, "accent"),
+                cube(ox + 1.4, oy - 3.2, oz - 0.8, 1.2, 1.2, 1.2, "accent"),
+            ], pivot=[ox, oy, oz]),
+            bone("wing_left", [
+                cube(ox - 4.0, oy - 0.9, oz - 0.8, 1.6, 3.6, 1.8, "accent"),
+                cube(ox - 4.7, oy - 0.1, oz - 0.5, 0.8, 2.2, 1.2, "emissive"),
+            ], pivot=[ox - 2.4, oy - 0.4, oz]),
+            bone("wing_right", [
+                cube(ox + 2.4, oy - 0.9, oz - 0.8, 1.6, 3.6, 1.8, "accent"),
+                cube(ox + 3.9, oy - 0.1, oz - 0.5, 0.8, 2.2, 1.2, "emissive"),
+            ], pivot=[ox + 2.4, oy - 0.4, oz]),
+        ]
     # comp_lotus_drone
     return [bone("root", [
         cube(ox - 1.4, oy - 1.4, oz - 1.4, 2.8, 2.8, 2.8, "emissive"),

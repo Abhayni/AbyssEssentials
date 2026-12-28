@@ -40,7 +40,6 @@ import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
@@ -58,6 +57,7 @@ public final class AbyssCosmeticsFeatureRenderer
     private static final Path WARDROBE_DIR = FabricLoader.getInstance().getGameDir().resolve("abyss_wardrobe");
     private static final Path LOCAL_STATE_FILE = WARDROBE_DIR.resolve("cosmetics_manifest.json");
     private static final Path LOADOUTS_FILE = WARDROBE_DIR.resolve("cosmetic_loadouts.json");
+    private static final Path EMOTE_WHEELS_FILE = WARDROBE_DIR.resolve("emote_wheels.json");
     private static final Identifier WHITE_TEX = Identifier.of("abyss_essentials", "textures/misc/white_px");
     private static final int FULL_LIGHT = 0x00F000F0;
 
@@ -78,6 +78,8 @@ public final class AbyssCosmeticsFeatureRenderer
 
     /** Saved multi-slot user loadouts. */
     public static final CosmeticLoadoutStore LOADOUT_STORE = new CosmeticLoadoutStore(LOADOUTS_FILE);
+    /** Saved radial emote wheels (3 wheels x 8 slots). */
+    public static final EmoteWheelStore EMOTE_WHEELS = new EmoteWheelStore(EMOTE_WHEELS_FILE);
     /** Multiplayer UUID-based equipment & customization sync state. */
     public static final CosmeticSyncProtocol SYNC = new CosmeticSyncProtocol();
 
@@ -87,8 +89,8 @@ public final class AbyssCosmeticsFeatureRenderer
     public static volatile String PREVIEW_OVERRIDE_SLOT = null;
     public static volatile String PREVIEW_OVERRIDE_ID = null;
     public static volatile String PREVIEW_ANIM_PRESET = null;
-
-    private static int auraTick;
+    /** Studio toggle to preview walking gait, orbiting pets, and fast wing flaps on the player model. */
+    public static volatile boolean PREVIEW_WALK_MODE = false;
 
     public AbyssCosmeticsFeatureRenderer(
             FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> context) {
@@ -98,6 +100,7 @@ public final class AbyssCosmeticsFeatureRenderer
     public static void register() {
         loadLocalState();
         LOADOUT_STORE.load();
+        EMOTE_WHEELS.load();
         // Seed starter showcase outfit on very first launch so the player immediately sees 3D cosmetics!
         if (ACTIVE_EQUIPPED.isEmpty() && !Files.isRegularFile(LOCAL_STATE_FILE)) {
             ACTIVE_EQUIPPED.putAll(CosmeticsCatalog.DEFAULT_OUTFITS.get(0).equipped());
@@ -258,42 +261,6 @@ public final class AbyssCosmeticsFeatureRenderer
         MISSING_TEX.clear();
     }
 
-    /** Spawns bounded live aura particles around the local player honoring customization & low-detail mode. */
-    public static void tickAura(MinecraftClient client) {
-        if (client == null || client.player == null || client.world == null) return;
-        String auraId = ACTIVE_EQUIPPED.get("particles");
-        if (auraId == null || auraId.isBlank()) return;
-        CosmeticCustomization cc = customizationFor(auraId);
-        if (cc.particlePercent() <= 0) return;
-        int interval = LOW_DETAIL_MODE ? 12 : (cc.particlePercent() <= 50 ? 8 : 4);
-        if ((auraTick++ % interval) != 0) return;
-
-        double px = client.player.getX();
-        double py = client.player.getY() + 0.9;
-        double pz = client.player.getZ();
-        double angle = auraTick * 0.25;
-        double r = 0.65 * cc.scale();
-        double ox = px + Math.cos(angle) * r;
-        double oz = pz + Math.sin(angle) * r;
-        double oy = py + Math.sin(angle * 0.7) * 0.45;
-
-        switch (auraId) {
-            case "fx_frost_orbit", "fx_crystal_prism" ->
-                    client.world.addParticle(ParticleTypes.END_ROD, ox, oy, oz, 0, 0.01, 0);
-            case "fx_sakura_drift" ->
-                    client.world.addParticle(ParticleTypes.CHERRY_LEAVES, ox, oy + 0.3, oz, 0.01, -0.02, 0.01);
-            case "fx_ember_ring", "fx_solar_corona" ->
-                    client.world.addParticle(ParticleTypes.FLAME, ox, oy - 0.3, oz, 0, 0.03, 0);
-            case "fx_arcane_sigil", "fx_void_rift_shards" ->
-                    client.world.addParticle(ParticleTypes.ENCHANT, ox, oy + 0.2, oz, 0, 0.02, 0);
-            case "fx_aurora_ribbon", "fx_thunder_orbit" ->
-                    client.world.addParticle(ParticleTypes.ELECTRIC_SPARK, ox, oy, oz, 0, 0.02, 0);
-            case "fx_toxic_swirl" ->
-                    client.world.addParticle(ParticleTypes.HAPPY_VILLAGER, ox, oy, oz, 0, 0.02, 0);
-            default -> {}
-        }
-    }
-
     private static void ensureWhiteTexture() {
         if (whiteTexRegistered) return;
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -370,10 +337,12 @@ public final class AbyssCosmeticsFeatureRenderer
 
         if (equipped.isEmpty()) return;
         float t = (System.currentTimeMillis() % 100_000L) / 1000.0f;
+        float moveSpeed = Math.max(0f, Math.min(1.5f, state.limbAmplitudeMultiplier));
+        if (isLocalPlayer && PREVIEW_WALK_MODE) moveSpeed = Math.max(moveSpeed, 0.85f);
         PlayerEntityModel model = getContextModel();
 
         // Render every equipped slot attached to its correct PlayerEntityModel bone
-        renderEquippedMap(matrices, vertexConsumers, light, model, equipped, custMap, isLocalPlayer, t);
+        renderEquippedMap(matrices, vertexConsumers, light, model, equipped, custMap, isLocalPlayer, t, moveSpeed);
     }
 
     /**
@@ -392,7 +361,8 @@ public final class AbyssCosmeticsFeatureRenderer
         }
         if (equipped.isEmpty()) return;
         float t = (System.currentTimeMillis() % 100_000L) / 1000.0f;
-        renderEquippedMap(matrices, vertexConsumers, light, model, equipped, ACTIVE_CUSTOMIZATIONS, true, t);
+        float moveSpeed = PREVIEW_WALK_MODE ? 0.85f : 0f;
+        renderEquippedMap(matrices, vertexConsumers, light, model, equipped, ACTIVE_CUSTOMIZATIONS, true, t, moveSpeed);
     }
 
     /** Renders a single cosmetic's real textured 3D .geo.json model for Wardrobe Studio cards. */
@@ -404,7 +374,7 @@ public final class AbyssCosmeticsFeatureRenderer
         if (loaded == null || loaded.geometry().bones().isEmpty()) return false;
         renderCosmetic(matrices, vertexConsumers, light, null, def, loaded,
                 cc != null ? cc : customizationFor(cosmeticId),
-                cc != null ? cc.animationPreset() : "idle", t);
+                cc != null ? cc.animationPreset() : "idle", t, 0f, true);
         return true;
     }
 
@@ -415,7 +385,8 @@ public final class AbyssCosmeticsFeatureRenderer
 
     private static void renderEquippedMap(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light,
                                           PlayerEntityModel model, Map<String, String> equipped,
-                                          Map<String, CosmeticCustomization> custMap, boolean isLocalPlayer, float t) {
+                                          Map<String, CosmeticCustomization> custMap, boolean isLocalPlayer,
+                                          float t, float moveSpeed) {
         for (var entry : equipped.entrySet()) {
             String slot = entry.getKey();
             String cid = entry.getValue();
@@ -428,16 +399,23 @@ public final class AbyssCosmeticsFeatureRenderer
             if (LOW_DETAIL_MODE && "particles".equals(slot) && !isLocalPlayer) continue;
 
             CosmeticCustomization cc = custMap.getOrDefault(cid, customizationFor(cid));
-            String animPreset = (isLocalPlayer && PREVIEW_ANIM_PRESET != null)
-                    ? PREVIEW_ANIM_PRESET : cc.animationPreset();
-            renderCosmetic(matrices, vertexConsumers, light, model, def, loaded, cc, animPreset, t);
+            String animPreset;
+            if (isLocalPlayer && PREVIEW_ANIM_PRESET != null && "special".equals(PREVIEW_ANIM_PRESET)) {
+                animPreset = "special";
+            } else if (moveSpeed > 0.06f && loaded.clipForPreset("walk") != null) {
+                animPreset = "walk";
+            } else {
+                animPreset = (isLocalPlayer && PREVIEW_ANIM_PRESET != null)
+                        ? PREVIEW_ANIM_PRESET : cc.animationPreset();
+            }
+            renderCosmetic(matrices, vertexConsumers, light, model, def, loaded, cc, animPreset, t, moveSpeed, false);
         }
     }
 
     private static void renderCosmetic(MatrixStack ms, VertexConsumerProvider vcProvider, int light,
                                        PlayerEntityModel playerModel, CosmeticsCatalog.CosmeticDef def,
                                        LoadedCosmetic loaded, CosmeticCustomization cc,
-                                       String animPreset, float t) {
+                                       String animPreset, float t, float moveSpeed, boolean cardPreview) {
         Identifier tex = resolveTexture(loaded.id());
         boolean useTranslucent = def.translucent() || loaded.material().isTranslucent();
         RenderLayer layer = useTranslucent
@@ -451,22 +429,38 @@ public final class AbyssCosmeticsFeatureRenderer
         int tintArgb = hasCustomTint ? CosmeticsCatalog.primaryColorFor(def, cc.tintId()) : 0xFFFFFFFF;
         String matMode = cc.materialVariant();
         boolean forceEmissive = "emissive".equals(matMode);
-        float shadeScale = "metallic".equals(matMode) ? 1.12f : ("matte".equals(matMode) ? 0.88f : 1.0f);
+        float shadeScale = "metallic".equals(matMode) ? 1.15f : ("matte".equals(matMode) ? 0.86f : 1.02f);
 
         AnimationClip clip = LOW_DETAIL_MODE ? null : loaded.clipForPreset(animPreset);
+        boolean isPetOrComp = "shoulder_right".equals(def.attachment()) || "shoulder_left".equals(def.attachment());
+        boolean isLeftSide = "shoulder_left".equals(def.attachment());
+        float animTime = t;
 
         ms.push();
-        // Attach to exact player skeleton part (skipped for standalone card previews where playerModel == null)
+        // Attach to exact player skeleton part (skipped for isolated card previews where playerModel == null)
         if (playerModel != null) {
             switch (def.attachment()) {
                 case "head" -> playerModel.head.rotate(ms);
                 case "body", "body_orbit" -> playerModel.body.rotate(ms);
                 case "shoulder_right", "shoulder_left" -> {
-                    float bob = (float) Math.sin(t * 2.4f + ("shoulder_left".equals(def.attachment()) ? 1.8f : 0f)) * 0.8f;
-                    ms.translate(0f, bob / 16f, 0f);
+                    PetMotionController.PetOffset motion = PetMotionController.sample(t, moveSpeed, isLeftSide, cardPreview);
+                    animTime = t * motion.animSpeedMultiplier();
+                    float baseX = (isLeftSide ? -11.0f : 10.5f) / 16f;
+                    float baseY = (isLeftSide ? -6.5f : -5.5f) / 16f;
+                    float baseZ = -0.5f / 16f;
+                    // Smooth living orbit + hop + banking right around the player!
+                    ms.translate(motion.txBlocks(), motion.tyBlocks(), motion.tzBlocks());
+                    ms.translate(baseX, baseY, baseZ);
+                    if (Math.abs(motion.yawDeg()) > 0.05f) ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(motion.yawDeg()));
+                    if (Math.abs(motion.pitchDeg()) > 0.05f) ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(motion.pitchDeg()));
+                    if (Math.abs(motion.rollDeg()) > 0.05f) ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(motion.rollDeg()));
+                    ms.translate(-baseX, -baseY, -baseZ);
                 }
                 default -> playerModel.body.rotate(ms);
             }
+        } else if (isPetOrComp) {
+            PetMotionController.PetOffset motion = PetMotionController.sample(t, moveSpeed, isLeftSide, true);
+            animTime = t * motion.animSpeedMultiplier();
         }
         // Apply safe cosmetic scale around model anchor
         float sc = cc.scale();
@@ -474,29 +468,17 @@ public final class AbyssCosmeticsFeatureRenderer
             ms.scale(sc, sc, sc);
         }
 
+        // Map bones by name so parent->child bone hierarchies resolve accurately
+        Map<String, BoneDef> boneByName = new HashMap<>();
+        for (BoneDef b : loaded.geometry().bones()) boneByName.put(b.name(), b);
+
         for (BoneDef bone : loaded.geometry().bones()) {
             ms.push();
-            Vec3 animPos = Vec3.ZERO;
-            Vec3 animRot = Vec3.ZERO;
-            if (clip != null) {
-                BoneAnim ba = clip.bones().get(bone.name());
-                if (ba != null) {
-                    animPos = ba.samplePosition(t, clip.lengthSec(), clip.loop());
-                    animRot = ba.sampleRotation(t, clip.lengthSec(), clip.loop());
-                }
-            }
-            // Apply bone pivot transform
-            float px = bone.pivot().x() / 16f;
-            float py = bone.pivot().y() / 16f;
-            float pz = bone.pivot().z() / 16f;
-            ms.translate(px + animPos.x() / 16f, py - animPos.y() / 16f, pz + animPos.z() / 16f);
-            applyEulerDeg(ms, bone.rotationDeg().x() + animRot.x(),
-                    bone.rotationDeg().y() + animRot.y(),
-                    bone.rotationDeg().z() + animRot.z());
-            ms.translate(-px, -py, -pz);
+            applyBoneHierarchy(ms, bone, boneByName, clip, animTime, 0);
 
             for (CubeDef c : bone.cubes()) {
-                int cubeLight = (forceEmissive || c.emissive()) ? FULL_LIGHT : light;
+                boolean isEmissiveCube = forceEmissive || c.emissive();
+                int cubeLight = isEmissiveCube ? FULL_LIGHT : light;
                 ms.push();
                 if (Math.abs(c.rotationDeg().x()) > 0.01f
                         || Math.abs(c.rotationDeg().y()) > 0.01f
@@ -508,12 +490,79 @@ public final class AbyssCosmeticsFeatureRenderer
                     applyEulerDeg(ms, c.rotationDeg().x(), c.rotationDeg().y(), c.rotationDeg().z());
                     ms.translate(-cpx, -cpy, -cpz);
                 }
-                drawTexturedCube(ms, vc, cubeLight, c, tw, th, tintArgb, shadeScale, useTranslucent ? 225 : 255);
+                drawTexturedCube(ms, vc, cubeLight, c, tw, th, tintArgb,
+                        isEmissiveCube ? Math.max(1.08f, shadeScale) : shadeScale,
+                        useTranslucent ? 225 : 255, 0f);
                 ms.pop();
             }
             ms.pop();
         }
+
+        // Subtle emissive bloom halo pass on High Quality mode for eyes, runes, crystals & blades
+        if (!LOW_DETAIL_MODE && !useTranslucent) {
+            boolean anyEmissive = forceEmissive;
+            if (!anyEmissive) {
+                for (BoneDef b : loaded.geometry().bones()) {
+                    for (CubeDef c : b.cubes()) {
+                        if (c.emissive()) { anyEmissive = true; break; }
+                    }
+                    if (anyEmissive) break;
+                }
+            }
+            if (anyEmissive) {
+                VertexConsumer glowVc = vcProvider.getBuffer(RenderLayer.getEntityTranslucent(tex));
+                float pulse = 0.16f + 0.08f * (float) Math.sin(t * 3.6f);
+                int glowAlpha = Math.max(24, Math.min(82, Math.round(pulse * 255f)));
+                for (BoneDef bone : loaded.geometry().bones()) {
+                    ms.push();
+                    applyBoneHierarchy(ms, bone, boneByName, clip, animTime, 0);
+                    for (CubeDef c : bone.cubes()) {
+                        if (!forceEmissive && !c.emissive()) continue;
+                        ms.push();
+                        if (Math.abs(c.rotationDeg().x()) > 0.01f
+                                || Math.abs(c.rotationDeg().y()) > 0.01f
+                                || Math.abs(c.rotationDeg().z()) > 0.01f) {
+                            float cpx = c.pivot().x() / 16f;
+                            float cpy = c.pivot().y() / 16f;
+                            float cpz = c.pivot().z() / 16f;
+                            ms.translate(cpx, cpy, cpz);
+                            applyEulerDeg(ms, c.rotationDeg().x(), c.rotationDeg().y(), c.rotationDeg().z());
+                            ms.translate(-cpx, -cpy, -cpz);
+                        }
+                        drawTexturedCube(ms, glowVc, FULL_LIGHT, c, tw, th, tintArgb, 1.18f, glowAlpha, 0.22f);
+                        ms.pop();
+                    }
+                    ms.pop();
+                }
+            }
+        }
+
         ms.pop();
+    }
+
+    private static void applyBoneHierarchy(MatrixStack ms, BoneDef bone, Map<String, BoneDef> byName,
+                                           AnimationClip clip, float animTime, int depth) {
+        if (depth > 8) return;
+        if (bone.parent() != null && byName.containsKey(bone.parent())) {
+            applyBoneHierarchy(ms, byName.get(bone.parent()), byName, clip, animTime, depth + 1);
+        }
+        Vec3 animPos = Vec3.ZERO;
+        Vec3 animRot = Vec3.ZERO;
+        if (clip != null) {
+            BoneAnim ba = clip.bones().get(bone.name());
+            if (ba != null) {
+                animPos = ba.samplePosition(animTime, clip.lengthSec(), clip.loop());
+                animRot = ba.sampleRotation(animTime, clip.lengthSec(), clip.loop());
+            }
+        }
+        float px = bone.pivot().x() / 16f;
+        float py = bone.pivot().y() / 16f;
+        float pz = bone.pivot().z() / 16f;
+        ms.translate(px + animPos.x() / 16f, py - animPos.y() / 16f, pz + animPos.z() / 16f);
+        applyEulerDeg(ms, bone.rotationDeg().x() + animRot.x(),
+                bone.rotationDeg().y() + animRot.y(),
+                bone.rotationDeg().z() + animRot.z());
+        ms.translate(-px, -py, -pz);
     }
 
     private static void applyEulerDeg(MatrixStack ms, float rx, float ry, float rz) {
@@ -524,8 +573,8 @@ public final class AbyssCosmeticsFeatureRenderer
 
     private static void drawTexturedCube(MatrixStack ms, VertexConsumer vc, int light,
                                          CubeDef c, int tw, int th, int tintArgb,
-                                         float shadeScale, int alpha) {
-        float inf = c.inflate();
+                                         float shadeScale, int alpha, float extraInflate) {
+        float inf = c.inflate() + extraInflate;
         float x1 = (c.origin().x() - inf) / 16f;
         float y1 = (c.origin().y() - inf) / 16f;
         float z1 = (c.origin().z() - inf) / 16f;
@@ -538,15 +587,16 @@ public final class AbyssCosmeticsFeatureRenderer
         int b = tintArgb & 0xFF;
         MatrixStack.Entry entry = ms.peek();
 
+        // Crisp 3-point inspired directional face shading for stronger 3D depth
         // Up (-Y in player model space)
         quadUv(vc, entry, light, c.up(), tw, th, x1, y1, z2, x2, y1, z2, x2, y1, z1, x1, y1, z1,
-                shade(r, 1.0f * shadeScale), shade(g, 1.0f * shadeScale), shade(b, 1.0f * shadeScale), alpha, 0, -1, 0);
+                shade(r, 1.06f * shadeScale), shade(g, 1.06f * shadeScale), shade(b, 1.06f * shadeScale), alpha, 0, -1, 0);
         // Down (+Y)
         quadUv(vc, entry, light, c.down(), tw, th, x1, y2, z1, x2, y2, z1, x2, y2, z2, x1, y2, z2,
-                shade(r, 0.58f * shadeScale), shade(g, 0.58f * shadeScale), shade(b, 0.58f * shadeScale), alpha, 0, 1, 0);
+                shade(r, 0.56f * shadeScale), shade(g, 0.56f * shadeScale), shade(b, 0.56f * shadeScale), alpha, 0, 1, 0);
         // North / Front (-Z)
         quadUv(vc, entry, light, c.north(), tw, th, x1, y2, z1, x2, y2, z1, x2, y1, z1, x1, y1, z1,
-                shade(r, 0.90f * shadeScale), shade(g, 0.90f * shadeScale), shade(b, 0.90f * shadeScale), alpha, 0, 0, -1);
+                shade(r, 0.96f * shadeScale), shade(g, 0.96f * shadeScale), shade(b, 0.96f * shadeScale), alpha, 0, 0, -1);
         // South / Back (+Z)
         quadUv(vc, entry, light, c.south(), tw, th, x2, y2, z2, x1, y2, z2, x1, y1, z2, x2, y1, z2,
                 shade(r, 0.80f * shadeScale), shade(g, 0.80f * shadeScale), shade(b, 0.80f * shadeScale), alpha, 0, 0, 1);
@@ -555,7 +605,7 @@ public final class AbyssCosmeticsFeatureRenderer
                 shade(r, 0.72f * shadeScale), shade(g, 0.72f * shadeScale), shade(b, 0.72f * shadeScale), alpha, -1, 0, 0);
         // East / Right (+X)
         quadUv(vc, entry, light, c.east(), tw, th, x2, y2, z1, x2, y2, z2, x2, y1, z2, x2, y1, z1,
-                shade(r, 0.82f * shadeScale), shade(g, 0.82f * shadeScale), shade(b, 0.82f * shadeScale), alpha, 1, 0, 0);
+                shade(r, 0.88f * shadeScale), shade(g, 0.88f * shadeScale), shade(b, 0.88f * shadeScale), alpha, 1, 0, 0);
     }
 
     private static void quadUv(VertexConsumer vc, MatrixStack.Entry entry, int light, FaceUv uv, int tw, int th,

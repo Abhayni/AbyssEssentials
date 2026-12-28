@@ -94,6 +94,8 @@ public final class WorldHostingScreen extends Screen {
         }
     }
 
+    private HostingLayout layout;
+
     @Override
     protected void init() {
         WorldHostingHelper.LocalWorldSnapshot local = WorldHostingHelper.inspect(client);
@@ -105,29 +107,27 @@ public final class WorldHostingScreen extends Screen {
             activeTab = "Members";
         }
 
-        int modalW = Math.min(340, width - 84);
-        int modalH = Math.min(height - 24, 226);
-        int mx = (width - modalW) / 2;
-        int my = (height - modalH) / 2;
-        int sideW = 88;
-        int cx = mx + sideW + 10;
-        int cw = modalW - sideW - 20;
+        layout = HostingLayout.compute(width, height);
 
-        // Header Folder & Close buttons (exact Photo 2)
-        addDrawableChild(AbyssButton.icon(mx + modalW - 44, my + 6, 16, AbyssUiTheme.Icon.FOLDER, b -> {
-            if (client != null) Util.getOperatingSystem().open(client.runDirectory.toPath().resolve("saves"));
-        }));
-        addDrawableChild(AbyssButton.icon(mx + modalW - 24, my + 6, 16, AbyssUiTheme.Icon.CLOSE, b -> close()));
+        // Header Folder & Close buttons
+        addDrawableChild(AbyssButton.icon(layout.folderBtn.x(), layout.folderBtn.y(), layout.folderBtn.w(),
+                AbyssUiTheme.Icon.FOLDER, b -> {
+                    if (client != null) Util.getOperatingSystem().open(client.runDirectory.toPath().resolve("saves"));
+                }));
+        addDrawableChild(AbyssButton.icon(layout.closeBtn.x(), layout.closeBtn.y(), layout.closeBtn.w(),
+                AbyssUiTheme.Icon.CLOSE, b -> close()));
 
-        // Left Wardrobe square button beneath player preview (exact Photo 2)
-        int charX = Math.max(40, mx / 2);
-        addDrawableChild(AbyssButton.icon(charX - 10, my + modalH - 28, 20, AbyssUiTheme.Icon.WARDROBE,
-                b -> { if (client != null) AbyssEssentialsClient.openCosmeticsFromMenu(client, this); }));
+        // Left Wardrobe square button beneath player preview (only shown when left margin has room)
+        if (layout.showCharPreview) {
+            addDrawableChild(AbyssButton.icon(layout.wardrobeBtn.x(), layout.wardrobeBtn.y(), layout.wardrobeBtn.w(),
+                    AbyssUiTheme.Icon.WARDROBE,
+                    b -> { if (client != null) AbyssEssentialsClient.openCosmeticsFromMenu(client, this); }));
+        }
 
-        // Right slim icon-only rail (exact Photo 2)
-        int rx = width - 28;
-        int ry = Math.max(36, height / 2 - 58);
-        addDrawableChild(AbyssButton.icon(rx, ry, 20, AbyssUiTheme.Icon.SIGNAL, b -> activeTab = "Connection"));
+        // Right slim icon-only rail
+        int rx = layout.railX;
+        int ry = layout.railStartY;
+        addDrawableChild(AbyssButton.icon(rx, ry, 20, AbyssUiTheme.Icon.SIGNAL, b -> { activeTab = "Connection"; syncVisibility(); }));
         addDrawableChild(AbyssButton.icon(rx, ry + 24, 20, AbyssUiTheme.Icon.SOCIAL,
                 b -> { if (client != null) AbyssEssentialsClient.openSocialFromMenu(client, this, "friends"); }));
         addDrawableChild(AbyssButton.icon(rx, ry + 48, 20, AbyssUiTheme.Icon.WARDROBE,
@@ -137,18 +137,22 @@ public final class WorldHostingScreen extends Screen {
         addDrawableChild(AbyssButton.icon(rx, ry + 96, 20, AbyssUiTheme.Icon.SETTINGS,
                 b -> { if (client != null) AbyssEssentialsClient.openSettings(client, this); }));
 
-        // Editable World Name input (shown in General tab)
-        worldNameField = new TextFieldWidget(textRenderer, cx + cw - 96, my + 40, 88, 16, Text.literal("World name"));
+        // Editable World Name input strictly centered inside layout.nameInput (General tab)
+        worldNameField = new TextFieldWidget(textRenderer,
+                layout.nameTextField.x(), layout.nameTextField.y(),
+                layout.nameTextField.w(), layout.nameTextField.h(), Text.literal("World name"));
         worldNameField.setDrawsBackground(false);
         worldNameField.setMaxLength(48);
         worldNameField.setText(local.inSingleplayer() ? local.worldName() : "Friend World");
         addDrawableChild(worldNameField);
 
-        // Tunnel address input (shown in Connection tab)
-        shareAddrField = new TextFieldWidget(textRenderer, cx + 6, my + 114, cw - 12, 16, Text.literal("Tunnel address"));
+        // Tunnel address input strictly centered inside layout.connAddrBox (Connection tab — fixes button overlap!)
+        shareAddrField = new TextFieldWidget(textRenderer,
+                layout.connAddrField.x(), layout.connAddrField.y(),
+                layout.connAddrField.w(), layout.connAddrField.h(), Text.literal("Tunnel address"));
         shareAddrField.setDrawsBackground(false);
         shareAddrField.setMaxLength(AddressValidator.MAX_ADDRESS_LENGTH);
-        shareAddrField.setPlaceholder(Text.literal("Playit / Tailscale / ZeroTier / LAN IP:port"));
+        shareAddrField.setPlaceholder(Text.literal("Playit / Tailscale / LAN IP:port"));
         String saved = EssentialsConfig.get().savedTunnelAddress;
         if (saved != null && !saved.isBlank()) shareAddrField.setText(saved);
         addDrawableChild(shareAddrField);
@@ -159,8 +163,18 @@ public final class WorldHostingScreen extends Screen {
     }
 
     private void syncVisibility() {
-        if (worldNameField != null) worldNameField.visible = "General".equals(activeTab);
-        if (shareAddrField != null) shareAddrField.visible = "Connection".equals(activeTab);
+        boolean showName = "General".equals(activeTab);
+        boolean showAddr = "Connection".equals(activeTab);
+        if (worldNameField != null) {
+            worldNameField.visible = showName;
+            worldNameField.active = showName;
+            if (!showName) worldNameField.setFocused(false);
+        }
+        if (shareAddrField != null) {
+            shareAddrField.visible = showAddr;
+            shareAddrField.active = showAddr;
+            if (!showAddr) shareAddrField.setFocused(false);
+        }
     }
 
     @Override
@@ -225,155 +239,209 @@ public final class WorldHostingScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.renderBackground(ctx, mouseX, mouseY, delta);
         ctx.fill(0, 0, width, height, AbyssUiTheme.DIM_OVERLAY);
+        if (layout == null || layout.screenW != width || layout.screenH != height) {
+            layout = HostingLayout.compute(width, height);
+            if (worldNameField != null) {
+                worldNameField.setPosition(layout.nameTextField.x(), layout.nameTextField.y());
+                worldNameField.setWidth(layout.nameTextField.w());
+            }
+            if (shareAddrField != null) {
+                shareAddrField.setPosition(layout.connAddrField.x(), layout.connAddrField.y());
+                shareAddrField.setWidth(layout.connAddrField.w());
+            }
+        }
         syncVisibility();
-
-        int modalW = Math.min(340, width - 84);
-        int modalH = Math.min(height - 24, 226);
-        int mx = (width - modalW) / 2;
-        int my = (height - modalH) / 2;
-        int sideW = 88;
-        int cx = mx + sideW + 10;
-        int cw = modalW - sideW - 20;
 
         WorldHostingHelper.LocalWorldSnapshot local = WorldHostingHelper.inspect(client);
 
-        // Live 3D player character on the left (exact Photo 2!)
-        int charX = Math.max(40, mx / 2);
-        AbyssUiTheme.drawCharacterPreview(ctx, client, charX, my + modalH - 36, Math.max(22, Math.min(32, height / 8)), mouseX, mouseY);
-
-        AbyssUiTheme.drawPanel(ctx, mx, my, modalW, modalH);
-
-        // Header bar
-        ctx.fill(mx + 1, my + 1, mx + modalW - 1, my + 27, AbyssUiTheme.HEADER_BG);
-        ctx.fill(mx + 1, my + 27, mx + modalW - 1, my + 28, AbyssUiTheme.DIVIDER);
-        String title = local.inSingleplayer() ? local.worldName() : "Friend Worlds";
-        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, title, modalW - 64),
-                mx + 10, my + 10, AbyssUiTheme.TEXT);
-
-        // Left sidebar
-        ctx.fill(mx + 1, my + 28, mx + sideW, my + modalH - 1, AbyssUiTheme.SIDEBAR_BG);
-        ctx.fill(mx + sideW, my + 28, mx + sideW + 1, my + modalH - 1, AbyssUiTheme.DIVIDER);
-
-        int ty = my + 38;
-        for (String t : TABS) {
-            boolean active = activeTab.equals(t);
-            ctx.drawTextWithShadow(textRenderer, t, mx + 12, ty, active ? AbyssUiTheme.ACCENT_BLUE : AbyssUiTheme.TEXT_MUTED);
-            ty += 16;
+        // Live 3D player character on the left (only when plenty of margin exists — zero modal overlap!)
+        if (layout.showCharPreview) {
+            AbyssUiTheme.drawCharacterPreview(ctx, client,
+                    layout.charX, layout.charBottomY, layout.charScale, mouseX, mouseY);
         }
 
-        // Bottom sidebar metadata block (Status / Host / Version — exact Photo 2!)
-        String statusText = local.lanOpen() ? (local.joinsPaused() ? "Paused" : "Online") : (worldState.hasActiveSession() ? "Online" : "Offline");
+        HostingLayout.Rect m = layout.modal;
+        HostingLayout.Rect sb = layout.sidebar;
+        AbyssUiTheme.drawPanel(ctx, m.x(), m.y(), m.w(), m.h());
+
+        // Polished Header bar + live ONLINE/PAUSED/OFFLINE status pill
+        ctx.fill(layout.header.x(), layout.header.y(), layout.header.right(), layout.header.bottom(), AbyssUiTheme.HEADER_BG);
+        ctx.fill(layout.header.x(), layout.header.bottom(), layout.header.right(), layout.header.bottom() + 1, AbyssUiTheme.DIVIDER);
+        String title = local.inSingleplayer() ? local.worldName() : "Friend Worlds";
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, title, layout.headerTitle.w()),
+                layout.headerTitle.x(), layout.headerTitle.y(), AbyssUiTheme.TEXT);
+
+        String statusText = local.lanOpen() ? (local.joinsPaused() ? "Paused" : "Online")
+                : (worldState.hasActiveSession() ? "Online" : "Offline");
         int statusCol = "Online".equals(statusText) ? AbyssUiTheme.STATUS_GREEN
-                : "Paused".equals(statusText) ? AbyssUiTheme.STATUS_AMBER : AbyssUiTheme.TEXT_DIM;
-        String hostName = client != null && client.getSession() != null ? client.getSession().getUsername() : "Host";
-        ctx.drawTextWithShadow(textRenderer, "Status", mx + 10, my + modalH - 72, AbyssUiTheme.TEXT_MUTED);
-        ctx.drawTextWithShadow(textRenderer, statusText, mx + 10, my + modalH - 62, statusCol);
-        ctx.drawTextWithShadow(textRenderer, "Host", mx + 10, my + modalH - 48, AbyssUiTheme.TEXT_MUTED);
-        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, hostName, sideW - 16),
-                mx + 10, my + modalH - 38, AbyssUiTheme.TEXT);
-        ctx.drawTextWithShadow(textRenderer, "Version", mx + 10, my + modalH - 24, AbyssUiTheme.TEXT_MUTED);
-        ctx.drawTextWithShadow(textRenderer, "1.21.4 Fabric", mx + 10, my + modalH - 14, AbyssUiTheme.TEXT_DIM);
+                : "Paused".equals(statusText) ? AbyssUiTheme.STATUS_AMBER : AbyssUiTheme.TEXT_MUTED;
+        int pillBg = "Online".equals(statusText) ? 0xFF162C1E : "Paused".equals(statusText) ? 0xFF2E2414 : 0xFF232326;
+        HostingLayout.Rect pill = layout.statusPill;
+        AbyssUiTheme.drawBeveledBox(ctx, pill.x(), pill.y(), pill.w(), pill.h(),
+                pillBg, statusCol, 0xFF0E0E10, AbyssUiTheme.BORDER_OUTER);
+        ctx.fill(pill.x() + 4, pill.y() + 5, pill.x() + 8, pill.y() + 9, statusCol);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, statusText, pill.w() - 12),
+                pill.x() + 11, pill.y() + 3, statusCol);
+
+        // Left sidebar with highlight row & blue active accent bar
+        ctx.fill(sb.x(), sb.y(), sb.right(), sb.bottom(), AbyssUiTheme.SIDEBAR_BG);
+        ctx.fill(sb.right(), sb.y(), sb.right() + 1, sb.bottom(), AbyssUiTheme.DIVIDER);
+
+        for (int i = 0; i < TABS.length; i++) {
+            String t = TABS[i];
+            HostingLayout.Rect tr = layout.tabRects[i];
+            boolean active = activeTab.equals(t);
+            boolean hovered = tr.contains(mouseX, mouseY);
+            if (active) {
+                ctx.fill(tr.x(), tr.y(), tr.right(), tr.bottom(), 0xFF272D36);
+                ctx.fill(tr.x(), tr.y(), tr.x() + 2, tr.bottom(), AbyssUiTheme.ACCENT_BLUE);
+            } else if (hovered) {
+                ctx.fill(tr.x(), tr.y(), tr.right(), tr.bottom(), 0xFF242428);
+            }
+            ctx.drawTextWithShadow(textRenderer,
+                    AbyssUiTheme.trimToWidth(textRenderer, t, tr.w() - 10),
+                    tr.x() + 7, tr.y() + (tr.h() - 8) / 2,
+                    active ? AbyssUiTheme.ACCENT_BLUE : (hovered ? AbyssUiTheme.TEXT : AbyssUiTheme.TEXT_MUTED));
+        }
+
+        // Bottom sidebar metadata block (only drawn where guaranteed clear of tabs!)
+        if (layout.metaBlock.h() > 0) {
+            int mxMeta = layout.metaBlock.x();
+            int myMeta = layout.metaBlock.bottom();
+            int maxMetaW = layout.metaBlock.w();
+            ctx.fill(mxMeta, layout.metaBlock.y() - 3, mxMeta + maxMetaW, layout.metaBlock.y() - 2, AbyssUiTheme.DIVIDER);
+            if (layout.showMetaVersion) {
+                ctx.drawTextWithShadow(textRenderer, "Version", mxMeta, myMeta - 18, AbyssUiTheme.TEXT_DIM);
+                ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "1.21.4 Fabric", maxMetaW),
+                        mxMeta, myMeta - 9, AbyssUiTheme.TEXT_MUTED);
+                myMeta -= 20;
+            }
+            if (layout.showMetaHost) {
+                String hostName = client != null && client.getSession() != null ? client.getSession().getUsername() : "Host";
+                ctx.drawTextWithShadow(textRenderer, "Host", mxMeta, myMeta - 18, AbyssUiTheme.TEXT_DIM);
+                ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, hostName, maxMetaW),
+                        mxMeta, myMeta - 9, AbyssUiTheme.TEXT);
+                myMeta -= 20;
+            }
+            if (layout.showMetaStatus) {
+                ctx.drawTextWithShadow(textRenderer, "Status", mxMeta, myMeta - 18, AbyssUiTheme.TEXT_DIM);
+                ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, statusText, maxMetaW),
+                        mxMeta, myMeta - 9, statusCol);
+            }
+        }
 
         // Right content pane
         if ("General".equals(activeTab)) {
-            renderGeneralTab(ctx, cx, my + 36, cw, local, mouseX, mouseY);
+            renderGeneralTab(ctx, local, mouseX, mouseY);
         } else if ("Members".equals(activeTab)) {
-            renderMembersTab(ctx, cx, my + 36, cw, my + modalH - 22, local, mouseX, mouseY);
+            renderMembersTab(ctx, local, mouseX, mouseY);
         } else if ("Game Rules".equals(activeTab)) {
-            renderGameRulesTab(ctx, cx, my + 36, cw);
+            renderGameRulesTab(ctx);
         } else {
-            renderConnectionTab(ctx, cx, my + 36, cw, local, mouseX, mouseY);
+            renderConnectionTab(ctx, local, mouseX, mouseY);
         }
 
-        // Bottom notice/error line inside content pane
+        // Dedicated reserved bottom notice/error strip (ZERO overlap with rows or buttons!)
+        HostingLayout.Rect nb = layout.noticeBar;
         if (!error.isBlank()) {
-            ctx.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, error, cw),
-                    cx + cw / 2, my + modalH - 13, 0xFFFF8D7D);
+            ctx.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, error, nb.w() - 4),
+                    nb.centerX(), nb.y() + 2, 0xFFFF8D7D);
         } else if (!notice.isBlank()) {
-            ctx.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, notice, cw),
-                    cx + cw / 2, my + modalH - 13, AbyssUiTheme.STATUS_GREEN);
+            ctx.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, notice, nb.w() - 4),
+                    nb.centerX(), nb.y() + 2, AbyssUiTheme.STATUS_GREEN);
         }
 
         super.render(ctx, mouseX, mouseY, delta);
     }
 
-    private void renderGeneralTab(DrawContext ctx, int x, int y, int w,
-                                  WorldHostingHelper.LocalWorldSnapshot local, int mx, int my) {
+    private void renderGeneralTab(DrawContext ctx, WorldHostingHelper.LocalWorldSnapshot local, int mx, int my) {
         // Row 1: Name
-        drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Name", Math.max(20, w - 108)), x + 8, y + 8, AbyssUiTheme.TEXT);
-        AbyssUiTheme.drawBeveledBox(ctx, x + w - 98, y + 3, 92, 18,
-                AbyssUiTheme.INPUT_BG, 0xFF363636, 0xFF0A0A0A, AbyssUiTheme.BORDER_OUTER);
-        y += 26;
+        drawRowBg(ctx, layout.generalRows[0]);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Name", layout.nameLabel.w()),
+                layout.nameLabel.x(), layout.nameLabel.y(), AbyssUiTheme.TEXT);
+        AbyssUiTheme.drawBeveledBox(ctx, layout.nameInput.x(), layout.nameInput.y(),
+                layout.nameInput.w(), layout.nameInput.h(),
+                AbyssUiTheme.INPUT_BG, 0xFF3A3A3E, 0xFF0A0A0C, AbyssUiTheme.BORDER_OUTER);
 
         // Row 2: Game Mode dropdown
-        drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Game Mode", Math.max(20, w - 108)), x + 8, y + 8, AbyssUiTheme.TEXT);
-        AbyssUiTheme.drawDropdown(ctx, textRenderer, x + w - 98, y + 4, 92, 16, modeLabel(),
-                hit(mx, my, x + w - 98, y + 4, 92, 16));
-        y += 26;
+        drawRowBg(ctx, layout.generalRows[1]);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Game Mode", layout.modeLabel.w()),
+                layout.modeLabel.x(), layout.modeLabel.y(), AbyssUiTheme.TEXT);
+        AbyssUiTheme.drawDropdown(ctx, textRenderer, layout.modeDropdown.x(), layout.modeDropdown.y(),
+                layout.modeDropdown.w(), layout.modeDropdown.h(), modeLabel(), layout.modeDropdown.contains(mx, my));
 
         // Row 3: Difficulty dropdown
-        drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Difficulty", Math.max(20, w - 108)), x + 8, y + 8, AbyssUiTheme.TEXT);
+        drawRowBg(ctx, layout.generalRows[2]);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Difficulty", layout.diffLabel.w()),
+                layout.diffLabel.x(), layout.diffLabel.y(), AbyssUiTheme.TEXT);
         Difficulty diff = currentDifficulty();
         String diffLabel = diff.getName().substring(0, 1).toUpperCase() + diff.getName().substring(1);
-        AbyssUiTheme.drawDropdown(ctx, textRenderer, x + w - 98, y + 4, 92, 16, diffLabel,
-                hit(mx, my, x + w - 98, y + 4, 92, 16));
-        y += 26;
+        AbyssUiTheme.drawDropdown(ctx, textRenderer, layout.diffDropdown.x(), layout.diffDropdown.y(),
+                layout.diffDropdown.w(), layout.diffDropdown.h(), diffLabel, layout.diffDropdown.contains(mx, my));
 
         // Row 4: Cheats sliding toggle
-        drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Cheats", Math.max(20, w - 46)), x + 8, y + 8, AbyssUiTheme.TEXT);
-        AbyssUiTheme.drawToggleSwitch(ctx, x + w - 32, y + 6, allowCheats);
-        y += 26;
+        drawRowBg(ctx, layout.generalRows[3]);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Cheats", layout.cheatsLabel.w()),
+                layout.cheatsLabel.x(), layout.cheatsLabel.y(), AbyssUiTheme.TEXT);
+        AbyssUiTheme.drawToggleSwitch(ctx, layout.cheatsToggle.x(), layout.cheatsToggle.y(), allowCheats);
 
-        // Row 5: Privacy & Max Players
-        drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Privacy", Math.max(20, w - 108)), x + 8, y + 8, AbyssUiTheme.TEXT);
-        AbyssUiTheme.drawDropdown(ctx, textRenderer, x + w - 98, y + 4, 92, 16, permission.displayLabel,
-                hit(mx, my, x + w - 98, y + 4, 92, 16));
-        y += 26;
+        // Row 5: Privacy dropdown
+        drawRowBg(ctx, layout.generalRows[4]);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Privacy", layout.privacyLabel.w()),
+                layout.privacyLabel.x(), layout.privacyLabel.y(), AbyssUiTheme.TEXT);
+        AbyssUiTheme.drawDropdown(ctx, textRenderer, layout.privacyDropdown.x(), layout.privacyDropdown.y(),
+                layout.privacyDropdown.w(), layout.privacyDropdown.h(), permission.displayLabel,
+                layout.privacyDropdown.contains(mx, my));
 
-        // Primary action row
+        // Primary action row (strictly above noticeBar!)
+        HostingLayout.Rect af = layout.generalActionFull;
         if (!local.inSingleplayer()) {
-            AbyssUiTheme.drawButton(ctx, textRenderer, x, y + 4, w, 20, "Open a Singleplayer World to Host", false, false, false);
+            AbyssUiTheme.drawButton(ctx, textRenderer, af.x(), af.y(), af.w(), af.h(),
+                    "Open a Singleplayer World to Host", false, false, false);
         } else if (!local.lanOpen()) {
             boolean confirm = "open-local".equals(confirmAction);
-            AbyssUiTheme.drawButton(ctx, textRenderer, x, y + 4, w, 20,
+            AbyssUiTheme.drawButton(ctx, textRenderer, af.x(), af.y(), af.w(), af.h(),
                     confirm ? "Confirm Host World?" : "Host World (P2P / LAN)",
-                    hit(mx, my, x, y + 4, w, 20), !confirm, true);
+                    af.contains(mx, my), !confirm, true);
         } else {
-            int hw = (w - 6) / 2;
-            AbyssUiTheme.drawButton(ctx, textRenderer, x, y + 4, hw, 20,
+            HostingLayout.Rect al = layout.generalActionLeft;
+            HostingLayout.Rect ar = layout.generalActionRight;
+            AbyssUiTheme.drawButton(ctx, textRenderer, al.x(), al.y(), al.w(), al.h(),
                     local.joinsPaused() ? "Resume Joins" : "Pause Joins",
-                    hit(mx, my, x, y + 4, hw, 20), false, true);
-            AbyssUiTheme.drawButton(ctx, textRenderer, x + hw + 6, y + 4, w - hw - 6, 20,
+                    al.contains(mx, my), false, true);
+            AbyssUiTheme.drawButton(ctx, textRenderer, ar.x(), ar.y(), ar.w(), ar.h(),
                     "Invite Friends",
-                    hit(mx, my, x + hw + 6, y + 4, w - hw - 6, 20), true, true);
+                    ar.contains(mx, my), true, true);
         }
     }
 
-    private void renderMembersTab(DrawContext ctx, int x, int y, int w, int bottomY,
-                                  WorldHostingHelper.LocalWorldSnapshot local, int mx, int my) {
+    private void renderMembersTab(DrawContext ctx, WorldHostingHelper.LocalWorldSnapshot local, int mx, int my) {
         String portalHost = session.portalUri().getHost();
         int cap = Math.min(WorldHostingHelper.getMaxPlayers(), WorldHostingHelper.MAX_FREE_P2P_PLAYERS);
-        drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Capacity: " + local.playerCount() + "/" + cap + " (P2P)", Math.max(20, w - 76)), x + 8, y + 8, AbyssUiTheme.TEXT);
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + w - 66, y + 4, 60, 16, "Invite +",
-                hit(mx, my, x + w - 66, y + 4, 60, 16), true, true);
-        y += 28;
+        drawRowBg(ctx, layout.membersHeaderRow);
+        ctx.drawTextWithShadow(textRenderer,
+                AbyssUiTheme.trimToWidth(textRenderer, "Capacity: " + local.playerCount() + "/" + cap + " (Free P2P)", layout.membersHeaderLabel.w()),
+                layout.membersHeaderLabel.x(), layout.membersHeaderLabel.y(), AbyssUiTheme.TEXT);
+        HostingLayout.Rect invBtn = layout.membersInviteBtn;
+        AbyssUiTheme.drawButton(ctx, textRenderer, invBtn.x(), invBtn.y(), invBtn.w(), invBtn.h(),
+                "Invite +", invBtn.contains(mx, my), true, true);
 
-        // Connected local guests
+        HostingLayout.Rect listBox = layout.membersListBounds;
+        int x = listBox.x();
+        int w = listBox.w();
+        int y = listBox.y();
+        int bottomY = listBox.bottom();
+
+        ctx.enableScissor(x - 1, y - 1, x + w + 1, bottomY + 1);
         List<WorldHostingHelper.ConnectedGuest> lanGuests = WorldHostingHelper.getConnectedGuests(client);
         if (!lanGuests.isEmpty()) {
             AbyssUiTheme.drawSectionHeader(ctx, textRenderer, x, w, y, "Connected");
-            y += 12;
+            y += 13;
             for (var g : lanGuests) {
-                if (y + 22 > bottomY) break;
+                if (y + 20 > bottomY) break;
                 drawRowBg(ctx, x, y, w, 20);
                 PlayerHeadRenderer.draw(ctx, textRenderer, null, g.name(), portalHost, x + 5, y + 4, 12, 2);
-                ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, g.name(), w - 72),
+                ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, g.name(), Math.max(20, w - 72)),
                         x + 22, y + 6, AbyssUiTheme.TEXT);
                 String kKey = "kick:" + g.uuid();
                 AbyssUiTheme.drawButton(ctx, textRenderer, x + w - 46, y + 2, 42, 16,
@@ -383,165 +451,176 @@ public final class WorldHostingScreen extends Screen {
             }
         }
 
-        // Incoming Friend Worlds & Invites (1-click Join!)
         List<WorldInviteInbox.InviteEntry> dmInvites = WorldInviteInbox.all();
         int totalInv = dmInvites.size() + worldState.incomingInvites.size();
         AbyssUiTheme.drawSectionHeader(ctx, textRenderer, x, w, y, "Friend Worlds (" + totalInv + ")");
-        y += 12;
+        y += 13;
         if (totalInv == 0 && lanGuests.isEmpty()) {
-            ctx.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "No friend worlds right now.", w - 10),
+            ctx.drawCenteredTextWithShadow(textRenderer,
+                    AbyssUiTheme.trimToWidth(textRenderer, "No friend worlds right now.", w - 10),
                     x + w / 2, y + 18, AbyssUiTheme.TEXT_MUTED);
-            return;
+        } else {
+            for (var entry : dmInvites) {
+                if (y + 20 > bottomY) break;
+                drawRowBg(ctx, x, y, w, 20);
+                PlayerHeadRenderer.draw(ctx, textRenderer, entry.hostProfile(), entry.hostName(), portalHost, x + 5, y + 4, 12, 2);
+                ctx.drawTextWithShadow(textRenderer,
+                        AbyssUiTheme.trimToWidth(textRenderer, entry.hostName() + " • " + entry.worldName(), Math.max(20, w - 76)),
+                        x + 22, y + 6, AbyssUiTheme.TEXT);
+                AbyssUiTheme.drawButton(ctx, textRenderer, x + w - 46, y + 2, 42, 16, "Join",
+                        hit(mx, my, x + w - 46, y + 2, 42, 16), true, true);
+                y += 22;
+            }
+            for (JsonObject inv : worldState.incomingInvites) {
+                if (y + 20 > bottomY) break;
+                String hostName = string(inv, "fromUsername", "Friend");
+                String wName = string(inv, "worldName", "World");
+                drawRowBg(ctx, x, y, w, 20);
+                PlayerHeadRenderer.draw(ctx, textRenderer, inv, hostName, portalHost, x + 5, y + 4, 12, 2);
+                ctx.drawTextWithShadow(textRenderer,
+                        AbyssUiTheme.trimToWidth(textRenderer, hostName + " • " + wName, Math.max(20, w - 76)),
+                        x + 22, y + 6, AbyssUiTheme.TEXT);
+                AbyssUiTheme.drawButton(ctx, textRenderer, x + w - 46, y + 2, 42, 16, "Join",
+                        hit(mx, my, x + w - 46, y + 2, 42, 16), true, true);
+                y += 22;
+            }
         }
-        for (var entry : dmInvites) {
-            if (y + 22 > bottomY) break;
-            drawRowBg(ctx, x, y, w, 20);
-            PlayerHeadRenderer.draw(ctx, textRenderer, entry.hostProfile(), entry.hostName(), portalHost, x + 5, y + 4, 12, 2);
-            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, entry.hostName() + " • " + entry.worldName(), w - 76),
-                    x + 22, y + 6, AbyssUiTheme.TEXT);
-            AbyssUiTheme.drawButton(ctx, textRenderer, x + w - 46, y + 2, 42, 16, "Join",
-                    hit(mx, my, x + w - 46, y + 2, 42, 16), true, true);
-            y += 22;
-        }
-        for (JsonObject inv : worldState.incomingInvites) {
-            if (y + 22 > bottomY) break;
-            String hostName = string(inv, "fromUsername", "Friend");
-            String wName = string(inv, "worldName", "World");
-            drawRowBg(ctx, x, y, w, 20);
-            PlayerHeadRenderer.draw(ctx, textRenderer, inv, hostName, portalHost, x + 5, y + 4, 12, 2);
-            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, hostName + " • " + wName, w - 76),
-                    x + 22, y + 6, AbyssUiTheme.TEXT);
-            AbyssUiTheme.drawButton(ctx, textRenderer, x + w - 46, y + 2, 42, 16, "Join",
-                    hit(mx, my, x + w - 46, y + 2, 42, 16), true, true);
-            y += 22;
-        }
+        ctx.disableScissor();
     }
 
-    private void renderGameRulesTab(DrawContext ctx, int x, int y, int w) {
+    private void renderGameRulesTab(DrawContext ctx) {
         IntegratedServer srv = client != null ? client.getServer() : null;
         if (srv == null) {
-            ctx.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Open a singleplayer world first.", w - 10),
-                    x + w / 2, y + 40, AbyssUiTheme.TEXT_MUTED);
+            ctx.drawCenteredTextWithShadow(textRenderer,
+                    AbyssUiTheme.trimToWidth(textRenderer, "Open a singleplayer world first.", layout.contentArea.w() - 10),
+                    layout.contentArea.centerX(), layout.contentArea.centerY() - 4, AbyssUiTheme.TEXT_MUTED);
             return;
         }
         GameRules rules = srv.getGameRules();
-        drawRuleRow(ctx, x, y, w, "Keep Inventory", rules.getBoolean(GameRules.KEEP_INVENTORY)); y += 26;
-        drawRuleRow(ctx, x, y, w, "Daylight Cycle", rules.getBoolean(GameRules.DO_DAYLIGHT_CYCLE)); y += 26;
-        drawRuleRow(ctx, x, y, w, "Weather Cycle", rules.getBoolean(GameRules.DO_WEATHER_CYCLE)); y += 26;
-        drawRuleRow(ctx, x, y, w, "Mob Griefing", rules.getBoolean(GameRules.DO_MOB_GRIEFING)); y += 26;
-        drawRuleRow(ctx, x, y, w, "Immediate Respawn", rules.getBoolean(GameRules.DO_IMMEDIATE_RESPAWN));
+        drawRuleRow(ctx, 0, "Keep Inventory", rules.getBoolean(GameRules.KEEP_INVENTORY));
+        drawRuleRow(ctx, 1, "Daylight Cycle", rules.getBoolean(GameRules.DO_DAYLIGHT_CYCLE));
+        drawRuleRow(ctx, 2, "Weather Cycle", rules.getBoolean(GameRules.DO_WEATHER_CYCLE));
+        drawRuleRow(ctx, 3, "Mob Griefing", rules.getBoolean(GameRules.DO_MOB_GRIEFING));
+        drawRuleRow(ctx, 4, "Immediate Respawn", rules.getBoolean(GameRules.DO_IMMEDIATE_RESPAWN));
     }
 
-    private void drawRuleRow(DrawContext ctx, int x, int y, int w, String label, boolean on) {
-        drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, label, Math.max(20, w - 46)), x + 8, y + 8, AbyssUiTheme.TEXT);
-        AbyssUiTheme.drawToggleSwitch(ctx, x + w - 32, y + 6, on);
+    private void drawRuleRow(DrawContext ctx, int idx, String label, boolean on) {
+        HostingLayout.Rect row = layout.ruleRows[idx];
+        HostingLayout.Rect lb = layout.ruleLabels[idx];
+        HostingLayout.Rect tg = layout.ruleToggles[idx];
+        drawRowBg(ctx, row);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, label, lb.w()),
+                lb.x(), lb.y(), AbyssUiTheme.TEXT);
+        String stateTxt = on ? "ON" : "OFF";
+        ctx.drawTextWithShadow(textRenderer, stateTxt,
+                tg.x() - textRenderer.getWidth(stateTxt) - 5, lb.y(),
+                on ? AbyssUiTheme.STATUS_GREEN : AbyssUiTheme.TEXT_DIM);
+        AbyssUiTheme.drawToggleSwitch(ctx, tg.x(), tg.y(), on);
     }
 
-    private void renderConnectionTab(DrawContext ctx, int x, int y, int w,
-                                     WorldHostingHelper.LocalWorldSnapshot local, int mx, int my) {
+    private void renderConnectionTab(DrawContext ctx, WorldHostingHelper.LocalWorldSnapshot local, int mx, int my) {
         ConnectionDiagnostics.Mode p2pMode = WorldHostingHelper.guestP2pManager().diagnostics().mode();
         int p2pGuests = WorldHostingHelper.hostP2pMux().activeGuestCount();
-        drawRowBg(ctx, x, y, w, 34);
+
+        HostingLayout.Rect sc = layout.connStatusCard;
+        boolean failed = p2pMode == ConnectionDiagnostics.Mode.FAILED;
+        AbyssUiTheme.drawBeveledBox(ctx, sc.x(), sc.y(), sc.w(), sc.h(),
+                failed ? 0xFF28191A : 0xFF1A2420,
+                failed ? 0xFF7F3434 : 0xFF2E5C46,
+                0xFF101012, AbyssUiTheme.BORDER_OUTER);
+        AbyssUiTheme.drawIcon(ctx, AbyssUiTheme.Icon.SIGNAL, sc.x() + 7, sc.y() + (sc.h() - 10) / 2,
+                failed ? 0xFFFF8D7D : AbyssUiTheme.STATUS_GREEN);
         String head = p2pGuests > 0 ? "Direct P2P Active (" + (1 + p2pGuests) + "/5)"
                 : worldState.hasActiveSession() ? "Direct P2P Ready (5 max)"
-                : p2pMode == ConnectionDiagnostics.Mode.FAILED ? "P2P Unavailable"
-                : "Direct P2P + STUN (Free $0)";
-        int hCol = p2pMode == ConnectionDiagnostics.Mode.FAILED ? 0xFFFF8D7D : AbyssUiTheme.STATUS_GREEN;
-        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, head, w - 16), x + 8, y + 6, hCol);
-        String sub = p2pMode == ConnectionDiagnostics.Mode.FAILED
+                : failed ? "P2P Unavailable"
+                : "Direct P2P + STUN (Free)";
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, head, sc.w() - 28),
+                sc.x() + 21, sc.y() + (sc.h() >= 34 ? 6 : 4), failed ? 0xFFFF8D7D : AbyssUiTheme.STATUS_GREEN);
+        String sub = failed
                 ? P2PConnectionManager.NO_FREE_RELAY_MESSAGE
-                : local.lanOpen() ? "LAN port :" + local.lanPort() + " • Auto-revokes on exit"
+                : local.lanOpen() ? "LAN :" + local.lanPort() + " • Auto-revokes on exit"
                 : "Host a world to enable Direct P2P or Tunnel DM.";
-        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, sub, w - 16),
-                x + 8, y + 19, AbyssUiTheme.TEXT_MUTED);
-        y += 40;
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, sub, sc.w() - 28),
+                sc.x() + 21, sc.y() + (sc.h() >= 34 ? 19 : 16), AbyssUiTheme.TEXT_MUTED);
 
-        // Free Tunnel + DM address box
-        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Free Tunnel / LAN Address (Optional):", w - 4), x + 2, y, AbyssUiTheme.TEXT_MUTED);
-        y += 12;
-        AbyssUiTheme.drawBeveledBox(ctx, x, y, w, 20, AbyssUiTheme.INPUT_BG, 0xFF3A3A3A, 0xFF0A0A0A, AbyssUiTheme.BORDER_OUTER);
-        y += 26;
+        // Label strictly above box; shareAddrField sits STRICTLY INSIDE connAddrBox!
+        ctx.drawTextWithShadow(textRenderer,
+                AbyssUiTheme.trimToWidth(textRenderer, "Free Tunnel / LAN Address (Optional):", layout.connAddrLabel.w()),
+                layout.connAddrLabel.x(), layout.connAddrLabel.y(), AbyssUiTheme.TEXT_MUTED);
+        AbyssUiTheme.drawBeveledBox(ctx, layout.connAddrBox.x(), layout.connAddrBox.y(),
+                layout.connAddrBox.w(), layout.connAddrBox.h(),
+                AbyssUiTheme.INPUT_BG, 0xFF3E3E44, 0xFF0A0A0C, AbyssUiTheme.BORDER_OUTER);
 
-        int bw = (w - 8) / 3;
-        AbyssUiTheme.drawButton(ctx, textRenderer, x, y, bw, 18, "Save",
-                hit(mx, my, x, y, bw, 18), true, true);
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + bw + 4, y, bw, 18, "Copy Local",
-                hit(mx, my, x + bw + 4, y, bw, 18), false, local.lanOpen());
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + (bw + 4) * 2, y, w - (bw + 4) * 2, 18,
+        AbyssUiTheme.drawButton(ctx, textRenderer, layout.connSaveBtn.x(), layout.connSaveBtn.y(),
+                layout.connSaveBtn.w(), layout.connSaveBtn.h(), "Save",
+                layout.connSaveBtn.contains(mx, my), true, true);
+        AbyssUiTheme.drawButton(ctx, textRenderer, layout.connCopyBtn.x(), layout.connCopyBtn.y(),
+                layout.connCopyBtn.w(), layout.connCopyBtn.h(), "Copy Local",
+                layout.connCopyBtn.contains(mx, my), false, local.lanOpen());
+        AbyssUiTheme.drawButton(ctx, textRenderer, layout.connStopClearBtn.x(), layout.connStopClearBtn.y(),
+                layout.connStopClearBtn.w(), layout.connStopClearBtn.h(),
                 worldState.hasActiveSession() ? "Stop Host" : "Clear",
-                hit(mx, my, x + (bw + 4) * 2, y, w - (bw + 4) * 2, 18), false, true);
-        y += 26;
+                layout.connStopClearBtn.contains(mx, my), false, true);
 
+        HostingLayout.Rect ex = layout.connExtraBtn;
         if (ServerJoinHelper.canReconnect()) {
-            AbyssUiTheme.drawButton(ctx, textRenderer, x, y, w, 18, AbyssUiTheme.trimToWidth(textRenderer, "Reconnect: " + ServerJoinHelper.getLastAddress(), w - 12),
-                    hit(mx, my, x, y, w, 18), false, true);
+            AbyssUiTheme.drawButton(ctx, textRenderer, ex.x(), ex.y(), ex.w(), ex.h(),
+                    AbyssUiTheme.trimToWidth(textRenderer, "Reconnect: " + ServerJoinHelper.getLastAddress(), ex.w() - 10),
+                    ex.contains(mx, my), false, true);
         } else if (local.lanOpen()) {
-            AbyssUiTheme.drawButton(ctx, textRenderer, x, y, w, 18, "Share Tunnel DM to All Friends",
-                    hit(mx, my, x, y, w, 18), false, true);
+            AbyssUiTheme.drawButton(ctx, textRenderer, ex.x(), ex.y(), ex.w(), ex.h(),
+                    "Share Tunnel DM to All Friends", ex.contains(mx, my), false, true);
         }
     }
 
+    private void drawRowBg(DrawContext ctx, HostingLayout.Rect r) {
+        drawRowBg(ctx, r.x(), r.y(), r.w(), r.h());
+    }
+
     private void drawRowBg(DrawContext ctx, int x, int y, int w, int h) {
-        AbyssUiTheme.drawBeveledBox(ctx, x, y, w, h, AbyssUiTheme.ROW_BG, 0xFF353535, 0xFF141414, AbyssUiTheme.BORDER_OUTER);
+        AbyssUiTheme.drawBeveledBox(ctx, x, y, w, h, AbyssUiTheme.ROW_BG, 0xFF353538, 0xFF141416, AbyssUiTheme.BORDER_OUTER);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
-        int modalW = Math.min(340, width - 84);
-        int modalH = Math.min(height - 24, 226);
-        int mx = (width - modalW) / 2;
-        int my = (height - modalH) / 2;
-        int sideW = 88;
-        int cx = mx + sideW + 10;
-        int cw = modalW - sideW - 20;
-        int y = my + 36;
+        if (layout == null) layout = HostingLayout.compute(width, height);
 
         // Sidebar tabs
-        if (mouseX >= mx + 4 && mouseX <= mx + sideW) {
-            int ty = my + 34;
-            for (String t : TABS) {
-                if (mouseY >= ty && mouseY <= ty + 16) {
-                    activeTab = t;
-                    confirmAction = "";
-                    syncVisibility();
-                    return true;
-                }
-                ty += 16;
+        for (int i = 0; i < TABS.length; i++) {
+            if (layout.tabRects[i].contains(mouseX, mouseY)) {
+                activeTab = TABS[i];
+                confirmAction = "";
+                syncVisibility();
+                return true;
             }
         }
 
         WorldHostingHelper.LocalWorldSnapshot local = WorldHostingHelper.inspect(client);
 
         if ("General".equals(activeTab)) {
-            y += 26; // skip Name field
-            if (hit(mouseX, mouseY, cx + cw - 98, y + 4, 92, 16)) {
+            if (layout.modeDropdown.contains(mouseX, mouseY)) {
                 modeIndex = (modeIndex + 1) % MODES.length;
                 return true;
             }
-            y += 26;
-            if (hit(mouseX, mouseY, cx + cw - 98, y + 4, 92, 16) && client != null && client.getServer() != null) {
+            if (layout.diffDropdown.contains(mouseX, mouseY) && client != null && client.getServer() != null) {
                 Difficulty cur = client.getServer().getSaveProperties().getDifficulty();
                 int nextIdx = 0;
                 for (int i = 0; i < DIFFS.length; i++) if (DIFFS[i] == cur) nextIdx = (i + 1) % DIFFS.length;
                 client.getServer().setDifficulty(DIFFS[nextIdx], true);
                 return true;
             }
-            y += 26;
-            if (hit(mouseX, mouseY, cx + cw - 36, y, 32, 24)) {
+            if (layout.generalRows[3].contains(mouseX, mouseY) && mouseX >= layout.cheatsToggle.x() - 12) {
                 allowCheats = !allowCheats;
                 return true;
             }
-            y += 26;
-            if (hit(mouseX, mouseY, cx + cw - 98, y + 4, 92, 16)) {
+            if (layout.privacyDropdown.contains(mouseX, mouseY)) {
                 permission = permission.next();
                 EssentialsConfig.get().worldPermission = permission.apiValue;
                 EssentialsConfig.save();
                 return true;
             }
-            y += 26;
-            if (local.inSingleplayer() && !local.lanOpen() && hit(mouseX, mouseY, cx, y + 4, cw, 20)) {
+            if (local.inSingleplayer() && !local.lanOpen() && layout.generalActionFull.contains(mouseX, mouseY)) {
                 if ("open-local".equals(confirmAction)) {
                     confirmAction = "";
                     var res = WorldHostingHelper.openLocalWorld(client, MODES[modeIndex], allowCheats);
@@ -558,8 +637,7 @@ public final class WorldHostingScreen extends Screen {
                 }
                 return true;
             } else if (local.lanOpen()) {
-                int hw = (cw - 6) / 2;
-                if (hit(mouseX, mouseY, cx, y + 4, hw, 20)) {
+                if (layout.generalActionLeft.contains(mouseX, mouseY)) {
                     boolean next = !local.joinsPaused();
                     WorldHostingHelper.setJoinsPaused(next);
                     if (worldState.hasActiveSession()) {
@@ -568,21 +646,24 @@ public final class WorldHostingScreen extends Screen {
                     } else notice = next ? "New joins paused." : "New joins resumed.";
                     return true;
                 }
-                if (hit(mouseX, mouseY, cx + hw + 6, y + 4, cw - hw - 6, 20) && client != null) {
+                if (layout.generalActionRight.contains(mouseX, mouseY) && client != null) {
                     client.setScreen(new InviteFriendsModal(session, this));
                     return true;
                 }
             }
         } else if ("Members".equals(activeTab)) {
-            if (hit(mouseX, mouseY, cx + cw - 66, y + 4, 60, 16) && client != null) {
+            if (layout.membersInviteBtn.contains(mouseX, mouseY) && client != null) {
                 client.setScreen(new InviteFriendsModal(session, this));
                 return true;
             }
-            y += 28;
+            HostingLayout.Rect listBox = layout.membersListBounds;
+            if (!listBox.contains(mouseX, mouseY)) return false;
+            int cx = listBox.x(), cw = listBox.w(), y = listBox.y(), bottomY = listBox.bottom();
             List<WorldHostingHelper.ConnectedGuest> lanGuests = WorldHostingHelper.getConnectedGuests(client);
             if (!lanGuests.isEmpty()) {
-                y += 12;
+                y += 13;
                 for (var g : lanGuests) {
+                    if (y + 20 > bottomY) break;
                     if (hit(mouseX, mouseY, cx + cw - 46, y + 2, 42, 16)) {
                         String kKey = "kick:" + g.uuid();
                         if (kKey.equals(confirmAction)) {
@@ -599,8 +680,9 @@ public final class WorldHostingScreen extends Screen {
                 }
             }
             List<WorldInviteInbox.InviteEntry> dmInvites = WorldInviteInbox.all();
-            y += 12;
+            y += 13;
             for (var entry : dmInvites) {
+                if (y + 20 > bottomY) break;
                 if (hit(mouseX, mouseY, cx + cw - 46, y + 2, 42, 16) && client != null) {
                     String err = ServerJoinHelper.join(client, entry.hostName(), entry.address());
                     if (err != null) error = err;
@@ -609,6 +691,7 @@ public final class WorldHostingScreen extends Screen {
                 y += 22;
             }
             for (JsonObject inv : worldState.incomingInvites) {
+                if (y + 20 > bottomY) break;
                 if (hit(mouseX, mouseY, cx + cw - 46, y + 2, 42, 16) && client != null) {
                     String id = WorldHostingState.inviteId(inv);
                     String hostName = string(inv, "fromUsername", "Friend");
@@ -627,24 +710,27 @@ public final class WorldHostingScreen extends Screen {
         } else if ("Game Rules".equals(activeTab) && client != null && client.getServer() != null) {
             IntegratedServer srv = client.getServer();
             GameRules rules = srv.getGameRules();
-            if (hit(mouseX, mouseY, cx + cw - 36, y, 32, 24)) { toggleRule(srv, rules, GameRules.KEEP_INVENTORY); return true; } y += 26;
-            if (hit(mouseX, mouseY, cx + cw - 36, y, 32, 24)) { toggleRule(srv, rules, GameRules.DO_DAYLIGHT_CYCLE); return true; } y += 26;
-            if (hit(mouseX, mouseY, cx + cw - 36, y, 32, 24)) { toggleRule(srv, rules, GameRules.DO_WEATHER_CYCLE); return true; } y += 26;
-            if (hit(mouseX, mouseY, cx + cw - 36, y, 32, 24)) { toggleRule(srv, rules, GameRules.DO_MOB_GRIEFING); return true; } y += 26;
-            if (hit(mouseX, mouseY, cx + cw - 36, y, 32, 24)) { toggleRule(srv, rules, GameRules.DO_IMMEDIATE_RESPAWN); return true; }
+            GameRules.Key<GameRules.BooleanRule>[] keys = new GameRules.Key[]{
+                    GameRules.KEEP_INVENTORY, GameRules.DO_DAYLIGHT_CYCLE, GameRules.DO_WEATHER_CYCLE,
+                    GameRules.DO_MOB_GRIEFING, GameRules.DO_IMMEDIATE_RESPAWN
+            };
+            for (int i = 0; i < keys.length; i++) {
+                if (layout.ruleRows[i].contains(mouseX, mouseY) && mouseX >= layout.ruleToggles[i].x() - 28) {
+                    toggleRule(srv, rules, keys[i]);
+                    return true;
+                }
+            }
         } else if ("Connection".equals(activeTab)) {
-            int btnY = y + 40 + 12 + 26;
-            int bw = (cw - 8) / 3;
-            if (hit(mouseX, mouseY, cx, btnY, bw, 18)) {
+            if (layout.connSaveBtn.contains(mouseX, mouseY)) {
                 saveTunnelAddressIfValid(true);
                 return true;
             }
-            if (hit(mouseX, mouseY, cx + bw + 4, btnY, bw, 18) && local.lanOpen() && client != null) {
+            if (layout.connCopyBtn.contains(mouseX, mouseY) && local.lanOpen() && client != null) {
                 client.keyboard.setClipboard("127.0.0.1:" + local.lanPort());
                 notice = "Copied 127.0.0.1:" + local.lanPort();
                 return true;
             }
-            if (hit(mouseX, mouseY, cx + (bw + 4) * 2, btnY, cw - (bw + 4) * 2, 18)) {
+            if (layout.connStopClearBtn.contains(mouseX, mouseY)) {
                 if (worldState.hasActiveSession()) {
                     WorldHostingHelper.cleanupAndRevokeActiveSession();
                     runRelayCall(worldApi.stop(worldState.sessionId), "Hosting stopped.");
@@ -656,12 +742,11 @@ public final class WorldHostingScreen extends Screen {
                 }
                 return true;
             }
-            int extraY = btnY + 26;
-            if (ServerJoinHelper.canReconnect() && hit(mouseX, mouseY, cx, extraY, cw, 18) && client != null) {
+            if (ServerJoinHelper.canReconnect() && layout.connExtraBtn.contains(mouseX, mouseY) && client != null) {
                 String err = ServerJoinHelper.reconnect(client);
                 if (err != null) error = err;
                 return true;
-            } else if (local.lanOpen() && hit(mouseX, mouseY, cx, extraY, cw, 18)) {
+            } else if (local.lanOpen() && layout.connExtraBtn.contains(mouseX, mouseY)) {
                 shareTunnelDmToAll(local);
                 return true;
             }

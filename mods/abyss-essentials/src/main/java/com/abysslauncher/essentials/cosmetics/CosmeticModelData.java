@@ -75,10 +75,12 @@ public final class CosmeticModelData {
                     float span = cur.timeSec() - prev.timeSec();
                     if (span <= 0.0001f) return cur.value();
                     float f = Math.max(0f, Math.min(1f, (time - prev.timeSec()) / span));
+                    // Smooth cosine easing makes wing flaps, pet hops, and leg swings look organic
+                    float eased = (float) (0.5 - 0.5 * Math.cos(Math.PI * f));
                     return new Vec3(
-                            lerp(prev.value().x(), cur.value().x(), f),
-                            lerp(prev.value().y(), cur.value().y(), f),
-                            lerp(prev.value().z(), cur.value().z(), f)
+                            lerp(prev.value().x(), cur.value().x(), eased),
+                            lerp(prev.value().y(), cur.value().y(), eased),
+                            lerp(prev.value().z(), cur.value().z(), eased)
                     );
                 }
                 prev = cur;
@@ -122,9 +124,21 @@ public final class CosmeticModelData {
     ) {
         public AnimationClip clipForPreset(String preset) {
             if (animations == null || animations.isEmpty()) return null;
-            String wantSuffix = "special".equalsIgnoreCase(preset) ? ".special" : ".idle";
+            String wantSuffix;
+            if ("special".equalsIgnoreCase(preset)) {
+                wantSuffix = ".special";
+            } else if ("walk".equalsIgnoreCase(preset)) {
+                wantSuffix = ".walk";
+            } else {
+                wantSuffix = ".idle";
+            }
             for (var e : animations.entrySet()) {
                 if (e.getKey().endsWith(wantSuffix)) return e.getValue();
+            }
+            if (".walk".equals(wantSuffix)) {
+                for (var e : animations.entrySet()) {
+                    if (e.getKey().endsWith(".idle")) return e.getValue();
+                }
             }
             return animations.values().iterator().next();
         }

@@ -35,14 +35,24 @@ public final class CosmeticsManager {
     private static final Path MANIFEST_FILE = WARDROBE_DIR.resolve("cosmetics_manifest.json");
     private static final Path LEGACY_FILE = WARDROBE_DIR.resolve("cosmetics.json");
 
-    public static final List<EmotePreset> BUILTIN_EMOTES = List.of(
-            new EmotePreset("emote_cosmic_wave", "Cosmic Wave", ParticleTypes.END_ROD, true, 0xFF38BDF8),
-            new EmotePreset("emote_void_backflip", "Void Backflip", ParticleTypes.REVERSE_PORTAL, false, 0xFFA855F7),
-            new EmotePreset("emote_magma_flex", "Magma Flex", ParticleTypes.FLAME, true, 0xFFFF6B35),
-            new EmotePreset("emote_soul_salute", "Soul Salute", ParticleTypes.SOUL_FIRE_FLAME, true, 0xFF22D3EE),
-            new EmotePreset("emote_sakura_bow", "Sakura Bow", ParticleTypes.CHERRY_LEAVES, false, 0xFFF472B6),
-            new EmotePreset("emote_victory_spark", "Victory Spark", ParticleTypes.HAPPY_VILLAGER, true, 0xFF34D399)
-    );
+    public static final List<EmotePreset> BUILTIN_EMOTES = buildEmotes();
+
+    private static List<EmotePreset> buildEmotes() {
+        List<EmotePreset> out = new ArrayList<>();
+        for (EmoteCatalog.EmoteDef def : EmoteCatalog.ALL) {
+            ParticleEffect fx = switch (def.particleKey()) {
+                case "reverse_portal" -> ParticleTypes.REVERSE_PORTAL;
+                case "flame" -> ParticleTypes.FLAME;
+                case "soul_flame" -> ParticleTypes.SOUL_FIRE_FLAME;
+                case "cherry" -> ParticleTypes.CHERRY_LEAVES;
+                case "happy" -> ParticleTypes.HAPPY_VILLAGER;
+                case "spark" -> ParticleTypes.ELECTRIC_SPARK;
+                default -> ParticleTypes.END_ROD;
+            };
+            out.add(new EmotePreset(def.id(), def.name(), fx, def.swingHand(), def.accentColor(), def.shortTag(), def.loop()));
+        }
+        return List.copyOf(out);
+    }
 
     public final List<JsonObject> catalog = new ArrayList<>();
     public final Set<String> owned = new HashSet<>();
@@ -173,11 +183,12 @@ public final class CosmeticsManager {
     }
 
     public static void playEmote(MinecraftClient client, String emoteId) {
-        if (client == null || client.player == null || client.world == null) return;
         EmotePreset preset = findEmote(emoteId);
+        EmoteState.playLocal(preset.id());
         EssentialsConfig.get().quickEmoteId = preset.id();
         EssentialsConfig.save();
 
+        if (client == null || client.player == null || client.world == null) return;
         if (preset.swingHand()) {
             client.player.swingHand(Hand.MAIN_HAND);
         }
@@ -255,5 +266,5 @@ public final class CosmeticsManager {
         return el != null && el.isJsonArray() ? el.getAsJsonArray() : new JsonArray();
     }
 
-    public record EmotePreset(String id, String name, ParticleEffect particle, boolean swingHand, int accentColor) {}
+    public record EmotePreset(String id, String name, ParticleEffect particle, boolean swingHand, int accentColor, String shortTag, boolean loop) {}
 }

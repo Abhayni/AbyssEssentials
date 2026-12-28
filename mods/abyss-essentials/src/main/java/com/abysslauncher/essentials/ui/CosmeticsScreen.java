@@ -56,11 +56,18 @@ public final class CosmeticsScreen extends Screen {
     private boolean previewOnly = false;
     private boolean spinCards = true;
     private boolean specialAnimPreview = false;
+    private boolean walkAnimPreview = false;
     private float previewYawDeg = 0f;
     private float previewZoom = 1.0f;
     private boolean draggingPreview = false;
     private double lastDragX = 0;
+    private static final int[] WHEEL_GRID_TO_SLOT = {7, 0, 1, 6, -1, 2, 5, 4, 3};
+
     private int scrollRow = 0;
+    private int emoteScrollY = 0;
+    private String emoteCategory = "All";
+    private String selectedEmoteId = "emote_cosmic_wave";
+    private boolean emoteWheelEditorMode = true;
     private String notice = "";
     private TextFieldWidget searchField;
 
@@ -86,6 +93,7 @@ public final class CosmeticsScreen extends Screen {
         }
         AbyssCosmeticsFeatureRenderer.loadLocalState();
         AbyssCosmeticsFeatureRenderer.LOADOUT_STORE.load();
+        AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS.load();
     }
 
     private void computeLayout() {
@@ -116,7 +124,7 @@ public final class CosmeticsScreen extends Screen {
         searchField.setMaxLength(32);
         searchField.setText(searchQuery);
         searchField.setPlaceholder(Text.literal("Search..."));
-        searchField.setChangedListener(t -> { searchQuery = t == null ? "" : t; scrollRow = 0; });
+        searchField.setChangedListener(t -> { searchQuery = t == null ? "" : t; scrollRow = 0; emoteScrollY = 0; });
         searchField.visible = searchBoxW >= 36;
         addDrawableChild(searchField);
 
@@ -126,6 +134,7 @@ public final class CosmeticsScreen extends Screen {
     @Override
     public void close() {
         AbyssCosmeticsFeatureRenderer.clearPreviewOverride();
+        AbyssCosmeticsFeatureRenderer.PREVIEW_WALK_MODE = false;
         AbyssCosmeticsFeatureRenderer.saveLocalState();
         if (parent != null && client != null) {
             client.setScreen(parent);
@@ -180,11 +189,17 @@ public final class CosmeticsScreen extends Screen {
             default -> renderCosmeticsGrid(ctx, centerX + 6, bodyTop, centerW - 12, bodyBot, mouseX, mouseY);
         }
 
-        renderRightPreviewStage(ctx, rightX, pad, rightW, panelH, mouseX, mouseY);
+        if ("emotes".equals(topSection) && emoteWheelEditorMode) {
+            renderRightWheelEditor(ctx, rightX, pad, rightW, panelH, mouseX, mouseY);
+        } else {
+            renderRightPreviewStage(ctx, rightX, pad, rightW, panelH, mouseX, mouseY);
+        }
 
         String footer = !notice.isBlank() ? notice
+                : ("emotes".equals(topSection)
+                ? ("Click emote → click Wheel slot • 12 Free Emotes • Press [B] for Circular Wheel")
                 : (filteredItems().size() + "/" + CosmeticsCatalog.ITEMS.size() + " 3D Free • "
-                + AbyssCosmeticsFeatureRenderer.ACTIVE_EQUIPPED.size() + " Equipped");
+                + AbyssCosmeticsFeatureRenderer.ACTIVE_EQUIPPED.size() + " Equipped"));
         ctx.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, footer, centerW - 12),
                 centerX + centerW / 2, pad + panelH - 12, notice.isBlank() ? AbyssUiTheme.TEXT_DIM : AbyssUiTheme.STATUS_GREEN);
 
@@ -196,7 +211,7 @@ public final class CosmeticsScreen extends Screen {
         int ty = y + 27;
         drawSidebarItem(ctx, x, ty, w, "Outfits", "outfits".equals(topSection), AbyssUiTheme.STATUS_GREEN); ty += 12;
         drawSidebarItem(ctx, x, ty, w, "Loadouts", "loadouts".equals(topSection), AbyssUiTheme.ACCENT_CYAN); ty += 12;
-        drawSidebarItem(ctx, x, ty, w, "Emotes", "emotes".equals(topSection), 0xFFFACC15); ty += 12;
+        drawSidebarItem(ctx, x, ty, w, "Emotes", "emotes".equals(topSection), 0xFFF5A623); ty += 12;
         drawSidebarItem(ctx, x, ty, w, "Cosmetics", "cosmetics".equals(topSection), 0xFFFACC15); ty += 13;
 
         ctx.fill(x + 6, ty - 1, x + w - 6, ty, 0xFF2B2B2E);
@@ -211,6 +226,15 @@ public final class CosmeticsScreen extends Screen {
                         x + 10, ty, active ? AbyssUiTheme.TEXT : AbyssUiTheme.TEXT_MUTED);
                 if (active) ctx.fill(x + 4, ty, x + 6, ty + 8, AbyssUiTheme.ACCENT_BLUE);
                 ty += rowPitch;
+            }
+        } else if ("emotes".equals(topSection)) {
+            for (String ec : com.abysslauncher.essentials.cosmetics.EmoteCatalog.CATEGORIES) {
+                if (ty + 10 > bottomLimit) break;
+                boolean active = emoteCategory.equalsIgnoreCase(ec);
+                ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, ec, w - 14),
+                        x + 10, ty + 1, active ? AbyssUiTheme.TEXT : AbyssUiTheme.TEXT_MUTED);
+                if (active) ctx.fill(x + 4, ty + 1, x + 6, ty + 9, 0xFFF5A623);
+                ty += 12;
             }
         }
         int ldY = y + h - 18;
@@ -263,9 +287,10 @@ public final class CosmeticsScreen extends Screen {
 
             // Compact top badge (hidden only if card extremely narrow)
             if (cardW >= 46) {
-                String badge = "ANIM".equals(def.tag()) ? "3D*" : "FREE";
+                String badge = "ANIM".equals(def.tag()) ? "ANIM" : "FREE";
+                int badgeBg = "ANIM".equals(badge) ? 0xFF0284C7 : AbyssUiTheme.FREE_GREEN_BG;
                 int bw = textRenderer.getWidth(badge) + 4;
-                ctx.fill(cx + 2, cy + 3, cx + 2 + bw, cy + 11, "3D*".equals(badge) ? 0xFF1E78D8 : AbyssUiTheme.FREE_GREEN_BG);
+                ctx.fill(cx + 2, cy + 3, cx + 2 + bw, cy + 11, badgeBg);
                 ctx.drawTextWithShadow(textRenderer, badge, cx + 4, cy + 3, 0xFFFFFFFF);
             }
             // Rarity pip & equipped pip on top-right
@@ -320,33 +345,225 @@ public final class CosmeticsScreen extends Screen {
         }
     }
 
+    private static final String[] EMOTE_SECTIONS = {"Movement", "Dances", "Advanced", "Basic"};
+
+    private List<com.abysslauncher.essentials.cosmetics.EmoteCatalog.EmoteDef> filteredEmotesForSection(String section) {
+        String q = searchQuery == null ? "" : searchQuery.trim().toLowerCase(java.util.Locale.ROOT);
+        List<com.abysslauncher.essentials.cosmetics.EmoteCatalog.EmoteDef> out = new ArrayList<>();
+        for (var em : com.abysslauncher.essentials.cosmetics.EmoteCatalog.byCategory(section)) {
+            if (q.isEmpty() || em.name().toLowerCase(java.util.Locale.ROOT).contains(q)
+                    || em.category().toLowerCase(java.util.Locale.ROOT).contains(q)) {
+                out.add(em);
+            }
+        }
+        return out;
+    }
+
+    private String[] visibleEmoteSections() {
+        if (emoteCategory == null || "All".equalsIgnoreCase(emoteCategory)) return EMOTE_SECTIONS;
+        return new String[]{emoteCategory};
+    }
+
+    private int computeEmotesTotalHeight(int w) {
+        int cols = 3, gap = 5;
+        int cardW = Math.max(30, (w - gap * (cols - 1)) / cols);
+        int cardH = Math.max(44, Math.min(60, cardW - 6));
+        int nameH = 12;
+        int totalH = 0;
+        for (String sec : visibleEmoteSections()) {
+            var list = filteredEmotesForSection(sec);
+            if (list.isEmpty()) continue;
+            totalH += 16; // section header
+            int rows = (list.size() + cols - 1) / cols;
+            totalH += rows * (cardH + nameH + gap) + 4;
+        }
+        return totalH;
+    }
+
     private void renderEmotesGrid(DrawContext ctx, int x, int y, int w, int botY, int mx, int my) {
-        String activeQuick = EssentialsConfig.get().quickEmoteId;
-        int cols = 2, gap = 6, cw = (w - gap) / cols, ch = 40;
-        for (int i = 0; i < CosmeticsManager.BUILTIN_EMOTES.size(); i++) {
-            var em = CosmeticsManager.BUILTIN_EMOTES.get(i);
-            int cx = x + (i % cols) * (cw + gap);
-            int cy = y + (i / cols) * (ch + gap);
-            if (cy + ch > botY) break;
-            boolean active = em.id().equals(activeQuick);
-            AbyssUiTheme.drawBeveledBox(ctx, cx, cy, cw, ch,
-                    active ? 0xFF1F2B24 : AbyssUiTheme.ROW_BG, em.accentColor(), 0xFF101012, AbyssUiTheme.BORDER_OUTER);
-            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, em.name(), cw - 52), cx + 8, cy + 9, AbyssUiTheme.TEXT);
-            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, active ? "Quick [B]" : "Free Emote", cw - 52), cx + 8, cy + 22, active ? AbyssUiTheme.STATUS_GREEN : AbyssUiTheme.TEXT_MUTED);
-            AbyssUiTheme.drawButton(ctx, textRenderer, cx + cw - 44, cy + 11, 38, 18, "Play",
-                    hit(mx, my, cx + cw - 44, cy + 11, 38, 18), true, true);
+        String playingId = com.abysslauncher.essentials.cosmetics.EmoteState.getLocalEmoteId(System.currentTimeMillis());
+        int cols = 3, gap = 5;
+        int cardW = Math.max(30, (w - gap * (cols - 1)) / cols);
+        int cardH = Math.max(44, Math.min(60, cardW - 6));
+        int nameH = 12;
+        int viewH = Math.max(1, botY - y);
+        int totalH = computeEmotesTotalHeight(w);
+        emoteScrollY = Math.max(0, Math.min(emoteScrollY, Math.max(0, totalH - viewH)));
+
+        var wheelStore = AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS;
+        int activeW = wheelStore.activeWheel();
+
+        ctx.enableScissor(x - 2, y - 2, x + w + 2, botY);
+        int cursorY = y - emoteScrollY;
+        boolean drewAny = false;
+        for (String sec : visibleEmoteSections()) {
+            var list = filteredEmotesForSection(sec);
+            if (list.isEmpty()) continue;
+            drewAny = true;
+
+            // Section divider header: ──── Dances ──── (matching reference screenshot)
+            if (cursorY + 14 >= y && cursorY <= botY) {
+                int labelW = textRenderer.getWidth(sec);
+                int lx = x + (w - labelW) / 2;
+                int lineY = cursorY + 6;
+                if (lx - 6 > x) ctx.fill(x + 2, lineY, lx - 6, lineY + 1, 0xFF33333A);
+                if (lx + labelW + 6 < x + w - 2) ctx.fill(lx + labelW + 6, lineY, x + w - 2, lineY + 1, 0xFF33333A);
+                ctx.drawTextWithShadow(textRenderer, sec, lx, cursorY + 2, 0xFFB8B8C2);
+            }
+            cursorY += 16;
+
+            for (int i = 0; i < list.size(); i++) {
+                int col = i % cols;
+                int row = i / cols;
+                int cx = x + col * (cardW + gap);
+                int cy = cursorY + row * (cardH + nameH + gap);
+                if (cy + cardH + nameH < y || cy > botY) continue;
+
+                var em = list.get(i);
+                boolean isSelected = em.id().equals(selectedEmoteId);
+                boolean isPlaying = em.id().equals(playingId);
+                boolean hovered = my >= y && my <= botY && hit(mx, my, cx, cy, cardW, cardH + nameH);
+
+                // Card matte dark background + thin violet/gold border matching screenshot
+                int border = isPlaying ? AbyssUiTheme.STATUS_GREEN
+                        : (isSelected ? 0xFFC084FC : (hovered ? 0xFF9CA3AF : 0xFF2B2B33));
+                int bg = isPlaying ? 0xFF1A261E : (isSelected ? 0xFF241E2B : (hovered ? 0xFF23232A : 0xFF1B1B20));
+                ctx.fill(cx, cy, cx + cardW, cy + cardH, border);
+                ctx.fill(cx + 1, cy + 1, cx + cardW - 1, cy + cardH - 1, bg);
+                // Subtle ambient purple/accent bottom glow inside card
+                int glowBase = isPlaying ? 0x0022C55E : (em.accentColor() & 0x00FFFFFF);
+                ctx.fill(cx + 1, cy + cardH - 11, cx + cardW - 1, cy + cardH - 1, glowBase | 0x22000000);
+                ctx.fill(cx + 1, cy + cardH - 5, cx + cardW - 1, cy + cardH - 1, glowBase | 0x33000000);
+
+                // Live 3D animated mini character performing THIS emote
+                int charScale = Math.max(12, Math.min(22, (cardH - 8) / 2));
+                float yaw = isSelected ? 18f : (hovered ? 12f : 0f);
+                AbyssUiTheme.drawEmotePreviewCharacter(ctx, client, em.id(),
+                        cx + cardW / 2, cy + cardH / 2 + 1, charScale, yaw);
+
+                // Tiny wheel slot badge top-left if assigned to active wheel
+                for (int s = 0; s < com.abysslauncher.essentials.cosmetics.EmoteWheelStore.SLOTS_PER_WHEEL; s++) {
+                    if (em.id().equals(wheelStore.getSlot(activeW, s))) {
+                        String b = String.valueOf(s + 1);
+                        int bw = textRenderer.getWidth(b) + 4;
+                        ctx.fill(cx + 2, cy + 2, cx + 2 + bw, cy + 11, 0xCC0D0D12);
+                        ctx.drawTextWithShadow(textRenderer, b, cx + 4, cy + 2, 0xFF38BDF8);
+                        break;
+                    }
+                }
+
+                // Crisp green checkmark bottom-right (100% Free owned!)
+                ctx.drawTextWithShadow(textRenderer, "✓", cx + cardW - 9, cy + cardH - 10, AbyssUiTheme.STATUS_GREEN);
+
+                // Clean emote name BELOW the card (matches uploaded screenshot — zero overlap!)
+                ctx.drawTextWithShadow(textRenderer,
+                        AbyssUiTheme.trimToWidth(textRenderer, em.name(), cardW),
+                        cx + 1, cy + cardH + 2,
+                        isPlaying ? AbyssUiTheme.STATUS_GREEN : (isSelected ? 0xFFF1F5F9 : AbyssUiTheme.TEXT));
+            }
+            int rows = (list.size() + cols - 1) / cols;
+            cursorY += rows * (cardH + nameH + gap) + 4;
+        }
+        ctx.disableScissor();
+        if (!drewAny) {
+            ctx.drawCenteredTextWithShadow(textRenderer, "No matching emotes.", x + w / 2, y + 36, AbyssUiTheme.TEXT_DIM);
         }
     }
 
-    private void renderRightPreviewStage(DrawContext ctx, int x, int y, int w, int h, int mx, int my) {
-        // Outfit switcher header (safely spaced left of the top-right Close [X] button)
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + 5, y + 4, 15, 16, "<", hit(mx, my, x + 5, y + 4, 15, 16), false, true);
-        int arrowRightX = x + w - 41;
-        int titleAreaW = Math.max(20, arrowRightX - (x + 22) - 2);
+    private void renderRightEmoteHeader(DrawContext ctx, int x, int y, int w, int mx, int my) {
+        // [P] Player preview | [W] 3x3 Wheel Editor | < Wheel #1 >  (spaced cleanly left of Close [X])
+        AbyssUiTheme.drawButton(ctx, textRenderer, x + 5, y + 4, 15, 16, "P",
+                hit(mx, my, x + 5, y + 4, 15, 16), !emoteWheelEditorMode, true);
+        AbyssUiTheme.drawButton(ctx, textRenderer, x + 22, y + 4, 15, 16, "W",
+                hit(mx, my, x + 22, y + 4, 15, 16), emoteWheelEditorMode, true);
+
+        int prevX = x + 42;
+        int nextX = x + w - 41;
+        AbyssUiTheme.drawButton(ctx, textRenderer, prevX, y + 4, 14, 16, "<",
+                hit(mx, my, prevX, y + 4, 14, 16), false, true);
+        AbyssUiTheme.drawButton(ctx, textRenderer, nextX, y + 4, 14, 16, ">",
+                hit(mx, my, nextX, y + 4, 14, 16), false, true);
+        int labelW = Math.max(16, nextX - (prevX + 15) - 2);
+        String wl = "Wheel #" + (AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS.activeWheel() + 1);
         ctx.drawCenteredTextWithShadow(textRenderer,
-                AbyssUiTheme.trimToWidth(textRenderer, AbyssCosmeticsFeatureRenderer.ACTIVE_OUTFIT_NAME, titleAreaW),
-                x + 22 + titleAreaW / 2, y + 8, AbyssUiTheme.TEXT);
-        AbyssUiTheme.drawButton(ctx, textRenderer, arrowRightX, y + 4, 15, 16, ">", hit(mx, my, arrowRightX, y + 4, 15, 16), false, true);
+                AbyssUiTheme.trimToWidth(textRenderer, wl, labelW),
+                prevX + 15 + labelW / 2, y + 8, AbyssUiTheme.TEXT);
+    }
+
+    private void renderRightWheelEditor(DrawContext ctx, int x, int y, int w, int h, int mx, int my) {
+        renderRightEmoteHeader(ctx, x, y, w, mx, my);
+
+        var store = AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS;
+        int activeW = store.activeWheel();
+
+        // 3x3 Wheel Editor Grid with 8 outer slots around an empty center (matches reference screenshot!)
+        int availH = h - 84;
+        int availW = w - 16;
+        int gap = 4;
+        int cellSize = Math.max(26, Math.min(46, Math.min((availW - gap * 2) / 3, (availH - gap * 2) / 3)));
+        int gridSize = cellSize * 3 + gap * 2;
+        int gx = x + (w - gridSize) / 2;
+        int gy = y + 28 + Math.max(4, (availH - gridSize) / 2);
+
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 3; c++) {
+                int slot = WHEEL_GRID_TO_SLOT[r * 3 + c];
+                if (slot < 0) continue; // Center stays clean & open like screenshot
+                int sx = gx + c * (cellSize + gap);
+                int sy = gy + r * (cellSize + gap);
+                String eid = store.getSlot(activeW, slot);
+                boolean hov = hit(mx, my, sx, sy, cellSize, cellSize);
+                boolean matchesSel = eid != null && eid.equals(selectedEmoteId);
+
+                int border = hov ? AbyssUiTheme.ACCENT_BLUE : (matchesSel ? 0xFFC084FC : 0xFF2B2B33);
+                int bg = hov ? 0xFF222832 : (eid != null ? 0xFF1F1F25 : 0xFF1A1A1F);
+                ctx.fill(sx, sy, sx + cellSize, sy + cellSize, border);
+                ctx.fill(sx + 1, sy + 1, sx + cellSize - 1, sy + cellSize - 1, bg);
+
+                if (eid != null) {
+                    int cs = Math.max(10, Math.min(18, (cellSize - 6) / 2));
+                    AbyssUiTheme.drawEmotePreviewCharacter(ctx, client, eid,
+                            sx + cellSize / 2, sy + cellSize / 2 + 1, cs, hov ? 18f : 0f);
+                } else if (hov) {
+                    ctx.drawCenteredTextWithShadow(textRenderer, "+", sx + cellSize / 2, sy + cellSize / 2 - 4, AbyssUiTheme.TEXT_MUTED);
+                }
+                // Subtle slot index (1-8) top-left matching circular wheel hotkeys
+                ctx.drawTextWithShadow(textRenderer, String.valueOf(slot + 1), sx + 2, sy + 2, hov ? AbyssUiTheme.ACCENT_CYAN : 0xFF555562);
+            }
+        }
+
+        // Bottom info & action row
+        var selDef = com.abysslauncher.essentials.cosmetics.EmoteCatalog.findById(selectedEmoteId);
+        ctx.drawCenteredTextWithShadow(textRenderer,
+                AbyssUiTheme.trimToWidth(textRenderer, "Sel: " + selDef.name(), w - 10),
+                x + w / 2, y + h - 46, 0xFFC084FC);
+        ctx.drawCenteredTextWithShadow(textRenderer,
+                AbyssUiTheme.trimToWidth(textRenderer, "Click slot: Set • RClick: Clear", w - 10),
+                x + w / 2, y + h - 34, AbyssUiTheme.TEXT_DIM);
+
+        int innerW = w - 12;
+        int wheelBtnW = Math.max(44, innerW * 64 / 100);
+        int stopBtnW = Math.max(28, innerW - wheelBtnW - 4);
+        int btnY = y + h - 21;
+        AbyssUiTheme.drawButton(ctx, textRenderer, x + 6, btnY, wheelBtnW, 15,
+                "Open Wheel", hit(mx, my, x + 6, btnY, wheelBtnW, 15), true, true);
+        AbyssUiTheme.drawButton(ctx, textRenderer, x + 10 + wheelBtnW, btnY, stopBtnW, 15,
+                "Stop", hit(mx, my, x + 10 + wheelBtnW, btnY, stopBtnW, 15), false, true);
+    }
+
+    private void renderRightPreviewStage(DrawContext ctx, int x, int y, int w, int h, int mx, int my) {
+        if ("emotes".equals(topSection)) {
+            renderRightEmoteHeader(ctx, x, y, w, mx, my);
+        } else {
+            // Outfit switcher header (safely spaced left of the top-right Close [X] button)
+            AbyssUiTheme.drawButton(ctx, textRenderer, x + 5, y + 4, 15, 16, "<", hit(mx, my, x + 5, y + 4, 15, 16), false, true);
+            int arrowRightX = x + w - 41;
+            int titleAreaW = Math.max(20, arrowRightX - (x + 22) - 2);
+            ctx.drawCenteredTextWithShadow(textRenderer,
+                    AbyssUiTheme.trimToWidth(textRenderer, AbyssCosmeticsFeatureRenderer.ACTIVE_OUTFIT_NAME, titleAreaW),
+                    x + 22 + titleAreaW / 2, y + 8, AbyssUiTheme.TEXT);
+            AbyssUiTheme.drawButton(ctx, textRenderer, arrowRightX, y + 4, 15, 16, ">", hit(mx, my, arrowRightX, y + 4, 15, 16), false, true);
+        }
 
         // Soft glowing showcase ring behind player feet
         int stageCx = x + w / 2;
@@ -393,8 +610,9 @@ public final class CosmeticsScreen extends Screen {
                 "FX" + cc.particlePercent(), hit(mx, my, x + 11 + bw3 * 2, r1Y, innerW - bw3 * 2 - 6, 14), false, true);
 
         int r2Y = y + h - 38;
+        String animBtn = walkAnimPreview ? "Walk" : (specialAnimPreview ? "Spec" : "Idle");
         AbyssUiTheme.drawButton(ctx, textRenderer, x + 5, r2Y, bw3, 14,
-                specialAnimPreview ? "Spec" : "Idle", hit(mx, my, x + 5, r2Y, bw3, 14), specialAnimPreview, true);
+                animBtn, hit(mx, my, x + 5, r2Y, bw3, 14), walkAnimPreview || specialAnimPreview, true);
         AbyssUiTheme.drawButton(ctx, textRenderer, x + 8 + bw3, r2Y, bw3, 14,
                 previewOnly ? "Prev" : "Eqp", hit(mx, my, x + 8 + bw3, r2Y, bw3, 14), previewOnly, true);
         AbyssUiTheme.drawButton(ctx, textRenderer, x + 11 + bw3 * 2, r2Y, innerW - bw3 * 2 - 6, 14,
@@ -415,6 +633,82 @@ public final class CosmeticsScreen extends Screen {
         if (super.mouseClicked(mx, my, button)) return true;
         computeLayout();
 
+        // Right panel header controls in Emotes mode ([P] [W] < Wheel #N >)
+        if ("emotes".equals(topSection) && my >= pad + 3 && my <= pad + 21 && mx >= rightX) {
+            if (hit(mx, my, rightX + 5, pad + 4, 15, 16)) {
+                emoteWheelEditorMode = false;
+                notice = "Player preview mode";
+                return true;
+            }
+            if (hit(mx, my, rightX + 22, pad + 4, 15, 16)) {
+                emoteWheelEditorMode = true;
+                notice = "Wheel editor mode";
+                return true;
+            }
+            if (hit(mx, my, rightX + 42, pad + 4, 14, 16)) {
+                AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS.prevWheel();
+                AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS.save();
+                notice = "Wheel #" + (AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS.activeWheel() + 1);
+                return true;
+            }
+            if (hit(mx, my, rightX + rightW - 41, pad + 4, 14, 16)) {
+                AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS.nextWheel();
+                AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS.save();
+                notice = "Wheel #" + (AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS.activeWheel() + 1);
+                return true;
+            }
+        }
+
+        // Right panel 3x3 Wheel Editor body clicks (never bleed through to player preview controls!)
+        if ("emotes".equals(topSection) && emoteWheelEditorMode && mx >= rightX && mx <= rightX + rightW && my >= pad + 24) {
+            int availH = panelH - 84;
+            int availW = rightW - 16;
+            int gap = 4;
+            int cellSize = Math.max(26, Math.min(46, Math.min((availW - gap * 2) / 3, (availH - gap * 2) / 3)));
+            int gridSize = cellSize * 3 + gap * 2;
+            int gx = rightX + (rightW - gridSize) / 2;
+            int gy = pad + 28 + Math.max(4, (availH - gridSize) / 2);
+
+            for (int r = 0; r < 3; r++) {
+                for (int c = 0; c < 3; c++) {
+                    int slot = WHEEL_GRID_TO_SLOT[r * 3 + c];
+                    if (slot < 0) continue;
+                    int sx = gx + c * (cellSize + gap);
+                    int sy = gy + r * (cellSize + gap);
+                    if (hit(mx, my, sx, sy, cellSize, cellSize)) {
+                        var store = AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS;
+                        int aw = store.activeWheel();
+                        if (button == 1) {
+                            store.clearSlot(aw, slot);
+                            store.save();
+                            notice = "Cleared Wheel #" + (aw + 1) + " Slot " + (slot + 1);
+                        } else {
+                            store.setSlot(aw, slot, selectedEmoteId);
+                            store.save();
+                            var def = com.abysslauncher.essentials.cosmetics.EmoteCatalog.findById(selectedEmoteId);
+                            notice = "Set Slot " + (slot + 1) + ": " + def.name();
+                            CosmeticsManager.playEmote(client, def.id());
+                        }
+                        return true;
+                    }
+                }
+            }
+            int innerW = rightW - 12;
+            int wheelBtnW = Math.max(44, innerW * 64 / 100);
+            int stopBtnW = Math.max(28, innerW - wheelBtnW - 4);
+            int btnY = pad + panelH - 21;
+            if (hit(mx, my, rightX + 6, btnY, wheelBtnW, 15)) {
+                if (client != null) AbyssEssentialsClient.openEmotes(client, this);
+                return true;
+            }
+            if (hit(mx, my, rightX + 10 + wheelBtnW, btnY, stopBtnW, 15)) {
+                com.abysslauncher.essentials.cosmetics.EmoteState.stopLocal();
+                notice = "Stopped emote";
+                return true;
+            }
+            return true;
+        }
+
         if (hit(mx, my, rightX + 4, pad + 26, rightW - 8, panelH - 120)) {
             draggingPreview = true;
             lastDragX = mx;
@@ -431,7 +725,7 @@ public final class CosmeticsScreen extends Screen {
             int ty = pad + 27;
             if (my >= ty && my <= ty + 11) { topSection = "outfits"; scrollRow = 0; return true; } ty += 12;
             if (my >= ty && my <= ty + 11) { topSection = "loadouts"; scrollRow = 0; return true; } ty += 12;
-            if (my >= ty && my <= ty + 11) { topSection = "emotes"; scrollRow = 0; return true; } ty += 12;
+            if (my >= ty && my <= ty + 11) { topSection = "emotes"; emoteScrollY = 0; return true; } ty += 12;
             if (my >= ty && my <= ty + 11) { topSection = "cosmetics"; scrollRow = 0; return true; } ty += 13;
             ty += 2;
             int bottomLimit = pad + panelH - 20;
@@ -441,6 +735,12 @@ public final class CosmeticsScreen extends Screen {
                     if (ty + 8 > bottomLimit) break;
                     if (my >= ty && my < ty + rowPitch) { category = c[0]; scrollRow = 0; return true; }
                     ty += rowPitch;
+                }
+            } else if ("emotes".equals(topSection)) {
+                for (String ec : com.abysslauncher.essentials.cosmetics.EmoteCatalog.CATEGORIES) {
+                    if (ty + 10 > bottomLimit) break;
+                    if (my >= ty && my < ty + 12) { emoteCategory = ec; emoteScrollY = 0; return true; }
+                    ty += 12;
                 }
             }
         }
@@ -452,17 +752,19 @@ public final class CosmeticsScreen extends Screen {
             return true;
         }
 
-        if (hit(mx, my, rightX + 5, pad + 4, 15, 16)) {
-            outfitIndex = (outfitIndex + CosmeticsCatalog.DEFAULT_OUTFITS.size() - 1) % CosmeticsCatalog.DEFAULT_OUTFITS.size();
-            AbyssCosmeticsFeatureRenderer.applyOutfit(CosmeticsCatalog.DEFAULT_OUTFITS.get(outfitIndex));
-            notice = "Outfit: " + AbyssCosmeticsFeatureRenderer.ACTIVE_OUTFIT_NAME;
-            return true;
-        }
-        if (hit(mx, my, rightX + rightW - 41, pad + 4, 15, 16)) {
-            outfitIndex = (outfitIndex + 1) % CosmeticsCatalog.DEFAULT_OUTFITS.size();
-            AbyssCosmeticsFeatureRenderer.applyOutfit(CosmeticsCatalog.DEFAULT_OUTFITS.get(outfitIndex));
-            notice = "Outfit: " + AbyssCosmeticsFeatureRenderer.ACTIVE_OUTFIT_NAME;
-            return true;
+        if (!"emotes".equals(topSection)) {
+            if (hit(mx, my, rightX + 5, pad + 4, 15, 16)) {
+                outfitIndex = (outfitIndex + CosmeticsCatalog.DEFAULT_OUTFITS.size() - 1) % CosmeticsCatalog.DEFAULT_OUTFITS.size();
+                AbyssCosmeticsFeatureRenderer.applyOutfit(CosmeticsCatalog.DEFAULT_OUTFITS.get(outfitIndex));
+                notice = "Outfit: " + AbyssCosmeticsFeatureRenderer.ACTIVE_OUTFIT_NAME;
+                return true;
+            }
+            if (hit(mx, my, rightX + rightW - 41, pad + 4, 15, 16)) {
+                outfitIndex = (outfitIndex + 1) % CosmeticsCatalog.DEFAULT_OUTFITS.size();
+                AbyssCosmeticsFeatureRenderer.applyOutfit(CosmeticsCatalog.DEFAULT_OUTFITS.get(outfitIndex));
+                notice = "Outfit: " + AbyssCosmeticsFeatureRenderer.ACTIVE_OUTFIT_NAME;
+                return true;
+            }
         }
 
         int swSize = 11, swGap = 4;
@@ -506,9 +808,25 @@ public final class CosmeticsScreen extends Screen {
 
         int r2Y = pad + panelH - 38;
         if (hit(mx, my, rightX + 5, r2Y, bw3, 14)) {
-            specialAnimPreview = !specialAnimPreview;
-            AbyssCosmeticsFeatureRenderer.PREVIEW_ANIM_PRESET = specialAnimPreview ? "special" : "idle";
-            notice = "Anim: " + (specialAnimPreview ? "Special" : "Idle");
+            if (!walkAnimPreview && !specialAnimPreview) {
+                walkAnimPreview = true;
+                specialAnimPreview = false;
+                AbyssCosmeticsFeatureRenderer.PREVIEW_WALK_MODE = true;
+                AbyssCosmeticsFeatureRenderer.PREVIEW_ANIM_PRESET = "walk";
+                notice = "Preview: Walk (pets orbit + flap!)";
+            } else if (walkAnimPreview) {
+                walkAnimPreview = false;
+                specialAnimPreview = true;
+                AbyssCosmeticsFeatureRenderer.PREVIEW_WALK_MODE = false;
+                AbyssCosmeticsFeatureRenderer.PREVIEW_ANIM_PRESET = "special";
+                notice = "Preview: Special Anim";
+            } else {
+                walkAnimPreview = false;
+                specialAnimPreview = false;
+                AbyssCosmeticsFeatureRenderer.PREVIEW_WALK_MODE = false;
+                AbyssCosmeticsFeatureRenderer.PREVIEW_ANIM_PRESET = "idle";
+                notice = "Preview: Idle";
+            }
             return true;
         }
         if (hit(mx, my, rightX + 8 + bw3, r2Y, bw3, 14)) {
@@ -533,7 +851,11 @@ public final class CosmeticsScreen extends Screen {
             previewYawDeg = 0f;
             previewZoom = 1.0f;
             backView = false;
+            walkAnimPreview = false;
+            specialAnimPreview = false;
+            AbyssCosmeticsFeatureRenderer.PREVIEW_WALK_MODE = false;
             AbyssCosmeticsFeatureRenderer.clearPreviewOverride();
+            com.abysslauncher.essentials.cosmetics.EmoteState.stopLocal();
             notice = "Preview reset";
             return true;
         }
@@ -579,14 +901,38 @@ public final class CosmeticsScreen extends Screen {
             return false;
         }
         if ("emotes".equals(topSection)) {
-            int cw = (w - 6) / 2;
-            for (int i = 0; i < CosmeticsManager.BUILTIN_EMOTES.size(); i++) {
-                var em = CosmeticsManager.BUILTIN_EMOTES.get(i);
-                if (hit(mx, my, x + (i % 2) * (cw + 6), y + (i / 2) * 46, cw, 40) && client != null) {
-                    CosmeticsManager.playEmote(client, em.id());
-                    notice = "Played " + em.name();
-                    return true;
+            if (my < y || my > botY) return false;
+            int cols = 3, gap = 5;
+            int cardW = Math.max(30, (w - gap * (cols - 1)) / cols);
+            int cardH = Math.max(44, Math.min(60, cardW - 6));
+            int nameH = 12;
+            String playingId = com.abysslauncher.essentials.cosmetics.EmoteState.getLocalEmoteId(System.currentTimeMillis());
+            int cursorY = y - emoteScrollY;
+            for (String sec : visibleEmoteSections()) {
+                var list = filteredEmotesForSection(sec);
+                if (list.isEmpty()) continue;
+                cursorY += 16;
+                for (int i = 0; i < list.size(); i++) {
+                    int col = i % cols;
+                    int row = i / cols;
+                    int cx = x + col * (cardW + gap);
+                    int cy = cursorY + row * (cardH + nameH + gap);
+                    if (hit(mx, my, cx, cy, cardW, cardH + nameH)) {
+                        var em = list.get(i);
+                        boolean wasSelected = em.id().equals(selectedEmoteId);
+                        selectedEmoteId = em.id();
+                        if (wasSelected && em.id().equals(playingId)) {
+                            com.abysslauncher.essentials.cosmetics.EmoteState.stopLocal();
+                            notice = "Stopped " + em.name();
+                        } else {
+                            CosmeticsManager.playEmote(client, em.id());
+                            notice = "Selected " + em.name() + " → click a Wheel slot";
+                        }
+                        return true;
+                    }
                 }
+                int rows = (list.size() + cols - 1) / cols;
+                cursorY += rows * (cardH + nameH + gap) + 4;
             }
             return false;
         }
@@ -644,7 +990,20 @@ public final class CosmeticsScreen extends Screen {
     public boolean mouseScrolled(double mx, double my, double hAmount, double vAmount) {
         computeLayout();
         if (mx >= rightX) {
+            if ("emotes".equals(topSection) && emoteWheelEditorMode) {
+                if (vAmount > 0) AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS.prevWheel();
+                else if (vAmount < 0) AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS.nextWheel();
+                AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS.save();
+                notice = "Wheel #" + (AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS.activeWheel() + 1);
+                return true;
+            }
             previewZoom = Math.max(0.6f, Math.min(1.8f, previewZoom + (float) (Math.signum(vAmount) * 0.12)));
+            return true;
+        }
+        if ("emotes".equals(topSection)) {
+            int viewH = Math.max(1, (pad + panelH - 18) - (pad + 28));
+            int maxScroll = Math.max(0, computeEmotesTotalHeight(centerW - 12) - viewH);
+            emoteScrollY = Math.max(0, Math.min(maxScroll, emoteScrollY - (int) (Math.signum(vAmount) * 24)));
             return true;
         }
         if ("cosmetics".equals(topSection)) {

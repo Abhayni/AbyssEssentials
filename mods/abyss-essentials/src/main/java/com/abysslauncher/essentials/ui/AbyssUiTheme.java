@@ -59,7 +59,7 @@ public final class AbyssUiTheme {
         NONE, DIAMOND, INVITE, SOCIAL, PICTURES, SETTINGS, FOLDER,
         WARDROBE, GLOBE, SIGNAL, BELL, BELL_OFF, FULLSCREEN,
         CLOSE, SEARCH, PLUS, REFRESH, ENVELOPE, CHEVRON_DOWN, DROPDOWN_ARROWS,
-        DOWNLOAD, CHECK
+        DOWNLOAD, CHECK, SMILE
     }
 
     private AbyssUiTheme() {}
@@ -247,22 +247,88 @@ public final class AbyssUiTheme {
         float relY = Math.max(-1f, Math.min(1f, (mouseY - (bottomY - scale * 1.6f)) / 90f));
         float bodyYaw = Float.isNaN(overrideYawDeg) ? (swayYaw + relX * 18f) : overrideYawDeg;
 
-        // Subtle idle pose + mouse-tracking head
-        model.head.yaw = Float.isNaN(overrideYawDeg) ? (relX * 0.35f) : 0f;
-        model.head.pitch = Float.isNaN(overrideYawDeg) ? (relY * 0.22f) : 0f;
+        // Reset pivots cleanly before applying idle / walk / live 3D emote pose
+        model.head.pivotY = 0f;
+        model.body.pivotY = 0f;
+        model.rightArm.pivotY = 2f;
+        model.leftArm.pivotY = 2f;
+        model.rightLeg.pivotY = 12f;
+        model.leftLeg.pivotY = 12f;
+
+        boolean walking = com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer.PREVIEW_WALK_MODE;
+        if (walking) {
+            float wt = t * 6.8f;
+            float stride = (float) Math.sin(wt) * 0.65f;
+            model.head.yaw = Float.isNaN(overrideYawDeg) ? (relX * 0.25f) : 0f;
+            model.head.pitch = Float.isNaN(overrideYawDeg) ? (relY * 0.15f) : (float) Math.sin(wt * 0.5f) * 0.04f;
+            model.head.roll = 0f;
+            model.body.yaw = 0f;
+            model.body.pitch = 0.06f;
+            model.body.roll = 0f;
+            model.rightArm.pitch = -stride * 0.85f;
+            model.rightArm.yaw = 0f;
+            model.rightArm.roll = 0.06f;
+            model.leftArm.pitch = stride * 0.85f;
+            model.leftArm.yaw = 0f;
+            model.leftArm.roll = -0.06f;
+            model.rightLeg.pitch = stride;
+            model.rightLeg.roll = 0f;
+            model.leftLeg.pitch = -stride;
+            model.leftLeg.roll = 0f;
+        } else {
+            // Subtle idle pose + mouse-tracking head
+            model.head.yaw = Float.isNaN(overrideYawDeg) ? (relX * 0.35f) : 0f;
+            model.head.pitch = Float.isNaN(overrideYawDeg) ? (relY * 0.22f) : 0f;
+            model.head.roll = 0f;
+            model.body.yaw = 0f;
+            model.body.pitch = 0f;
+            model.body.roll = 0f;
+            float armSwing = (float) Math.sin(t * 1.6f) * 0.06f;
+            model.rightArm.pitch = armSwing;
+            model.rightArm.yaw = 0f;
+            model.leftArm.pitch = -armSwing;
+            model.leftArm.yaw = 0f;
+            model.rightArm.roll = 0.05f + (float) Math.sin(t * 1.1f) * 0.02f;
+            model.leftArm.roll = -0.05f - (float) Math.sin(t * 1.1f) * 0.02f;
+            model.rightLeg.pitch = 0f;
+            model.rightLeg.roll = 0f;
+            model.leftLeg.pitch = 0f;
+            model.leftLeg.roll = 0f;
+        }
+
+        // Apply active live Abyss 3D Emote pose directly on Title Screen / Wardrobe / EmotesScreen character!
+        var emotePose = com.abysslauncher.essentials.cosmetics.EmoteState.sampleLocal(System.currentTimeMillis());
+        if (emotePose.weight() > 0.001f) {
+            float w = emotePose.weight();
+            model.head.pitch = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.head.pitch, emotePose.headPitch(), w);
+            model.head.yaw = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.head.yaw, emotePose.headYaw(), w);
+            model.head.roll = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.head.roll, emotePose.headRoll(), w);
+            model.body.pitch = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.body.pitch, emotePose.bodyPitch(), w);
+            model.body.yaw = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.body.yaw, emotePose.bodyYaw(), w);
+            model.body.roll = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.body.roll, emotePose.bodyRoll(), w);
+            model.rightArm.pitch = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.rightArm.pitch, emotePose.rArmPitch(), w);
+            model.rightArm.yaw = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.rightArm.yaw, emotePose.rArmYaw(), w);
+            model.rightArm.roll = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.rightArm.roll, emotePose.rArmRoll(), w);
+            model.leftArm.pitch = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.leftArm.pitch, emotePose.lArmPitch(), w);
+            model.leftArm.yaw = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.leftArm.yaw, emotePose.lArmYaw(), w);
+            model.leftArm.roll = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.leftArm.roll, emotePose.lArmRoll(), w);
+            model.rightLeg.pitch = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.rightLeg.pitch, emotePose.rLegPitch(), w);
+            model.rightLeg.roll = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.rightLeg.roll, emotePose.rLegRoll(), w);
+            model.leftLeg.pitch = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.leftLeg.pitch, emotePose.lLegPitch(), w);
+            model.leftLeg.roll = com.abysslauncher.essentials.cosmetics.EmoteState.lerp(model.leftLeg.roll, emotePose.lLegRoll(), w);
+            float dy = emotePose.bodyOffsetY() * w;
+            model.head.pivotY += dy;
+            model.body.pivotY += dy;
+            model.rightArm.pivotY += dy;
+            model.leftArm.pivotY += dy;
+            model.rightLeg.pivotY += dy;
+            model.leftLeg.pivotY += dy;
+        }
+
         model.hat.copyTransform(model.head);
-        model.body.yaw = 0f;
-        model.body.pitch = 0f;
         model.jacket.copyTransform(model.body);
-        float armSwing = (float) Math.sin(t * 1.6f) * 0.06f;
-        model.rightArm.pitch = armSwing;
-        model.leftArm.pitch = -armSwing;
-        model.rightArm.roll = 0.05f + (float) Math.sin(t * 1.1f) * 0.02f;
-        model.leftArm.roll = -0.05f - (float) Math.sin(t * 1.1f) * 0.02f;
         model.rightSleeve.copyTransform(model.rightArm);
         model.leftSleeve.copyTransform(model.leftArm);
-        model.rightLeg.pitch = 0f;
-        model.leftLeg.pitch = 0f;
         model.rightPants.copyTransform(model.rightLeg);
         model.leftPants.copyTransform(model.leftLeg);
 
@@ -305,6 +371,86 @@ public final class AbyssUiTheme {
         ctx.draw();
         ms.pop();
         net.minecraft.client.render.DiffuseLighting.enableGuiDepthLighting();
+    }
+
+    /**
+     * Renders a crisp LIVE 3D animated player miniature performing a specific emote ID —
+     * used in EVERY Wardrobe Emotes Studio card, 3x3 Wheel Editor slot, and Circular Emote Wheel node!
+     */
+    public static void drawEmotePreviewCharacter(DrawContext ctx, MinecraftClient client, String emoteId,
+                                                 int centerX, int centerY, int scale, float yawDeg) {
+        if (emoteId == null || emoteId.isBlank()) return;
+        try {
+            Session session = client != null ? client.getSession() : null;
+            UUID uuid = (session != null && session.getUuidOrNull() != null)
+                    ? session.getUuidOrNull()
+                    : UUID.nameUUIDFromBytes("OfflinePlayer:Steve".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            SkinTextures skin = DefaultSkinHelper.getSkinTextures(uuid);
+            var model = getStandaloneModel(skin.model() == SkinTextures.Model.SLIM);
+
+            // Reset transforms cleanly
+            model.head.pivotY = 0f; model.body.pivotY = 0f;
+            model.rightArm.pivotY = 2f; model.leftArm.pivotY = 2f;
+            model.rightLeg.pivotY = 12f; model.leftLeg.pivotY = 12f;
+            model.head.pitch = 0f; model.head.yaw = 0f; model.head.roll = 0f;
+            model.body.pitch = 0f; model.body.yaw = 0f; model.body.roll = 0f;
+            model.rightArm.pitch = 0f; model.rightArm.yaw = 0f; model.rightArm.roll = 0f;
+            model.leftArm.pitch = 0f; model.leftArm.yaw = 0f; model.leftArm.roll = 0f;
+            model.rightLeg.pitch = 0f; model.rightLeg.roll = 0f;
+            model.leftLeg.pitch = 0f; model.leftLeg.roll = 0f;
+
+            var p = com.abysslauncher.essentials.cosmetics.EmoteState.sampleEmotePreview(emoteId, System.currentTimeMillis());
+            if (p.weight() > 0.001f) {
+                model.head.pitch = p.headPitch(); model.head.yaw = p.headYaw(); model.head.roll = p.headRoll();
+                model.body.pitch = p.bodyPitch(); model.body.yaw = p.bodyYaw(); model.body.roll = p.bodyRoll();
+                model.rightArm.pitch = p.rArmPitch(); model.rightArm.yaw = p.rArmYaw(); model.rightArm.roll = p.rArmRoll();
+                model.leftArm.pitch = p.lArmPitch(); model.leftArm.yaw = p.lArmYaw(); model.leftArm.roll = p.lArmRoll();
+                model.rightLeg.pitch = p.rLegPitch(); model.rightLeg.roll = p.rLegRoll();
+                model.leftLeg.pitch = p.lLegPitch(); model.leftLeg.roll = p.lLegRoll();
+                float dy = p.bodyOffsetY() * 0.65f;
+                model.head.pivotY += dy; model.body.pivotY += dy;
+                model.rightArm.pivotY += dy; model.leftArm.pivotY += dy;
+                model.rightLeg.pivotY += dy; model.leftLeg.pivotY += dy;
+            }
+            model.hat.copyTransform(model.head);
+            model.jacket.copyTransform(model.body);
+            model.rightSleeve.copyTransform(model.rightArm);
+            model.leftSleeve.copyTransform(model.leftArm);
+            model.rightPants.copyTransform(model.rightLeg);
+            model.leftPants.copyTransform(model.leftLeg);
+
+            ctx.draw();
+            net.minecraft.client.render.DiffuseLighting.method_34742();
+            var ms = ctx.getMatrices();
+            ms.push();
+            // Exact MC player bounds: head top = -0.5, feet bottom = +1.5 (midpoint = +0.5, total height = 2.0 units)
+            ms.translate(centerX, centerY - scale * 0.5f, 118f);
+            ms.scale(scale, scale, scale);
+            ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(180f + yawDeg));
+            ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotationDegrees(-8f));
+
+            final int fullLight = 0x00F000F0;
+            final int overlay = net.minecraft.client.render.OverlayTexture.DEFAULT_UV;
+            final Identifier tex = skin.texture();
+            ctx.draw(vertexConsumers -> {
+                var vc = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(tex));
+                model.head.render(ms, vc, fullLight, overlay);
+                model.hat.render(ms, vc, fullLight, overlay);
+                model.body.render(ms, vc, fullLight, overlay);
+                model.jacket.render(ms, vc, fullLight, overlay);
+                model.rightArm.render(ms, vc, fullLight, overlay);
+                model.rightSleeve.render(ms, vc, fullLight, overlay);
+                model.leftArm.render(ms, vc, fullLight, overlay);
+                model.leftSleeve.render(ms, vc, fullLight, overlay);
+                model.rightLeg.render(ms, vc, fullLight, overlay);
+                model.rightPants.render(ms, vc, fullLight, overlay);
+                model.leftLeg.render(ms, vc, fullLight, overlay);
+                model.leftPants.render(ms, vc, fullLight, overlay);
+            });
+            ctx.draw();
+            ms.pop();
+            net.minecraft.client.render.DiffuseLighting.enableGuiDepthLighting();
+        } catch (RuntimeException ignored) {}
     }
 
     private static net.minecraft.client.render.entity.model.PlayerEntityModel getStandaloneModel(boolean slim) {
@@ -494,6 +640,15 @@ public final class AbyssUiTheme {
                 ctx.fill(x + 3, y + 7, x + 5, y + 8, color);
                 ctx.fill(x + 5, y + 5, x + 7, y + 7, color);
                 ctx.fill(x + 7, y + 3, x + 9, y + 5, color);
+            }
+            case SMILE -> {
+                ctx.fill(x + 2, y + 1, x + 8, y + 2, color);
+                ctx.fill(x + 2, y + 8, x + 8, y + 9, color);
+                ctx.fill(x + 1, y + 2, x + 2, y + 8, color);
+                ctx.fill(x + 8, y + 2, x + 9, y + 8, color);
+                ctx.fill(x + 3, y + 3, x + 4, y + 5, color);
+                ctx.fill(x + 6, y + 3, x + 7, y + 5, color);
+                ctx.fill(x + 3, y + 6, x + 7, y + 7, color);
             }
             case NONE -> {}
         }

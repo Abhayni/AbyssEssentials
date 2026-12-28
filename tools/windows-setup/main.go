@@ -30,7 +30,7 @@ const (
 	mcVersion       = "1.21.4"
 	minFabricLoader = "0.20.1"
 	modFileName     = "abyss-essentials-1.21.4-0.1.0.jar"
-	modSHA256       = "1a73f61d76f7456fce8ba6a3375c5cffc5fd9c992dac999c116e6970889b966b"
+	modSHA256       = "01c90109395723635a7756ecf49a1208ed09758b52c8c930408bcde151068ee9"
 
 	fabricLoaderMetaURL    = "https://meta.fabricmc.net/v2/versions/loader/" + mcVersion
 	fabricInstallerMetaURL = "https://meta.fabricmc.net/v2/versions/installer"

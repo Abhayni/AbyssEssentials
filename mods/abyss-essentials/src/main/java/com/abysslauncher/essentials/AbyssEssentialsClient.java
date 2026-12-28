@@ -81,7 +81,6 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             AccountSwitcherScreen.captureInitialSession(client.getSession());
             NotificationService.tick(client);
-            com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer.tickAura(client);
             while (openFriendsKey.wasPressed()) {
                 open(client, "friends");
             }
@@ -104,7 +103,11 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
                 openCosmetics(client);
             }
             while (playEmoteKey.wasPressed()) {
-                CosmeticsManager.playEmote(client, EssentialsConfig.get().quickEmoteId);
+                if (net.minecraft.client.gui.screen.Screen.hasShiftDown()) {
+                    openEmotesStudio(client, client.currentScreen);
+                } else {
+                    openEmotes(client, client.currentScreen);
+                }
             }
             while (openScreenshotsKey.wasPressed()) {
                 openScreenshots(client);
@@ -289,6 +292,16 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
     public static void openCosmeticsFromMenu(net.minecraft.client.MinecraftClient client, net.minecraft.client.gui.screen.Screen parent) {
         if (client == null) return;
         client.setScreen(new CosmeticsScreen(PortalSession.read().orElse(null), "cosmetics", parent));
+    }
+
+    public static void openEmotes(net.minecraft.client.MinecraftClient client, net.minecraft.client.gui.screen.Screen parent) {
+        if (client == null) return;
+        client.setScreen(new com.abysslauncher.essentials.ui.EmoteWheelScreen(parent));
+    }
+
+    public static void openEmotesStudio(net.minecraft.client.MinecraftClient client, net.minecraft.client.gui.screen.Screen parent) {
+        if (client == null) return;
+        client.setScreen(new CosmeticsScreen(PortalSession.read().orElse(null), "emotes", parent));
     }
 
     public static void openInviteFriends(net.minecraft.client.MinecraftClient client, net.minecraft.client.gui.screen.Screen parent) {

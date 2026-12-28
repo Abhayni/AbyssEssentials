@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.abysslauncher.essentials.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ScreenInvoker", "MinecraftClientAccessor"],
+  "client": ["ScreenInvoker", "MinecraftClientAccessor", "PlayerEntityModelMixin", "PlayerNameTagMixin"],
   "injectors": { "defaultRequire": 1 }
 }

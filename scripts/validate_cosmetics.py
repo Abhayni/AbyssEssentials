@@ -142,7 +142,7 @@ def main() -> int:
         if tbytes[:8] != b"\x89PNG\r\n\x1a\n" or tbytes[12:16] != b"IHDR":
             errors.append(f"{cid}: invalid PNG header")
         w, h, depth, colortype = struct.unpack(">IIBB", tbytes[16:26])
-        if (w, h, depth, colortype) != (64, 64, 8, 6):
+        if (w, h, depth, colortype) not in ((64, 64, 8, 6), (128, 128, 8, 6)):
             errors.append(f"{cid}: unexpected PNG format {(w, h, depth, colortype)}")
 
         # Animation check

@@ -37,18 +37,20 @@ public final class CosmeticThumbnailRenderer {
                                        CosmeticCustomization cc, int cx, int cy, float yawDeg, float targetPx) {
         if (def == null) return;
         int rarCol = CosmeticsManager.rarityColor(def.rarity());
-        int glowDim = (rarCol & 0x00FFFFFF) | 0x26000000;
-        int glowMid = (rarCol & 0x00FFFFFF) | 0x44000000;
+        int glowOuter = (rarCol & 0x00FFFFFF) | 0x1A000000;
+        int glowDim = (rarCol & 0x00FFFFFF) | 0x33000000;
+        int glowMid = (rarCol & 0x00FFFFFF) | 0x5A000000;
 
-        // Soft glowing showcase pedestal floor directly under the 3D model
-        ctx.fill(cx - 16, cy + 11, cx + 16, cy + 15, 0x55000000);
-        ctx.fill(cx - 13, cy + 10, cx + 13, cy + 13, glowDim);
-        ctx.fill(cx - 9, cy + 11, cx + 9, cy + 12, glowMid);
+        // Ambient rarity aura behind model + crisp grounded showcase pedestal floor
+        ctx.fill(cx - 18, cy - 14, cx + 18, cy + 12, glowOuter);
+        ctx.fill(cx - 18, cy + 10, cx + 18, cy + 15, 0x66000000);
+        ctx.fill(cx - 14, cy + 9, cx + 14, cy + 13, glowDim);
+        ctx.fill(cx - 10, cy + 10, cx + 10, cy + 12, glowMid);
 
         LoadedCosmetic loaded = AbyssCosmeticsFeatureRenderer.getLoadedModel(def.id());
         if (loaded == null || loaded.geometry().bones().isEmpty()) return;
 
-        // Auto-frame exact 3D bounding box so every hat, sword, wing pair, pet & aura fills its card cleanly
+        // Auto-frame exact 3D bounding box so every hat, sword, wing pair, pet & aura fills its card sharply
         float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
         float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
         float minZ = Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
@@ -65,20 +67,21 @@ public final class CosmeticThumbnailRenderer {
         float midX = (minX + maxX) * 0.5f / 16f;
         float midY = (minY + maxY) * 0.5f / 16f;
         float midZ = (minZ + maxZ) * 0.5f / 16f;
-        float span = Math.max(7f, Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ)));
-        float scale = (targetPx * 16f) / span;
+        float span = Math.max(6.5f, Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ)));
+        float scale = (targetPx * 1.12f * 16f) / span;
         float baseYaw = ("wings".equals(def.slot()) || "back".equals(def.slot()) || "cape".equals(def.slot()))
-                ? 22f : 152f;
+                ? 24f : 154f;
         float t = (System.currentTimeMillis() % 100_000L) / 1000.0f;
+        float floatBob = (float) Math.sin(t * 2.4f + def.id().hashCode() * 0.3f) * 1.4f;
 
         try {
             ctx.draw();
             DiffuseLighting.method_34742();
             var ms = ctx.getMatrices();
             ms.push();
-            ms.translate(cx, cy, 110f);
+            ms.translate(cx, cy + floatBob, 115f);
             ms.scale(scale, scale, scale);
-            ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-14f));
+            ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-16f));
             ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(baseYaw + yawDeg));
             ms.translate(-midX, -midY, -midZ);
             final CosmeticCustomization previewCc = (cc != null ? cc : CosmeticCustomization.DEFAULT).withScale(1.0f);

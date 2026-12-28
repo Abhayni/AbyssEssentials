@@ -80,7 +80,7 @@ public final class CosmeticModelLoader {
                     if (cubeArr != null) {
                         for (JsonElement ce : cubeArr) {
                             if (!ce.isJsonObject()) continue;
-                            CubeDef c = parseCube(ce.getAsJsonObject());
+                            CubeDef c = parseCube(ce.getAsJsonObject(), tw, th);
                             if (c != null) cubes.add(c);
                         }
                     }
@@ -93,7 +93,7 @@ public final class CosmeticModelLoader {
         }
     }
 
-    private static CubeDef parseCube(JsonObject co) {
+    private static CubeDef parseCube(JsonObject co, int tw, int th) {
         Vec3 origin = vec3(co.get("origin"), Vec3.ZERO);
         Vec3 size = vec3(co.get("size"), new Vec3(1, 1, 1));
         if (!finite(origin) || !finite(size)) return null;
@@ -108,7 +108,9 @@ public final class CosmeticModelLoader {
         Vec3 pivot = co.has("pivot") ? vec3(co.get("pivot"), defaultPivot) : defaultPivot;
         float inflate = clampFloat(co.has("inflate") ? co.get("inflate").getAsFloat() : 0f, -4f, 4f);
 
-        FaceUv defUv = new FaceUv(2, 2, 28, 28);
+        float halfW = tw * 0.5f;
+        float halfH = th * 0.5f;
+        FaceUv defUv = new FaceUv(4, 4, Math.max(8, halfW - 8), Math.max(8, halfH - 8));
         boolean emissive = false;
         FaceUv north = defUv, south = defUv, east = defUv, west = defUv, up = defUv, down = defUv;
         if (co.has("uv") && co.get("uv").isJsonObject()) {
@@ -119,8 +121,8 @@ public final class CosmeticModelLoader {
             west = faceUv(uvo.get("west"), north);
             up = faceUv(uvo.get("up"), north);
             down = faceUv(uvo.get("down"), north);
-            // Emissive quadrant starts at (32, 32)
-            emissive = north.u() >= 32f && north.v() >= 32f;
+            // Emissive quadrant occupies the bottom-right quarter (u >= tw/2, v >= th/2)
+            emissive = north.u() >= halfW && north.v() >= halfH;
         }
         return new CubeDef(origin, size, rot, pivot, inflate, north, south, east, west, up, down, emissive);
     }

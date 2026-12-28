@@ -67,17 +67,20 @@ public final class MenuOverlayController {
         inv.abyssEssentials$addDrawableChild(AbyssButton.brand(railX, 12, railW, btnH, "Abyss",
                 b -> AbyssEssentialsClient.openSocialFromMenu(client, screen, "friends")));
 
-        // Middle-right action stack: Host World / Social (+ unread badge) / Pictures
-        int midY = Math.max(48, sh / 2 - 34);
+        // Middle-right action stack: Host World / Social (+ unread badge) / Pictures / Emotes
+        int midY = Math.max(44, sh / 2 - 46);
         inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY, railW, btnH, "Host World",
                 AbyssUiTheme.Icon.GLOBE, null,
                 b -> AbyssEssentialsClient.openFriendWorldsFromMenu(client, screen)));
-        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 25, railW, btnH, "Social",
+        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 24, railW, btnH, "Social",
                 AbyssUiTheme.Icon.SOCIAL, NotificationService::unreadCount,
                 b -> AbyssEssentialsClient.openSocialFromMenu(client, screen, "friends")));
-        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 50, railW, btnH, "Pictures",
+        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 48, railW, btnH, "Pictures",
                 AbyssUiTheme.Icon.PICTURES, null,
                 b -> AbyssEssentialsClient.openScreenshots(client)));
+        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 72, railW, btnH, "Emotes",
+                AbyssUiTheme.Icon.SMILE, null,
+                b -> AbyssEssentialsClient.openEmotes(client, screen)));
 
         // Bottom-right Folder + Settings
         int botRowY = sh - 54;
@@ -129,17 +132,20 @@ public final class MenuOverlayController {
         inv.abyssEssentials$addDrawableChild(AbyssButton.brand(railX, 16, railW, btnH, "Abyss",
                 b -> AbyssEssentialsClient.openSocialFromMenu(client, screen, "friends")));
 
-        // Middle-right stack: Invite / Social (+ unread badge) / Pictures
-        int midY = Math.max(52, sh / 2 - 36);
+        // Middle-right stack: Invite / Social (+ unread badge) / Pictures / Emotes
+        int midY = Math.max(44, sh / 2 - 46);
         inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY, railW, btnH, "Invite",
                 AbyssUiTheme.Icon.INVITE, null,
                 b -> AbyssEssentialsClient.openInviteFriends(client, screen)));
-        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 25, railW, btnH, "Social",
+        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 24, railW, btnH, "Social",
                 AbyssUiTheme.Icon.SOCIAL, NotificationService::unreadCount,
                 b -> AbyssEssentialsClient.openSocialFromMenu(client, screen, "friends")));
-        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 50, railW, btnH, "Pictures",
+        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 48, railW, btnH, "Pictures",
                 AbyssUiTheme.Icon.PICTURES, null,
                 b -> AbyssEssentialsClient.openScreenshots(client)));
+        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 72, railW, btnH, "Emotes",
+                AbyssUiTheme.Icon.SMILE, null,
+                b -> AbyssEssentialsClient.openEmotes(client, screen)));
 
         // Bottom-right Folder + Settings
         int botRowY = sh - 54;
