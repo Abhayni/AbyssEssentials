@@ -441,4 +441,127 @@ class P2PNetworkingTest {
             }
         }
     }
+
+    @Test
+    void hostCoordinatorCompletesCandidateBeforeTicketHandshakeAndRejectsStrangers() throws Exception {
+        byte[] secret = new byte[32];
+        new java.security.SecureRandom().nextBytes(secret);
+        String sessionId = "sess-coord-1";
+        String hostUid = "host-uid-1";
+        String guestUid = "guest-uid-1";
+        String ticketJti = "jti-coord-1";
+
+        java.util.concurrent.ExecutorService echoExec = java.util.concurrent.Executors.newCachedThreadPool();
+        try (java.net.ServerSocket lanServer = new java.net.ServerSocket(0, 16, java.net.InetAddress.getLoopbackAddress());
+             HostP2PMultiplexer mux = new HostP2PMultiplexer(lanServer.getLocalPort());
+             DirectP2PHostCoordinator coord = new DirectP2PHostCoordinator(sessionId, hostUid, mux, false, true, 2500);
+             java.net.DatagramSocket guestUdp = new java.net.DatagramSocket(0, java.net.InetAddress.getLoopbackAddress())) {
+
+            echoExec.submit(() -> {
+                while (!lanServer.isClosed()) {
+                    try (java.net.Socket s = lanServer.accept()) {
+                        byte[] buf = new byte[256];
+                        int n;
+                        while ((n = s.getInputStream().read(buf)) != -1) {
+                            s.getOutputStream().write(buf, 0, n);
+                            s.getOutputStream().flush();
+                        }
+                    } catch (Exception ignored) {
+                        break;
+                    }
+                }
+            });
+
+            java.util.concurrent.CompletableFuture<java.util.List<IceSessionManager.Candidate>> hostCandsFuture =
+                    new java.util.concurrent.CompletableFuture<>();
+            java.util.concurrent.CompletableFuture<String> consumedJti = new java.util.concurrent.CompletableFuture<>();
+            java.util.concurrent.CompletableFuture<String> unknownGuestSeen = new java.util.concurrent.CompletableFuture<>();
+
+            coord.setReplyCandidates((gid, cands) -> hostCandsFuture.complete(cands));
+            coord.setOnTicketConsumed(t -> consumedJti.complete(t.ticketJti()));
+            coord.setOnUnknownGuestCandidate(unknownGuestSeen::complete);
+
+            // 1. Guest sends ICE candidates BEFORE host receives backend ticket.
+            long now = System.currentTimeMillis();
+            com.google.gson.JsonArray candArr = new com.google.gson.JsonArray();
+            com.google.gson.JsonObject gc = new com.google.gson.JsonObject();
+            gc.addProperty("id", "g1");
+            gc.addProperty("type", "host");
+            gc.addProperty("ip", "127.0.0.1");
+            gc.addProperty("port", guestUdp.getLocalPort());
+            gc.addProperty("priority", 1000L);
+            gc.addProperty("expiresAtMs", now + 30_000L);
+            candArr.add(gc);
+            com.google.gson.JsonObject payload = new com.google.gson.JsonObject();
+            payload.add("candidates", candArr);
+            coord.handleSignal(new RealtimeSignalingClient.SignalMessage("ice_candidate", guestUid, payload));
+
+            assertEquals(guestUid, unknownGuestSeen.get(2, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(0, mux.activeGuestCount());
+
+            // 2. Stranger without ticket must NOT be attached.
+            coord.handleSignal(new RealtimeSignalingClient.SignalMessage("ice_candidate", "stranger-uid", payload));
+            assertFalse(hostCandsFuture.isDone());
+            assertEquals(0, mux.activeGuestCount());
+
+            // 3. Cancel signal wipes a registered ticket immediately.
+            coord.registerTicket("jti-cancel", "cancel-uid", "CancelUser", secret, now + 30_000L);
+            assertEquals(1, coord.pendingTicketCount());
+            coord.handleSignal(new RealtimeSignalingClient.SignalMessage("cancel", "cancel-uid", new com.google.gson.JsonObject()));
+            assertEquals(0, coord.pendingTicketCount());
+
+            // 4. Register ticket for guestUid -> triggers buffered handshake automatically!
+            coord.registerTicket(ticketJti, guestUid, "FriendOne", secret, now + 30_000L);
+            java.util.List<IceSessionManager.Candidate> hostCands = hostCandsFuture.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            assertFalse(hostCands.isEmpty());
+            java.net.InetSocketAddress hostAddr = hostCands.get(0).toSocketAddress();
+
+            // Guest executes matching HMAC connectivity probe + derives matching keys.
+            assertTrue(IceSessionManager.checkConnectivity(guestUdp, hostAddr, secret, sessionId, ticketJti, 3000));
+            assertEquals(ticketJti, consumedJti.get(5, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(1, mux.activeGuestCount());
+
+            PeerIdentityVerifier gv = new PeerIdentityVerifier(secret, sessionId, ticketJti, hostUid);
+            byte[] hNonce = IceSessionManager.deriveProbeKey(secret, sessionId, "host-nonce-" + ticketJti);
+            byte[] gNonce = IceSessionManager.deriveProbeKey(secret, sessionId, "guest-nonce-" + ticketJti);
+            PeerIdentityVerifier.SessionKeys gKeys = gv.deriveTransportKeys(
+                    java.util.Arrays.copyOf(hNonce, PeerIdentityVerifier.NONCE_BYTES),
+                    java.util.Arrays.copyOf(gNonce, PeerIdentityVerifier.NONCE_BYTES));
+            UdpReliableStreamTransport gTrans = new UdpReliableStreamTransport(guestUdp, hostAddr, gKeys, false, null);
+            try (MinecraftTcpBridge gBridge = new MinecraftTcpBridge(gTrans, null)) {
+                String addr = gBridge.startGuestListener(3000);
+                int port = Integer.parseInt(addr.split(":")[1]);
+                try (java.net.Socket mc = new java.net.Socket("127.0.0.1", port)) {
+                    mc.setSoTimeout(3000);
+                    byte[] msg = "ABYSS_P2P_HOST_RESPONDER_OK".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    mc.getOutputStream().write(msg);
+                    mc.getOutputStream().flush();
+                    assertArrayEquals(msg, mc.getInputStream().readNBytes(msg.length));
+                }
+            }
+        } finally {
+            echoExec.shutdownNow();
+        }
+    }
+
+    @Test
+    void natBehaviorClassifierHandlesConsistentUnstableAndEndpointDependentSamples() {
+        long exp = System.currentTimeMillis() + 60_000L;
+        var a1 = new IceSessionManager.Candidate("a1", IceSessionManager.CandidateType.SRFLX, "203.0.113.10", 40001, 100L, exp);
+        var a2Same = new IceSessionManager.Candidate("a2", IceSessionManager.CandidateType.SRFLX, "203.0.113.10", 40001, 100L, exp);
+        var a2Jitter = new IceSessionManager.Candidate("a2j", IceSessionManager.CandidateType.SRFLX, "203.0.113.10", 40099, 100L, exp);
+        var bSame = new IceSessionManager.Candidate("b1", IceSessionManager.CandidateType.SRFLX, "203.0.113.10", 40001, 100L, exp);
+        var bDiff = new IceSessionManager.Candidate("b2", IceSessionManager.CandidateType.SRFLX, "203.0.113.10", 40002, 100L, exp);
+
+        assertEquals(IceSessionManager.NatBehavior.STUN_UNREACHABLE,
+                IceSessionManager.classifyNatBehaviorFromSamples(null, null, null));
+        assertEquals(IceSessionManager.NatBehavior.UNKNOWN,
+                IceSessionManager.classifyNatBehaviorFromSamples(a1, null, null));
+        assertEquals(IceSessionManager.NatBehavior.UNKNOWN,
+                IceSessionManager.classifyNatBehaviorFromSamples(a1, a2Jitter, bDiff));
+        assertEquals(IceSessionManager.NatBehavior.ENDPOINT_INDEPENDENT,
+                IceSessionManager.classifyNatBehaviorFromSamples(a1, a2Same, bSame));
+        assertEquals(IceSessionManager.NatBehavior.ENDPOINT_DEPENDENT_OR_SYMMETRIC,
+                IceSessionManager.classifyNatBehaviorFromSamples(a1, a2Same, bDiff));
+    }
 }

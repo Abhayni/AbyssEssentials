@@ -47,12 +47,125 @@ public final class WorldHostingHelper {
     private static final Set<String> INVITED_RECIPIENTS = Collections.synchronizedSet(new HashSet<>());
     private static final java.util.Map<String, String> P2P_GUEST_UID_BY_NAME =
             new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile com.abysslauncher.essentials.p2p.RealtimeSignalingClient activeHostSignaling;
+    private static volatile com.abysslauncher.essentials.p2p.DirectP2PHostCoordinator activeHostCoordinator;
+    private static volatile java.util.concurrent.ScheduledExecutorService activeHostTicketPoller;
 
     private WorldHostingHelper() {}
 
     public static AbyssConnectionManager connectionManager() { return CONNECTION_MANAGER; }
     public static com.abysslauncher.essentials.p2p.HostP2PMultiplexer hostP2pMux() { return HOST_P2P_MUX; }
     public static com.abysslauncher.essentials.p2p.P2PConnectionManager guestP2pManager() { return GUEST_P2P_MANAGER; }
+
+    public static void stopDirectP2pHostResponder() {
+        var poller = activeHostTicketPoller;
+        activeHostTicketPoller = null;
+        if (poller != null) poller.shutdownNow();
+        var coord = activeHostCoordinator;
+        activeHostCoordinator = null;
+        if (coord != null) coord.close();
+        var sig = activeHostSignaling;
+        activeHostSignaling = null;
+        if (sig != null) sig.close();
+    }
+
+    /**
+     * Starts the host-side Direct P2P Realtime Broadcast listener & ticket poller so invited
+     * friends can connect unattended over direct P2P (up to 4 guests / 5 total players).
+     */
+    public static void startDirectP2pHostResponder(
+            PortalSession session,
+            String sessionId,
+            int lanPort,
+            java.util.function.Consumer<String> onStatus
+    ) {
+        stopDirectP2pHostResponder();
+        if (session == null || sessionId == null || sessionId.isBlank() || lanPort <= 0) return;
+        HOST_P2P_MUX.setLocalLanPort(lanPort);
+        Thread t = new Thread(() -> {
+            try {
+                PortalApi portalApi = new PortalApi(session);
+                WorldHostingApi worldApi = new WorldHostingApi(portalApi);
+                var boot = portalApi.get("/api/launcher/bootstrap").get(8, java.util.concurrent.TimeUnit.SECONDS);
+                String hostUid = "";
+                if (boot != null && boot.isJsonObject() && boot.getAsJsonObject().has("profile")
+                        && boot.getAsJsonObject().get("profile").isJsonObject()) {
+                    hostUid = jsonString(boot.getAsJsonObject().getAsJsonObject("profile"), "id", "");
+                    if (hostUid.isBlank()) hostUid = jsonString(boot.getAsJsonObject().getAsJsonObject("profile"), "uid", "");
+                }
+                if (hostUid.isBlank()) {
+                    if (onStatus != null) onStatus.accept("Direct P2P host listener skipped: profile UID unavailable.");
+                    return;
+                }
+                var coord = new com.abysslauncher.essentials.p2p.DirectP2PHostCoordinator(sessionId, hostUid, HOST_P2P_MUX);
+                var sig = new com.abysslauncher.essentials.p2p.RealtimeSignalingClient(
+                        session.supabaseBaseUrl(),
+                        PortalSession.DEFAULT_SUPABASE_PUBLISHABLE_KEY,
+                        session.token(),
+                        sessionId,
+                        hostUid
+                );
+                Runnable pollTickets = () -> {
+                    if (coord.isClosed() || !sessionId.equals(activeRelaySessionId)) return;
+                    worldApi.listHostTickets(sessionId).whenComplete((resp, err) -> {
+                        if (err != null) {
+                            if (WorldHostingApi.isEndpointMissing(err) || PortalApi.isAuthFailure(err)) {
+                                stopDirectP2pHostResponder();
+                            }
+                            return;
+                        }
+                        if (resp == null || !resp.isJsonObject() || !resp.getAsJsonObject().has("tickets")
+                                || !resp.getAsJsonObject().get("tickets").isJsonArray()) return;
+                        for (var el : resp.getAsJsonObject().getAsJsonArray("tickets")) {
+                            if (!el.isJsonObject()) continue;
+                            var o = el.getAsJsonObject();
+                            String jti = jsonString(o, "ticketJti", "");
+                            String gUid = jsonString(o, "guestUid", "");
+                            String gName = jsonString(o, "guestName", "Friend");
+                            String kB64 = jsonString(o, "sessionKeyB64", "");
+                            String expIso = jsonString(o, "expiresAt", "");
+                            if (jti.isBlank() || gUid.isBlank() || kB64.isBlank()) continue;
+                            byte[] key;
+                            long expMs;
+                            try {
+                                key = java.util.Base64.getDecoder().decode(kB64);
+                                expMs = expIso.isBlank() ? System.currentTimeMillis() + 300_000L : java.time.Instant.parse(expIso).toEpochMilli();
+                            } catch (RuntimeException ignored) {
+                                continue;
+                            }
+                            mapP2pGuest(gName, gUid);
+                            coord.registerTicket(jti, gUid, gName, key, expMs);
+                            java.util.Arrays.fill(key, (byte) 0);
+                        }
+                    });
+                };
+                coord.setReplyCandidates((guestUid, cands) -> {
+                    if (sig.isConnected()) sig.sendCandidates(cands);
+                });
+                coord.setOnTicketConsumed(ticket -> worldApi.ackHostTicket(sessionId, ticket.ticketJti()));
+                coord.setOnUnknownGuestCandidate(guestUid -> pollTickets.run());
+                coord.setOnStatus(onStatus);
+                sig.setOnMessage(coord::handleSignal);
+                sig.connect().get(6, java.util.concurrent.TimeUnit.SECONDS);
+
+                activeHostCoordinator = coord;
+                activeHostSignaling = sig;
+                var poller = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                    Thread pt = new Thread(r, "abyss-p2p-ticket-poll");
+                    pt.setDaemon(true);
+                    return pt;
+                });
+                activeHostTicketPoller = poller;
+                poller.scheduleAtFixedRate(pollTickets, 0, 3, java.util.concurrent.TimeUnit.SECONDS);
+                if (onStatus != null) onStatus.accept("Direct P2P host listener active (5 max) — invite friends!");
+            } catch (Exception ex) {
+                stopDirectP2pHostResponder();
+                if (onStatus != null) onStatus.accept("Direct P2P listener unavailable: " + messageOf(ex));
+            }
+        }, "abyss-p2p-host-start");
+        t.setDaemon(true);
+        t.start();
+    }
 
     public static void mapP2pGuest(String username, String guestUid) {
         if (username != null && !username.isBlank() && guestUid != null && !guestUid.isBlank()) {
@@ -283,7 +396,12 @@ public final class WorldHostingHelper {
         if (sessionId.isBlank() || ticketJti.isBlank() || hostUid.isBlank() || guestUid.isBlank() || keyB64.isBlank()) {
             throw new IllegalStateException("ticket_invalid: incomplete P2P ticket");
         }
-        byte[] sessionKey = java.util.Base64.getDecoder().decode(keyB64);
+        byte[] sessionKey;
+        try {
+            sessionKey = java.util.Base64.getDecoder().decode(keyB64);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalStateException("ticket_invalid: malformed P2P session key");
+        }
         if (sessionKey.length < com.abysslauncher.essentials.p2p.PeerIdentityVerifier.MIN_KEY_BYTES) {
             java.util.Arrays.fill(sessionKey, (byte) 0);
             throw new IllegalStateException("ticket_invalid: short P2P session key");
@@ -303,7 +421,7 @@ public final class WorldHostingHelper {
             java.util.concurrent.CompletableFuture<java.util.List<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate>> remoteFuture =
                     new java.util.concurrent.CompletableFuture<>();
             sig = new com.abysslauncher.essentials.p2p.RealtimeSignalingClient(
-                    PortalSession.DEFAULT_SUPABASE_URL,
+                    session.supabaseBaseUrl(),
                     PortalSession.DEFAULT_SUPABASE_PUBLISHABLE_KEY,
                     session.token(),
                     sessionId,
@@ -316,6 +434,7 @@ public final class WorldHostingHelper {
                     for (var el : msg.payload().getAsJsonArray("candidates")) {
                         if (!el.isJsonObject()) continue;
                         var o = el.getAsJsonObject();
+                        if (!o.has("port") || o.get("port").isJsonNull()) continue;
                         try {
                             list.add(new com.abysslauncher.essentials.p2p.IceSessionManager.Candidate(
                                     jsonString(o, "id", ""),
@@ -459,6 +578,7 @@ public final class WorldHostingHelper {
         relayOnlyMode = false;
         hostRecoveryRunning = false;
         CONNECTION_MANAGER.stop();
+        stopDirectP2pHostResponder();
         HOST_P2P_MUX.close();
         GUEST_P2P_MANAGER.close();
         P2P_GUEST_UID_BY_NAME.clear();

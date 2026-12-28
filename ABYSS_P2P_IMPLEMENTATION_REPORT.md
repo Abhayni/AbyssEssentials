@@ -1,61 +1,42 @@
-# Abyss Essentials — Direct P2P Implementation Report
+# ABYSS P2P IMPLEMENTATION REPORT
 
 **Date:** `2026-12-28` (UTC)  
-**Target:** Minecraft Fabric `1.21.4` · Java `21` · `$0/mo` Free Tier (Direct P2P + STUN First, No Paid Relay)  
-**Distributable JAR:** `release/abyss-essentials-0.1.0/abyss-essentials-1.21.4-0.1.0.jar` (`333,792` B, SHA-256 `a59df6bd852509aac88afe86fb22b568f253d1ef6a63d46be7c1b19082841319`)  
-**Git Status:** Local workspace changes only (NOT pushed to GitHub).  
-**Production Edge Function:** `supabase/functions/abyss-api/` edits (`ticketSig`, atomic single-use `token_jti` redemption, `maxPlayers <= 5`) are **staged locally only** — NOT redeployed to `pxevwfkhrlesfsllsoqm` (live remains `v0.4.0`) pending explicit owner approval.
+**Branch:** `feat/direct-p2p-matte-ui-3d-cosmetics`  
+**Build & Tests:** `./gradlew test build --no-daemon` → **`BUILD SUCCESSFUL in 15s` (`69/69` PASS, `0` fail, `0` skip)**  
+**Newly Built Remapped JAR:** `mods/abyss-essentials/build/remapped/abyss-essentials-1.21.4-0.1.0.jar` (`404,020` B, `153` entries, `126` classes, SHA-256 `fb50031891bd377797dc1b6b0f95cf56f71c83847ffc9446c457df2679988e23`)
 
----
+## 1. Newly Implemented & Fixed in This Run
+1. **Host-side Direct P2P Signaling & Per-Ticket Handshake (`DirectP2PHostCoordinator.java` — NEW):**
+   - Pure Java 21, zero Minecraft deps, bounded 4-worker pool matching `MAX_GUESTS = 4`.
+   - Pairs incoming guest `ice_candidate` frames with host-authenticated single-use tickets from `/api/world-share/tickets`.
+   - Handles **candidate-before-ticket** races via bounded short-lived buffering (8 guests max, 15s TTL) and triggers immediate off-cycle ticket refresh via `onUnknownGuestCandidate`.
+   - Rejects unauthenticated/unknown guests, expired tickets, and handles `cancel` signals by immediately wiping pending key material.
+   - Derives exact matching directional AES-256-GCM `SessionKeys` (`hNonce`/`gNonce`) via `PeerIdentityVerifier`, runs HMAC-SHA256 ICE connectivity probes, attaches guest to `HostP2PMultiplexer`, and zeroes all key/nonce copies in `finally`.
+   - Fixed loopback candidate filtering so `allowLoopback=true` only advertises `127.0.0.1` (matching the loopback-bound test socket) rather than unlisten-bound `eth0` addresses.
+2. **Host-Only Per-Ticket Backend Delivery (`supabase/functions/abyss-api/multiplayer.ts` — staged locally, NOT deployed):**
+   - `POST /api/world-share/join` records short-lived `p2p_ticket` event in host-RLS-protected `world_session_events`.
+   - Added `GET /api/world-share/tickets?sessionId=<uuid>` (host-only, unexpired, active guests only).
+   - Added `POST /api/world-share/tickets/ack` to redact `sessionKeyB64` immediately after attach.
+   - Added automatic `sessionKeyB64` redaction on `POST /api/world-share/kick` and `POST /api/world-share/stop`.
+3. **Fabric Mod Wiring & Hardening:**
+   - `PortalSession.java`: added `supabaseBaseUrl()` so custom staging Supabase origins replace the hardcoded default URL in both host and guest signaling.
+   - `WorldHostingApi.java`: added `listHostTickets(sessionId)` and `ackHostTicket(sessionId, ticketJti)`.
+   - `RealtimeSignalingClient.java`: retained `HttpClient` reference and invoked `client.shutdown()` on `close()` to stop selector thread leaks across reconnects.
+   - `WorldHostingHelper.java`: added `startDirectP2pHostResponder` / `stopDirectP2pHostResponder` (auto-stopped in `cleanupAndRevokeActiveSession()`), switched guest signaling to `session.supabaseBaseUrl()`, wrapped `Base64.getDecoder().decode(...)` safely, guarded missing `port` field in candidate JSON.
+   - `WorldHostingScreen.java`: auto-starts Direct P2P host listener when `createSession` returns no relay credentials.
+4. **New Automated Regression Tests:**
+   - `P2PNetworkingTest.hostCoordinatorCompletesCandidateBeforeTicketHandshakeAndRejectsStrangers()` — verifies candidate-before-ticket buffering, stranger rejection, cancel key wipe, HMAC probe handshake, ticket consumption callback, and end-to-end encrypted TCP echo.
+   - `PortalAuthAndSessionTest` — verifies `PortalSession.supabaseBaseUrl()` for custom staging & legacy URLs.
 
-## 1. Summary of the 5 P2P Gaps
+## 2. Preserved & Verified Components
+- `HostP2PMultiplexer.java` (`5` players max, async attach, isolated slots & kicks)
+- `MinecraftTcpBridge.java` (`1100 B` chunks, half-close, clean teardown)
+- `UdpReliableStreamTransport.java` (AES-256-GCM, H2G/G2H distinct keys, 32-slot window, 64-slot backpressure queue, post-decrypt 64-bit replay bitmap)
+- `P2PConnectionManager.java` (15-state FSM, exact failure string `"Direct connection unavailable. No free relay fallback is configured."`)
+- `relay-server/` (dormant fallback preserved intact; `7/7` Go `-race` PASS)
+- `electron/session-handoff.cjs` (`4/4` PASS)
 
-| Gap | Requirement | Existing Found | Status | Key Files Changed |
-| --- | --- | --- | --- | --- |
-| **1. UI & Connection Integration** | Wire `P2PConnectionManager` into `WorldHostingHelper` & `WorldHostingScreen` (P2P-first) | `WorldHostingHelper` & `WorldHostingScreen` only routed through `AbyssConnectionManager` (relay-only) | **IMPLEMENTED & LOCALLY BUILT** | `WorldHostingHelper.java`, `WorldHostingScreen.java`, `P2PConnectionManager.java` |
-| **2. Multi-Guest Host Multiplexer** | `HostP2PMultiplexer` for 1 host + up to 4 guests (5 max), isolated sockets/bridges | No multi-guest P2P multiplexer existed; `MinecraftTcpBridge.startHostConnector` blocked caller | **IMPLEMENTED & LOOPBACK-VERIFIED** | `HostP2PMultiplexer.java`, `MinecraftTcpBridge.java`, `WorldHostingHelper.java` |
-| **3. Signaling & Signed Single-Use Tickets** | Supabase Realtime Broadcast (no DB tables) + `POST /api/world-share/join` signed tickets + atomic replay prevention | `SignalingClient.java` targeted unimplemented HTTP routes; `abyss-api` v0.4.0 returned unsigned `sessionKeyB64` without atomic single-use check | **IMPLEMENTED (CLIENT + STAGED EDGE FN)** | `RealtimeSignalingClient.java`, `supabase/functions/abyss-api/multiplayer.ts`, `supabase/functions/abyss-api/index.ts` |
-| **4. Secure ICE Probes** | Remove plaintext `ABYSS_CHK:<tokenTag>`; HMAC-SHA256 + nonce + timestamp (`±30s`) + replay cache | Earlier `IceSessionManager` used static `ABYSS_CHK:<tag>` / `ABYSS_ACK:<tag>` | **IMPLEMENTED & UNIT-TESTED** | `IceSessionManager.java`, `P2PNetworkingTest.java` |
-| **5. NAT Failure Behaviour** | Classify failure; never route gameplay via Supabase; exact free-only failure string | `P2PConnectionManager` returned generic error without `FailureReason` classification | **IMPLEMENTED & UNIT-TESTED** | `ConnectionDiagnostics.java`, `P2PConnectionManager.java`, `WorldHostingScreen.java` |
-
-Exact failure string verified across `P2PConnectionManager.NO_FREE_RELAY_MESSAGE`, `WorldHostingHelper`, `WorldHostingScreen`, and `multiplayer.ts`:
-
-> `"Direct connection unavailable. No free relay fallback is configured."`
-
----
-
-## 2. Bugs Found & Fixed During Implementation
-
-1. **`HostP2PMultiplexer` Monitor Deadlock:** `MinecraftTcpBridge.startHostConnector(...)` blocks the calling thread while pumping TCP bytes. Calling it inside `synchronized HostP2PMultiplexer.attachGuest(...)` deadlocked during the 5-player test. Fixed by adding non-blocking `MinecraftTcpBridge.startHostConnectorAsync(...)` (connects synchronously to fail fast on bad port/refused, then runs the bidirectional pump on the bridge's 2-thread executor).
-2. **Base64URL Padding-Bit Malleability in ICE Probe MACs:** Flipping the last character of a 43-char Base64URL-encoded 32-byte HMAC mutated unused trailing padding bits silently ignored by `Base64.getUrlDecoder()`. Fixed in `IceSessionManager.verifyProbeFrame(...)` by asserting canonical round-trip encoding (`canonNonce.equals(nonceB64) && canonMac.equals(macB64)`).
-
----
-
-## 3. Build & Automated Test Results
-
-| Suite | Command | Result |
-| --- | --- | --- |
-| **Go Relay (`relay-server/`)** | `go vet ./... && go test -race -count=1 ./...` | **PASS — `7/7`** (`1.075s`, dormant fallback preserved) |
-| **Java Mod (`mods/abyss-essentials/`)** | `./gradlew test build --no-daemon` | **PASS — `68/68`** (`0` fail, `0` skip, `P2PNetworkingTest` `11/11`) |
-| **Node World-Share + Live Go Binary** | `node --test backend-world-share/world_share.test.mjs` | **PASS — `9/9`** (`0` fail, `0` skip) |
-| **Node Launcher Session Handoff** | `node --test electron/session-handoff.test.mjs` | **PASS — `4/4`** (`0` fail, `0` skip) |
-| **Secret Scan** | `rg` across `mods/`, `electron/`, `supabase/functions/`, `src/`, `integrations/` | **CLEAN** (no `service_role`, `sb_secret_`, or JWTs in client code) |
-| **JAR Integrity** | `sha256sum -c release/abyss-essentials-0.1.0/SHA256SUMS.txt` | **OK** (`333,792` bytes) |
-
----
-
-## 4. Remaining Limitations (Honest Disclosure)
-
-1. **Host-side Realtime Broadcast responder & key distribution:** `WorldHostingHelper.establishDirectP2pGuest(...)` connects the guest to `RealtimeSignalingClient` and derives directional AES-256-GCM keys via `PeerIdentityVerifier`, while `HostP2PMultiplexer` handles isolated multi-guest slots + kicks. However, a live host-side `RealtimeSignalingClient` listener that receives each guest's join notification & shared per-ticket `sessionKeyB64` (delivered securely over HTTPS/authenticated channel from backend, NOT broadcast to unauthorized peers) still needs to be wired end-to-end before unattended 1-click PC-to-PC internet play works without manual tunnel fallback.
-2. **Edge Function v0.4.1 not yet deployed:** The HMAC `ticketSig` + atomic `token_jti` replay-prevention changes in `supabase/functions/abyss-api/` are staged locally and must be deployed after owner approval.
-3. **Custom Supabase URL in guest signaling:** `establishDirectP2pGuest` currently uses `PortalSession.DEFAULT_SUPABASE_URL` (`pxevwfkhrlesfsllsoqm`).
-4. **No physical cross-network / Android device testing:** All P2P/STUN/multiplexer tests ran on loopback in this Linux VM (`BLOCKED` / `NOT_RUN` for real-device Wi-Fi, mobile data, and Android ARM64 launchers).
-5. **Dormant Go relay (`relay-server/`):** Preserved intact on disk (7/7 tests pass) but NOT deployed (strict `$0/mo` rule).
-
----
-
-## 5. Manual Testing Still Required
-
-- Deploy staged `supabase/functions/abyss-api/` (`v0.4.1`) after owner approval.
-- Wire host-side `RealtimeSignalingClient` session-key handshake + test 2 real Minecraft `1.21.4` clients on: (a) same Wi-Fi, (b) different Wi-Fi networks, (c) broadband ↔ mobile hotspot, (d) Windows ↔ Android launcher.
-- Verify 1 host + 4 concurrent guests under real Survival movement/chunk traffic and host kick of 1 guest without dropping the other 3.
+## 3. Still Pending / External Approval Required
+- Deploy staged `supabase/functions/abyss-api/` (`v0.4.1` changes) after owner approval.
+- Sync `public/assets/mods/abyss-essentials-1.21.4-0.1.0.jar` after release approval.
+- Run real-device cross-network Wi-Fi, CGNAT, and Android tests (unavailable in headless VM).

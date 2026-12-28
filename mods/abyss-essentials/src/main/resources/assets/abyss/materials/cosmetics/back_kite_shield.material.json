@@ -1,0 +1,1 @@
+{"format_version":"1.0.0","id":"back_kite_shield","shaderMode":"cutout_no_cull","emissiveQuadrant":true,"roughness":0.25,"metallic":0.85,"pattern":"metal","cullBackfaces":false,"variants":["standard","metallic","emissive","matte"]}

@@ -751,7 +751,11 @@ public final class WorldHostingScreen extends Screen {
                         if (!sid.isBlank()) WorldHostingHelper.trackActiveRelaySession(sid, local.lanPort());
                         ConnectionProvider.RelayCredentials creds = WorldHostingApi.parseRelayCredentials(obj, sid, "hostToken");
                         if (creds == null) {
-                            notice = "Direct P2P session ready (5 max) — invite friends!";
+                            notice = "Direct P2P session ready (5 max) — starting listener...";
+                            PortalSession.read().ifPresent(ps ->
+                                    WorldHostingHelper.startDirectP2pHostResponder(ps, sid, local.lanPort(), m -> {
+                                        if (client != null) client.execute(() -> notice = m);
+                                    }));
                             return;
                         }
                         Thread t = new Thread(() -> {

@@ -102,6 +102,18 @@ public final class WorldHostingApi {
         return api.post("/api/world-share/kick", gson.toJson(body));
     }
 
+    public CompletableFuture<JsonElement> listHostTickets(String sessionId) {
+        String encoded = java.net.URLEncoder.encode(sessionId == null ? "" : sessionId, java.nio.charset.StandardCharsets.UTF_8);
+        return api.get("/api/world-share/tickets?sessionId=" + encoded);
+    }
+
+    public CompletableFuture<JsonElement> ackHostTicket(String sessionId, String ticketJti) {
+        JsonObject body = new JsonObject();
+        body.addProperty("sessionId", sessionId);
+        body.addProperty("ticketJti", ticketJti);
+        return api.post("/api/world-share/tickets/ack", gson.toJson(body));
+    }
+
     public static ConnectionProvider.RelayCredentials parseRelayCredentials(JsonObject response, String sessionId, String tokenKey) {
         if (response == null || !response.has("relay") || !response.get("relay").isJsonObject()) return null;
         JsonObject r = response.getAsJsonObject("relay");

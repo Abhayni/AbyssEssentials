@@ -212,7 +212,9 @@ export async function handleMultiplayerRoute(ctx: MpCtx): Promise<Response | nul
   }
   if (method === "POST" && path === "/api/world-share/join") {
     const signingSecret = String(ctx.ticketSecret || "").trim();
-    if (!signingSecret) return fail("Server P2P ticket signing key is not configured.", 503, cors);
+    if (!signingSecret || new TextEncoder().encode(signingSecret).length < 32) {
+      return fail("Server P2P ticket signing key is not configured (minimum 32 bytes required).", 503, cors);
+    }
     const b = await bodyJson(request);
     const iid = String(b.inviteId || ""), sidArg = String(b.sessionId || "");
     const ticketJti = randHex(16);
@@ -269,6 +271,17 @@ export async function handleMultiplayerRoute(ctx: MpCtx): Promise<Response | nul
     const host = await getUser(hostUid);
     const sessionKeyBytes = crypto.getRandomValues(new Uint8Array(32));
     const sessionKeyB64 = btoa(String.fromCharCode(...sessionKeyBytes));
+    // Store short-lived ticket material ONLY in host-scoped world_session_events (RLS restricts SELECT to host_uid).
+    // Redacted immediately on host ack, kick, or stop. Never broadcast on Realtime signaling.
+    await logEvent(s.id, "p2p_ticket", {
+      ticketJti,
+      ticketSig,
+      guestUid: me.id,
+      guestName: cleanText(me.username, 32, "Player"),
+      sessionKeyB64,
+      expiresAt,
+      consumed: false,
+    });
     return response({
       ok: true, sessionId: s.id, hostUid, hostName: host?.username || "Host", worldName: s.world_name,
       relayAvailable: false, relay: null,
@@ -282,6 +295,85 @@ export async function handleMultiplayerRoute(ctx: MpCtx): Promise<Response | nul
       message: "Direct connection unavailable. No free relay fallback is configured.",
     }, 200, cors);
   }
+  const redactSessionTicketKeys = async (sessionId: string, guestUid?: string) => {
+    try {
+      const evs = await db("world_session_events", {
+        session_id: `eq.${sessionId}`,
+        event_type: "eq.p2p_ticket",
+        select: "id,detail",
+        order: "created_at.desc",
+        limit: "50",
+      });
+      for (const ev of evs) {
+        const d = ev?.detail || {};
+        if (!d.sessionKeyB64) continue;
+        if (guestUid && d.guestUid !== guestUid) continue;
+        await db("world_session_events", { id: `eq.${ev.id}` }, "PATCH", {
+          detail: { ticketJti: d.ticketJti || "", guestUid: d.guestUid || "", consumed: true, redacted: true },
+        }, "return=minimal");
+      }
+    } catch { /* best-effort redaction */ }
+  };
+  if (method === "GET" && path === "/api/world-share/tickets") {
+    const urlObj = new URL(request.url);
+    const sid = String(urlObj.searchParams.get("sessionId") || "");
+    if (!isUuid(sid)) return fail("Invalid sessionId.", 400, cors);
+    const s = (await db("world_sessions", { id: `eq.${sid}`, host_uid: `eq.${me.id}`, status: "in.(starting,active,paused)", expires_at: `gt.${nowIso()}`, select: "id", limit: "1" }))[0];
+    if (!s) return fail("Active host session not found.", 404, cors);
+    const activeGuests = new Set(
+      (await db("world_session_guests", { session_id: `eq.${sid}`, state: "in.(joining,connected)", select: "guest_uid" }))
+        .map((g: any) => String(g.guest_uid)),
+    );
+    const evs = await db("world_session_events", {
+      session_id: `eq.${sid}`,
+      event_type: "eq.p2p_ticket",
+      select: "id,detail,created_at",
+      order: "created_at.desc",
+      limit: "20",
+    });
+    const nowMs = Date.now();
+    const tickets = evs
+      .map((ev: any) => ev?.detail || {})
+      .filter((d: any) =>
+        d.sessionKeyB64 && !d.consumed && !d.redacted
+        && isUuid(d.guestUid) && activeGuests.has(d.guestUid)
+        && Date.parse(String(d.expiresAt || "")) > nowMs
+      )
+      .map((d: any) => ({
+        ticketJti: String(d.ticketJti || ""),
+        ticketSig: String(d.ticketSig || ""),
+        guestUid: String(d.guestUid),
+        guestName: cleanText(d.guestName, 32, "Player"),
+        sessionKeyB64: String(d.sessionKeyB64),
+        expiresAt: String(d.expiresAt),
+      }));
+    return response({ ok: true, sessionId: sid, tickets }, 200, cors);
+  }
+  if (method === "POST" && path === "/api/world-share/tickets/ack") {
+    const b = await bodyJson(request);
+    const sid = String(b.sessionId || ""), ticketJti = String(b.ticketJti || "").trim();
+    if (!isUuid(sid) || !ticketJti || ticketJti.length > 80) return fail("Invalid sessionId or ticketJti.", 400, cors);
+    const s = (await db("world_sessions", { id: `eq.${sid}`, host_uid: `eq.${me.id}`, select: "id", limit: "1" }))[0];
+    if (!s) return fail("Session not found.", 404, cors);
+    const evs = await db("world_session_events", {
+      session_id: `eq.${sid}`,
+      event_type: "eq.p2p_ticket",
+      select: "id,detail",
+      order: "created_at.desc",
+      limit: "30",
+    });
+    let acked = false;
+    for (const ev of evs) {
+      const d = ev?.detail || {};
+      if (d.ticketJti === ticketJti) {
+        await db("world_session_events", { id: `eq.${ev.id}` }, "PATCH", {
+          detail: { ticketJti, guestUid: d.guestUid || "", consumed: true, redacted: true },
+        }, "return=minimal");
+        acked = true;
+      }
+    }
+    return response({ ok: true, acked }, 200, cors);
+  }
   if (method === "POST" && path === "/api/world-share/kick") {
     const b = await bodyJson(request);
     const sid = String(b.sessionId || ""), gid = String(b.guestUid || "");
@@ -289,6 +381,7 @@ export async function handleMultiplayerRoute(ctx: MpCtx): Promise<Response | nul
     const s = (await db("world_sessions", { id: `eq.${sid}`, host_uid: `eq.${me.id}`, select: "id", limit: "1" }))[0];
     if (!s) return fail("Session not found.", 404, cors);
     await db("world_session_guests", { session_id: `eq.${sid}`, guest_uid: `eq.${gid}`, state: "in.(joining,connected)" }, "PATCH", { state: "kicked", left_at: nowIso() }, "return=minimal");
+    await redactSessionTicketKeys(sid, gid);
     await logEvent(sid, "guest_kicked", { guestUid: gid });
     return response({ ok: true }, 200, cors);
   }
@@ -299,6 +392,7 @@ export async function handleMultiplayerRoute(ctx: MpCtx): Promise<Response | nul
     if (!rows[0]) return fail("Session not found.", 404, cors);
     await db("world_invitations", { session_id: `eq.${sid}`, status: "eq.pending" }, "PATCH", { status: "revoked" }, "return=minimal");
     await db("world_session_guests", { session_id: `eq.${sid}`, state: "in.(joining,connected)" }, "PATCH", { state: "left", left_at: nowIso() }, "return=minimal");
+    await redactSessionTicketKeys(sid);
     await logEvent(sid, "stopped", {});
     return response({ ok: true }, 200, cors);
   }

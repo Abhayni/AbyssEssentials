@@ -1,30 +1,66 @@
 package com.abysslauncher.essentials.cosmetics;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * Built-in catalog of 30 original, 100% FREE 3D voxel cosmetics across 8 slots,
- * plus 6 tintable color variants and 5 quick-swap outfit presets.
- * Zero paid coins, zero VIP locks, zero external assets required.
+ * Built-in catalog of 105 original, 100% FREE 3D cosmetics loaded from
+ * /assets/abyss/catalog/cosmetics_catalog.json across 10 categories/slots,
+ * plus 6 tintable color variants and 4 quick-swap outfit presets.
+ * Zero paid coins, zero VIP locks, zero external runtime downloads required.
  */
 public final class CosmeticsCatalog {
+    public static final String CATALOG_RESOURCE = "/assets/abyss/catalog/cosmetics_catalog.json";
+    public static final String CATALOG_VERSION;
+
     public record ColorVariant(String id, String name, int primaryArgb, int accentArgb) {}
 
     public record CosmeticDef(
             String id,
             String name,
-            String slot,       // cape | wings | hat | head | face | back | pets | particles
-            String category,   // display group matching Wardrobe sidebar
-            String rarity,     // common | rare | epic | legendary | mythic
+            String slot,          // hat | head | face | helmet | wings | back | cape | pets | companion | particles
+            String category,      // hats_headwear | wings | back_accessories | shoulder_pets | masks_face | capes | auras_effects | fantasy_helmets | companions | special_accessories
+            String rarity,        // common | rare | epic | legendary | mythic
             int defaultPrimary,
             int defaultAccent,
             boolean supportsTint,
-            String tag         // "FREE" | "ANIM" | "3D"
-    ) {}
+            String tag,           // "FREE" | "ANIM" | "3D"
+            String description,
+            String attachment,    // head | body | shoulder_right | shoulder_left | body_orbit
+            String animationType,
+            boolean translucent,
+            String version,
+            String geometryHash,
+            int cubeCount
+    ) {
+        /** Backwards-compatible 9-arg constructor matching the original 30-item catalog API. */
+        public CosmeticDef(String id, String name, String slot, String category, String rarity,
+                           int defaultPrimary, int defaultAccent, boolean supportsTint, String tag) {
+            this(id, name, slot, category, rarity, defaultPrimary, defaultAccent, supportsTint, tag,
+                    "", defaultAttachmentFor(slot), "static", false, "1.0.0", "", 0);
+        }
+
+        private static String defaultAttachmentFor(String s) {
+            return switch (s == null ? "" : s) {
+                case "wings", "back", "cape" -> "body";
+                case "pets" -> "shoulder_right";
+                case "companion" -> "shoulder_left";
+                case "particles" -> "body_orbit";
+                default -> "head";
+            };
+        }
+    }
 
     public record OutfitPreset(String id, String name, Map<String, String> equipped) {}
 
@@ -37,54 +73,9 @@ public final class CosmeticsCatalog {
             new ColorVariant("snow",     "Frost White", 0xFFD9E2EC, 0xFFFFFFFF)
     );
 
-    public static final List<CosmeticDef> ITEMS = List.of(
-            // --- HAT (7) ---
-            new CosmeticDef("hat_abyss_cap",      "Abyss Cap",       "hat", "Hat", "common",    0xFF1E78D8, 0xFF38BDF8, true,  "FREE"),
-            new CosmeticDef("hat_propeller",      "Propeller Hat",   "hat", "Hat", "rare",      0xFF2196F3, 0xFFFACC15, true,  "ANIM"),
-            new CosmeticDef("hat_royal_crown",    "Royal Crown",     "hat", "Hat", "legendary", 0xFFF59E0B, 0xFFEF4444, true,  "3D"),
-            new CosmeticDef("hat_grand_crown",    "Grand Monarch",   "hat", "Hat", "mythic",    0xFFD97706, 0xFFDC2626, true,  "3D"),
-            new CosmeticDef("hat_plant_sprout",   "Leafy Sprout",    "hat", "Hat", "rare",      0xFF22C55E, 0xFF86EFAC, true,  "ANIM"),
-            new CosmeticDef("hat_frog_hood",      "Frog Hood",       "hat", "Hat", "epic",      0xFF4ADE80, 0xFFFEF08A, true,  "3D"),
-            new CosmeticDef("hat_wizard",         "Starlight Hat",   "hat", "Hat", "epic",      0xFF4F46E5, 0xFFFACC15, true,  "3D"),
+    public static final List<String> RARITIES = List.of("all", "common", "rare", "epic", "legendary", "mythic");
 
-            // --- HEAD / HALO / EARS (4) ---
-            new CosmeticDef("head_angel_halo",    "Angel Halo",      "head", "Head", "legendary", 0xFFFACC15, 0xFFFFFFFF, true,  "ANIM"),
-            new CosmeticDef("head_void_halo",     "Void Ring",       "head", "Head", "mythic",    0xFF7C3AED, 0xFF22D3EE, true,  "ANIM"),
-            new CosmeticDef("head_cat_ears",      "Cyber Cat Ears",  "head", "Head", "rare",      0xFF262626, 0xFF38BDF8, true,  "3D"),
-            new CosmeticDef("head_demon_horns",   "Ember Horns",     "head", "Head", "epic",      0xFF991B1B, 0xFFFF6B35, true,  "3D"),
-
-            // --- FACE (3) ---
-            new CosmeticDef("face_visor",         "Neo Visor",       "face", "Face", "rare",      0xFF0EA5E9, 0xFFBAE6FD, true,  "3D"),
-            new CosmeticDef("face_shades",        "Pixel Shades",    "face", "Face", "common",    0xFF171717, 0xFF525252, true,  "FREE"),
-            new CosmeticDef("face_kitsune_mask",  "Kitsune Mask",    "face", "Face", "epic",      0xFFF8FAFC, 0xFFEF4444, true,  "3D"),
-
-            // --- WINGS (4) ---
-            new CosmeticDef("wings_celestial",    "Celestial Wings", "wings", "Wings", "legendary", 0xFF38BDF8, 0xFFE0F2FE, true,  "ANIM"),
-            new CosmeticDef("wings_cyber",        "Cyber Jet Wings", "wings", "Wings", "epic",      0xFF334155, 0xFF22D3EE, true,  "ANIM"),
-            new CosmeticDef("wings_dragon",       "Shadow Dragon",   "wings", "Wings", "mythic",    0xFF1E1B2E, 0xFFA855F7, true,  "ANIM"),
-            new CosmeticDef("wings_fairy",        "Crystal Fairy",   "wings", "Wings", "rare",      0xFFF472B6, 0xFFBAE6FD, true,  "ANIM"),
-
-            // --- BACK (3) ---
-            new CosmeticDef("back_backpack",      "Explorer Pack",   "back", "Back", "common",    0xFF92400E, 0xFFF59E0B, true,  "3D"),
-            new CosmeticDef("back_katana",        "Twin Katanas",    "back", "Back", "legendary", 0xFF1F2937, 0xFFE2E8F0, true,  "3D"),
-            new CosmeticDef("back_jetpack",       "Void Jetpack",    "back", "Back", "epic",      0xFF374151, 0xFF38BDF8, true,  "ANIM"),
-
-            // --- CAPES (3) ---
-            new CosmeticDef("cape_abyss_wave",    "Abyss Wave Cape", "cape", "Cape", "rare",      0xFF0F172A, 0xFF22D3EE, true,  "ANIM"),
-            new CosmeticDef("cape_magma",         "Magma Core Cape", "cape", "Cape", "epic",      0xFF450A0A, 0xFFFF6B35, true,  "ANIM"),
-            new CosmeticDef("cape_sakura",        "Sakura Dusk",     "cape", "Cape", "rare",      0xFF4C1D42, 0xFFF472B6, true,  "ANIM"),
-
-            // --- PETS (3) ---
-            new CosmeticDef("pet_star_drone",     "Star Drone",      "pets", "Pets", "legendary", 0xFF1E293B, 0xFF38BDF8, true,  "ANIM"),
-            new CosmeticDef("pet_mini_chick",     "Mini Chick",      "pets", "Pets", "epic",      0xFFFACC15, 0xFFF97316, true,  "ANIM"),
-            new CosmeticDef("pet_void_slime",     "Void Slime",      "pets", "Pets", "rare",      0xFF7E22CE, 0xFFE879F9, true,  "ANIM"),
-
-            // --- PARTICLES / AURA (3) ---
-            new CosmeticDef("fx_frost_orbit",     "Frost Sparkles",  "particles", "Particles", "rare",      0xFF38BDF8, 0xFFFFFFFF, false, "ANIM"),
-            new CosmeticDef("fx_sakura_drift",    "Sakura Drift",    "particles", "Particles", "epic",      0xFFF472B6, 0xFFFCE7F3, false, "ANIM"),
-            new CosmeticDef("fx_ember_ring",      "Ember Sparks",    "particles", "Particles", "legendary", 0xFFFF6B35, 0xFFFDE047, false, "ANIM")
-    );
-
+    public static final List<CosmeticDef> ITEMS;
     public static final List<OutfitPreset> DEFAULT_OUTFITS = List.of(
             new OutfitPreset("feeling_cute", "Feeling Cute", Map.of(
                     "hat", "hat_abyss_cap",
@@ -106,19 +97,73 @@ public final class CosmeticsCatalog {
                     "particles", "fx_ember_ring"
             )),
             new OutfitPreset("royal_sky", "Royal Sky", Map.of(
-                    "hat", "hat_grand_crown",
-                    "wings", "wings_dragon",
-                    "pets", "pet_star_drone",
-                    "particles", "fx_sakura_drift"
+                    "helmet", "helm_valkyrie",
+                    "wings", "wings_phoenix_plume",
+                    "companion", "comp_astral_compass",
+                    "pets", "pet_baby_dragon",
+                    "particles", "fx_solar_corona"
             ))
     );
 
     private static final Map<String, CosmeticDef> BY_ID = new LinkedHashMap<>();
     private static final Map<String, ColorVariant> TINT_BY_ID = new LinkedHashMap<>();
+    private static final Map<String, Integer> CATEGORY_COUNTS = new LinkedHashMap<>();
 
     static {
-        for (CosmeticDef d : ITEMS) BY_ID.put(d.id(), d);
+        LoadedCatalog loaded = loadCatalogResource();
+        CATALOG_VERSION = loaded.version();
+        ITEMS = Collections.unmodifiableList(loaded.items());
+        for (CosmeticDef d : ITEMS) {
+            BY_ID.put(d.id(), d);
+            CATEGORY_COUNTS.merge(d.category(), 1, Integer::sum);
+        }
         for (ColorVariant c : TINTS) TINT_BY_ID.put(c.id(), c);
+    }
+
+    private record LoadedCatalog(String version, List<CosmeticDef> items) {}
+
+    private static LoadedCatalog loadCatalogResource() {
+        List<CosmeticDef> parsed = new ArrayList<>();
+        String version = "1.0.0";
+        try (InputStream in = CosmeticsCatalog.class.getResourceAsStream(CATALOG_RESOURCE)) {
+            if (in != null) {
+                String raw = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                JsonObject root = JsonParser.parseString(raw).getAsJsonObject();
+                if (root.has("catalogVersion") && root.get("catalogVersion").isJsonPrimitive()) {
+                    version = root.get("catalogVersion").getAsString();
+                }
+                JsonArray arr = root.getAsJsonArray("items");
+                if (arr != null) {
+                    for (JsonElement el : arr) {
+                        if (!el.isJsonObject()) continue;
+                        JsonObject o = el.getAsJsonObject();
+                        JsonObject integ = o.has("integrity") && o.get("integrity").isJsonObject()
+                                ? o.getAsJsonObject("integrity") : new JsonObject();
+                        String id = str(o, "id", "");
+                        if (id.isBlank()) continue;
+                        parsed.add(new CosmeticDef(
+                                id,
+                                str(o, "name", id),
+                                str(o, "slot", "hat"),
+                                str(o, "category", "hats_headwear"),
+                                str(o, "rarity", "common"),
+                                parseHex(str(o, "defaultPrimary", "#38BDF8"), 0xFF38BDF8),
+                                parseHex(str(o, "defaultAccent", "#E0F2FE"), 0xFFE0F2FE),
+                                !o.has("supportsTint") || o.get("supportsTint").getAsBoolean(),
+                                str(o, "tag", "3D"),
+                                str(o, "description", ""),
+                                str(o, "attachment", "head"),
+                                str(o, "animationType", "static"),
+                                o.has("translucent") && o.get("translucent").getAsBoolean(),
+                                str(o, "version", "1.0.0"),
+                                str(integ, "geometryHash", ""),
+                                integ.has("cubeCount") ? integ.get("cubeCount").getAsInt() : 0
+                        ));
+                    }
+                }
+            }
+        } catch (IOException | RuntimeException ignored) {}
+        return new LoadedCatalog(version, parsed);
     }
 
     private CosmeticsCatalog() {}
@@ -129,6 +174,10 @@ public final class CosmeticsCatalog {
 
     public static ColorVariant findTint(String tintId) {
         return tintId == null ? null : TINT_BY_ID.get(tintId);
+    }
+
+    public static Map<String, Integer> categoryCounts() {
+        return Collections.unmodifiableMap(CATEGORY_COUNTS);
     }
 
     public static int primaryColorFor(CosmeticDef def, String tintId) {
@@ -142,19 +191,46 @@ public final class CosmeticsCatalog {
     }
 
     public static List<CosmeticDef> filterByCategory(String category, String query) {
+        return filterByCategoryAndRarity(category, "all", query);
+    }
+
+    public static List<CosmeticDef> filterByCategoryAndRarity(String category, String rarity, String query) {
         String cat = category == null ? "all" : category.toLowerCase(Locale.ROOT);
+        String rar = rarity == null ? "all" : rarity.toLowerCase(Locale.ROOT);
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         List<CosmeticDef> out = new ArrayList<>();
         for (CosmeticDef d : ITEMS) {
             if (!"all".equals(cat) && !"favs".equals(cat)) {
                 if (!d.slot().equalsIgnoreCase(cat) && !d.category().equalsIgnoreCase(cat)) continue;
             }
-            if (!q.isEmpty() && !d.name().toLowerCase(Locale.ROOT).contains(q)
-                    && !d.category().toLowerCase(Locale.ROOT).contains(q)) {
+            if (!"all".equals(rar) && !d.rarity().equalsIgnoreCase(rar)) {
+                continue;
+            }
+            if (!q.isEmpty()
+                    && !d.name().toLowerCase(Locale.ROOT).contains(q)
+                    && !d.category().toLowerCase(Locale.ROOT).contains(q)
+                    && !d.description().toLowerCase(Locale.ROOT).contains(q)
+                    && !d.id().toLowerCase(Locale.ROOT).contains(q)) {
                 continue;
             }
             out.add(d);
         }
         return out;
+    }
+
+    private static String str(JsonObject o, String key, String fallback) {
+        return o.has(key) && o.get(key).isJsonPrimitive() ? o.get(key).getAsString() : fallback;
+    }
+
+    private static int parseHex(String hex, int fallback) {
+        if (hex == null) return fallback;
+        String clean = hex.trim();
+        if (clean.startsWith("#")) clean = clean.substring(1);
+        if (clean.length() != 6) return fallback;
+        try {
+            return 0xFF000000 | Integer.parseInt(clean, 16);
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
     }
 }

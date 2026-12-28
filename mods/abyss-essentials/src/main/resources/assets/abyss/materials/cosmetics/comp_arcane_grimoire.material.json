@@ -1,0 +1,1 @@
+{"format_version":"1.0.0","id":"comp_arcane_grimoire","shaderMode":"cutout_no_cull","emissiveQuadrant":true,"roughness":0.78,"metallic":0.05,"pattern":"fabric","cullBackfaces":false,"variants":["standard","metallic","emissive","matte"]}

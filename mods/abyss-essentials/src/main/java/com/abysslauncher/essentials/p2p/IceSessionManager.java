@@ -369,16 +369,58 @@ public final class IceSessionManager {
         return null;
     }
 
+    public enum NatBehavior {
+        UNKNOWN,
+        STUN_UNREACHABLE,
+        ENDPOINT_INDEPENDENT,
+        /**
+         * Suspected endpoint-dependent mapping (RFC 4787 ADM or APDM/Symmetric NAT).
+         * Two-server STUN port comparison alone cannot distinguish ADM from true Symmetric NAT
+         * without RFC 5780 CHANGE-REQUEST support or actual peer-to-peer probe results.
+         */
+        ENDPOINT_DEPENDENT_OR_SYMMETRIC
+    }
+
     /**
-     * Best-effort Symmetric NAT detector: compares external mapped ports from two independent
-     * free STUN servers over the same UDP socket. Returns true if ports differ.
+     * Classifies NAT mapping behavior from three same-socket STUN samples:
+     *   a1 = server A first query, a2 = server A repeat query (filters transient port churn),
+     *   b  = independent server B query.
+     */
+    public static NatBehavior classifyNatBehaviorFromSamples(Candidate a1, Candidate a2, Candidate b) {
+        if (a1 == null && a2 == null && b == null) return NatBehavior.STUN_UNREACHABLE;
+        if (a1 == null || b == null) return NatBehavior.UNKNOWN;
+        // If even the SAME STUN server returns unstable mappings, classify conservatively as unknown.
+        if (a2 != null && (a1.port() != a2.port() || !a1.ip().equals(a2.ip()))) {
+            return NatBehavior.UNKNOWN;
+        }
+        if (a1.port() != b.port() || !a1.ip().equals(b.ip())) {
+            return NatBehavior.ENDPOINT_DEPENDENT_OR_SYMMETRIC;
+        }
+        return NatBehavior.ENDPOINT_INDEPENDENT;
+    }
+
+    /**
+     * Probes NAT mapping behavior over a single UDP socket using two independent STUN servers
+     * plus a repeat query on the first server to avoid false positives from transient churn.
+     * Note: real reachability is ALWAYS determined by authenticated ICE peer probes, not STUN alone.
+     */
+    public static NatBehavior detectNatBehavior(DatagramSocket socket, int timeoutMs) {
+        if (DEFAULT_STUN_SERVERS.size() < 2) return NatBehavior.UNKNOWN;
+        long now = System.currentTimeMillis();
+        StunServer first = DEFAULT_STUN_SERVERS.get(0);
+        StunServer second = DEFAULT_STUN_SERVERS.size() > 2 ? DEFAULT_STUN_SERVERS.get(2) : DEFAULT_STUN_SERVERS.get(1);
+        Candidate a1 = queryStunSrflx(socket, first.host(), first.port(), timeoutMs, now);
+        Candidate a2 = a1 != null ? queryStunSrflx(socket, first.host(), first.port(), timeoutMs, now) : null;
+        Candidate b = queryStunSrflx(socket, second.host(), second.port(), timeoutMs, now);
+        return classifyNatBehaviorFromSamples(a1, a2, b);
+    }
+
+    /**
+     * Convenience wrapper returning true only for suspected endpoint-dependent mapping (not conclusive
+     * Symmetric NAT — actual peer ICE probes remain the authoritative connectivity check).
      */
     public static boolean detectSymmetricNat(DatagramSocket socket, int timeoutMs) {
-        if (DEFAULT_STUN_SERVERS.size() < 2) return false;
-        long now = System.currentTimeMillis();
-        Candidate a = queryStunSrflx(socket, DEFAULT_STUN_SERVERS.get(0).host(), DEFAULT_STUN_SERVERS.get(0).port(), timeoutMs, now);
-        Candidate b = queryStunSrflx(socket, DEFAULT_STUN_SERVERS.get(2).host(), DEFAULT_STUN_SERVERS.get(2).port(), timeoutMs, now);
-        return a != null && b != null && (a.port() != b.port() || !a.ip().equals(b.ip()));
+        return detectNatBehavior(socket, timeoutMs) == NatBehavior.ENDPOINT_DEPENDENT_OR_SYMMETRIC;
     }
 
     /**

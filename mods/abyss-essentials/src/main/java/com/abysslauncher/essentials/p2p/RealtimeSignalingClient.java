@@ -42,6 +42,7 @@ public final class RealtimeSignalingClient implements AutoCloseable {
     private final AtomicInteger refSeq = new AtomicInteger(1);
     private final AtomicBoolean closed = new AtomicBoolean(false);
     private final StringBuilder partialText = new StringBuilder();
+    private volatile HttpClient httpClient;
     private volatile WebSocket webSocket;
     private volatile Consumer<SignalMessage> onMessage;
     private volatile Consumer<Throwable> onError;
@@ -205,6 +206,7 @@ public final class RealtimeSignalingClient implements AutoCloseable {
         HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(8))
                 .build();
+        this.httpClient = client;
         return client.newWebSocketBuilder()
                 .connectTimeout(Duration.ofSeconds(8))
                 .buildAsync(wsUri, new WebSocket.Listener() {
@@ -289,6 +291,13 @@ public final class RealtimeSignalingClient implements AutoCloseable {
         if (ws != null) {
             try {
                 ws.sendClose(WebSocket.NORMAL_CLOSURE, "bye");
+            } catch (RuntimeException ignored) {}
+        }
+        HttpClient client = httpClient;
+        httpClient = null;
+        if (client != null) {
+            try {
+                client.shutdown();
             } catch (RuntimeException ignored) {}
         }
     }

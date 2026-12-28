@@ -138,8 +138,8 @@ Deno.serve(async (request: Request) => {
   const path = functionIndex >= 0 ? url.pathname.slice(functionIndex + functionMarker.length) : url.pathname;
   const method = request.method;
   try {
-    if (method === "GET" && path === "/api/health") return response({ ok: true, service: "abyss-social-api", version: "0.4.0" }, 200, cors);
-    if (method === "GET" && path === "/api/world-share/health") return response({ ok: true, service: "abyss-social-api", version: "0.4.0", p2pEnabled: true, maxFreePlayers: 5, relayAvailable: false, mode: "p2p-stun-only", stunServers: ["stun.l.google.com:19302", "stun1.l.google.com:19302", "stun.cloudflare.com:3478"] }, 200, cors);
+    if (method === "GET" && path === "/api/health") return response({ ok: true, service: "abyss-social-api", version: "0.4.1" }, 200, cors);
+    if (method === "GET" && path === "/api/world-share/health") return response({ ok: true, service: "abyss-social-api", version: "0.4.1", p2pEnabled: true, maxFreePlayers: 5, relayAvailable: false, mode: "p2p-stun-only", stunServers: ["stun.l.google.com:19302", "stun1.l.google.com:19302", "stun.cloudflare.com:3478"] }, 200, cors);
     const who = await identity(request);
     if (!who) return fail("Your Supabase login expired. Sign in again.", 401, cors);
 
@@ -245,7 +245,7 @@ Deno.serve(async (request: Request) => {
       await db("notifications", { user_id: `eq.${me.id}`, read_at: "is.null" }, "PATCH", { read_at: nowIso() }, "return=minimal");
       return response({ ok: true }, 200, cors);
     }
-    const ticketSecret = Deno.env.get("ABYSS_P2P_TICKET_SECRET") || SECRET;
+    const ticketSecret = Deno.env.get("ABYSS_P2P_TICKET_SECRET") || "";
     const mpRes = await handleMultiplayerRoute({ method, path, me, cors, request, db, bodyJson, response, fail, nowIso, isFriend, notify, getUser, getPresence, view, ticketSecret });
     if (mpRes) return mpRes;
     return fail("Not found.", 404, cors);

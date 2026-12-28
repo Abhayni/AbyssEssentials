@@ -70,5 +70,10 @@ class PortalAuthAndSessionTest {
         );
         URI legacy = URI.create(PortalSession.LEGACY_CLOUD_RUN_URL);
         assertFalse(PortalAuthClient.isSupabaseFunctionUrl(legacy));
+
+        PortalSession custom = new PortalSession(URI.create("https://staging-xyz.supabase.co/functions/v1/abyss-api"), "tok");
+        assertEquals("https://staging-xyz.supabase.co", custom.supabaseBaseUrl());
+        PortalSession legacySession = new PortalSession(legacy, "tok");
+        assertEquals(PortalSession.DEFAULT_SUPABASE_URL, legacySession.supabaseBaseUrl());
     }
 }

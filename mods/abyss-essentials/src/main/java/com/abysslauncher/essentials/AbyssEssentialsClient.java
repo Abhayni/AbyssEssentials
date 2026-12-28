@@ -57,7 +57,10 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
         openScreenshotsKey = registerKey("key.abyss_essentials.open_screenshots", GLFW.GLFW_KEY_K);
         openAccountSwitcherKey = registerKey("key.abyss_essentials.open_account_switcher", GLFW.GLFW_KEY_LEFT_BRACKET);
         toggleDndKey = registerKey("key.abyss_essentials.toggle_dnd", GLFW.GLFW_KEY_RIGHT_BRACKET);
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> EssentialsConfig.save());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer.releaseCaches();
+            EssentialsConfig.save();
+        });
         NotificationService.registerHud();
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             AccountSwitcherScreen.captureInitialSession(client.getSession());

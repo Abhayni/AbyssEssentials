@@ -98,6 +98,12 @@ export function createAbyssWorldShareClient({
     joinFriendWorld: (sessionId: string) =>
       request<{ ok: boolean; sessionId: string; worldName: string; hostName: string; relay: RelayDescriptor }>('/api/world-share/join', 'POST', { sessionId }),
     kickGuest: (sessionId: string, guestUid: string) => request('/api/world-share/kick', 'POST', { sessionId, guestUid }),
+    listHostTickets: (sessionId: string) =>
+      request<{ ok: boolean; sessionId: string; tickets: Array<{ ticketJti: string; ticketSig: string; guestUid: string; guestName: string; sessionKeyB64: string; expiresAt: string }> }>(
+        `/api/world-share/tickets?sessionId=${encodeURIComponent(sessionId)}`,
+      ),
+    ackHostTicket: (sessionId: string, ticketJti: string) =>
+      request<{ ok: boolean; acked: boolean }>('/api/world-share/tickets/ack', 'POST', { sessionId, ticketJti }),
     stopSession: (sessionId: string) => request('/api/world-share/stop', 'POST', { sessionId }),
     getParty: () => request('/api/party'),
     createParty: () => request('/api/party/create', 'POST', {}),
@@ -105,12 +111,15 @@ export function createAbyssWorldShareClient({
     respondParty: (inviteId: string, action: 'accept' | 'decline') => request('/api/party/respond', 'POST', { inviteId, action }),
     leaveParty: () => request('/api/party/leave', 'POST', {}),
     disbandParty: () => request('/api/party/disband', 'POST', {}),
+    /** @deprecated Standalone backend-world-share/ only; live Direct P2P uses Supabase Realtime Broadcast (abyss-p2p:<sessionId>). */
     publishCandidates: (sessionId: string, candidates: Array<{ id?: string; type: string; ip: string; port: number; priority?: number; expiresAtMs?: number }>) =>
       request<{ ok: boolean; accepted: number }>('/api/world-share/signal/candidates', 'POST', { sessionId, candidates }),
+    /** @deprecated Standalone backend-world-share/ only; live Direct P2P uses Supabase Realtime Broadcast (abyss-p2p:<sessionId>). */
     fetchPeerCandidates: (sessionId: string) =>
       request<{ ok: boolean; sessionId: string; peers: Record<string, Array<{ id: string; type: string; ip: string; port: number; priority: number; expiresAtMs: number }>> }>(
         `/api/world-share/signal?sessionId=${encodeURIComponent(sessionId)}`,
       ),
+    /** @deprecated Standalone backend-world-share/ only; live Direct P2P uses Supabase Realtime Broadcast (abyss-p2p:<sessionId>). */
     reportConnectionState: (sessionId: string, state: string, mode: string) =>
       request<{ ok: boolean }>('/api/world-share/signal/state', 'POST', { sessionId, state, mode }),
     eventsUrl: `${base}/api/world-share/events`,

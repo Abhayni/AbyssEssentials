@@ -1,11 +1,20 @@
 package com.abysslauncher.essentials.cosmetics;
 
+import com.abysslauncher.essentials.cosmetics.CosmeticModelData.AnimationClip;
+import com.abysslauncher.essentials.cosmetics.CosmeticModelData.BoneAnim;
+import com.abysslauncher.essentials.cosmetics.CosmeticModelData.BoneDef;
+import com.abysslauncher.essentials.cosmetics.CosmeticModelData.CubeDef;
+import com.abysslauncher.essentials.cosmetics.CosmeticModelData.FaceUv;
+import com.abysslauncher.essentials.cosmetics.CosmeticModelData.LoadedCosmetic;
+import com.abysslauncher.essentials.cosmetics.CosmeticModelData.Vec3;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
@@ -13,6 +22,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
@@ -29,15 +39,17 @@ import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
 /**
- * Real in-game 3D voxel cosmetics FeatureRenderer for Minecraft Fabric 1.21.4.
- * Renders all equipped hats, crowns, halos, ears, horns, face visors/masks, flapping wings,
- * backpacks, twin katanas, jetpacks, billowing capes, and orbiting shoulder pets directly
- * on the PlayerEntityModel — ZERO external libraries, works on Windows AND Android Java launchers.
+ * Real in-game 3D cosmetic rendering engine for Minecraft Fabric 1.21.4.
+ * Renders all 105 Blockbench-compatible .geo.json models with actual 64x64 RGBA PNG textures,
+ * multi-bone keyframe animations (.animation.json), material modes, safe scale clamping,
+ * remote multiplayer player UUID sync, and Android low-detail performance mode.
+ * ZERO external libraries, ZERO AWT/Swing — runs cleanly on PC & Android Java launchers.
  */
 public final class AbyssCosmeticsFeatureRenderer
         extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
@@ -45,16 +57,36 @@ public final class AbyssCosmeticsFeatureRenderer
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path WARDROBE_DIR = FabricLoader.getInstance().getGameDir().resolve("abyss_wardrobe");
     private static final Path LOCAL_STATE_FILE = WARDROBE_DIR.resolve("cosmetics_manifest.json");
+    private static final Path LOADOUTS_FILE = WARDROBE_DIR.resolve("cosmetic_loadouts.json");
     private static final Identifier WHITE_TEX = Identifier.of("abyss_essentials", "textures/misc/white_px");
+    private static final int FULL_LIGHT = 0x00F000F0;
+
     private static volatile boolean whiteTexRegistered;
+    private static final CosmeticModelCache MODEL_CACHE = new CosmeticModelCache(CosmeticModelCache.DEFAULT_MAX_MODELS);
+    private static final Map<String, Identifier> TEXTURE_IDS = new ConcurrentHashMap<>();
+    private static final Set<String> MISSING_TEX = Collections.synchronizedSet(new HashSet<>());
 
     /** Live equipped slot -> cosmeticId map (mirrored to cosmetics_manifest.json). */
     public static final Map<String, String> ACTIVE_EQUIPPED = new ConcurrentHashMap<>();
     /** Live cosmeticId -> color tintId map. */
     public static final Map<String, String> ACTIVE_TINTS = new ConcurrentHashMap<>();
+    /** Live cosmeticId -> full customization settings. */
+    public static final Map<String, CosmeticCustomization> ACTIVE_CUSTOMIZATIONS = new ConcurrentHashMap<>();
     /** Live favorites set (local persistence). */
     public static final Set<String> ACTIVE_FAVORITES = Collections.synchronizedSet(new HashSet<>());
     public static volatile String ACTIVE_OUTFIT_NAME = "Feeling Cute";
+
+    /** Saved multi-slot user loadouts. */
+    public static final CosmeticLoadoutStore LOADOUT_STORE = new CosmeticLoadoutStore(LOADOUTS_FILE);
+    /** Multiplayer UUID-based equipment & customization sync state. */
+    public static final CosmeticSyncProtocol SYNC = new CosmeticSyncProtocol();
+
+    /** Low-detail mode toggle for weaker PCs & Android Java launchers. */
+    public static volatile boolean LOW_DETAIL_MODE = false;
+    /** Studio preview-before-equip override (local player only while screen is open). */
+    public static volatile String PREVIEW_OVERRIDE_SLOT = null;
+    public static volatile String PREVIEW_OVERRIDE_ID = null;
+    public static volatile String PREVIEW_ANIM_PRESET = null;
 
     private static int auraTick;
 
@@ -65,6 +97,7 @@ public final class AbyssCosmeticsFeatureRenderer
 
     public static void register() {
         loadLocalState();
+        LOADOUT_STORE.load();
         // Seed starter showcase outfit on very first launch so the player immediately sees 3D cosmetics!
         if (ACTIVE_EQUIPPED.isEmpty() && !Files.isRegularFile(LOCAL_STATE_FILE)) {
             ACTIVE_EQUIPPED.putAll(CosmeticsCatalog.DEFAULT_OUTFITS.get(0).equipped());
@@ -98,6 +131,16 @@ public final class AbyssCosmeticsFeatureRenderer
                     }
                 }
             }
+            if (root.has("customizations") && root.get("customizations").isJsonObject()) {
+                ACTIVE_CUSTOMIZATIONS.clear();
+                for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("customizations").entrySet()) {
+                    if (e.getValue().isJsonObject()) {
+                        CosmeticCustomization cc = CosmeticCustomization.fromJson(e.getValue().getAsJsonObject());
+                        ACTIVE_CUSTOMIZATIONS.put(e.getKey(), cc);
+                        if (cc.tintId() != null) ACTIVE_TINTS.put(e.getKey(), cc.tintId());
+                    }
+                }
+            }
             if (root.has("favorites") && root.get("favorites").isJsonArray()) {
                 ACTIVE_FAVORITES.clear();
                 for (JsonElement el : root.getAsJsonArray("favorites")) {
@@ -106,6 +149,9 @@ public final class AbyssCosmeticsFeatureRenderer
             }
             if (root.has("outfitName") && root.get("outfitName").isJsonPrimitive()) {
                 ACTIVE_OUTFIT_NAME = root.get("outfitName").getAsString();
+            }
+            if (root.has("lowDetail") && root.get("lowDetail").isJsonPrimitive()) {
+                LOW_DETAIL_MODE = root.get("lowDetail").getAsBoolean();
             }
         } catch (IOException | RuntimeException ignored) {}
     }
@@ -125,16 +171,39 @@ public final class AbyssCosmeticsFeatureRenderer
             for (var e : new HashMap<>(ACTIVE_EQUIPPED).entrySet()) eq.addProperty(e.getKey(), e.getValue());
             JsonObject tints = new JsonObject();
             for (var e : new HashMap<>(ACTIVE_TINTS).entrySet()) tints.addProperty(e.getKey(), e.getValue());
-            var favs = new com.google.gson.JsonArray();
+            JsonObject cust = new JsonObject();
+            for (var e : new HashMap<>(ACTIVE_CUSTOMIZATIONS).entrySet()) cust.add(e.getKey(), e.getValue().toJson());
+            JsonArray favs = new JsonArray();
             synchronized (ACTIVE_FAVORITES) {
                 for (String f : ACTIVE_FAVORITES) favs.add(f);
             }
             root.add("equipped", eq);
             root.add("tints", tints);
+            root.add("customizations", cust);
             root.add("favorites", favs);
             root.addProperty("outfitName", ACTIVE_OUTFIT_NAME);
+            root.addProperty("lowDetail", LOW_DETAIL_MODE);
             Files.writeString(LOCAL_STATE_FILE, GSON.toJson(root));
         } catch (IOException ignored) {}
+    }
+
+    public static CosmeticCustomization customizationFor(String cosmeticId) {
+        if (cosmeticId == null) return CosmeticCustomization.DEFAULT;
+        CosmeticCustomization cc = ACTIVE_CUSTOMIZATIONS.get(cosmeticId);
+        if (cc != null) return cc;
+        String tint = ACTIVE_TINTS.get(cosmeticId);
+        return tint != null ? CosmeticCustomization.DEFAULT.withTint(tint) : CosmeticCustomization.DEFAULT;
+    }
+
+    public static void setCustomization(String cosmeticId, CosmeticCustomization cc) {
+        if (cosmeticId == null || cc == null) return;
+        ACTIVE_CUSTOMIZATIONS.put(cosmeticId, cc);
+        if (cc.tintId() != null) {
+            ACTIVE_TINTS.put(cosmeticId, cc.tintId());
+        } else {
+            ACTIVE_TINTS.remove(cosmeticId);
+        }
+        saveLocalState();
     }
 
     public static void toggleEquip(CosmeticsCatalog.CosmeticDef def) {
@@ -156,26 +225,71 @@ public final class AbyssCosmeticsFeatureRenderer
         saveLocalState();
     }
 
-    /** Spawns subtle live aura particles around the local player when a particles cosmetic is equipped. */
+    public static void applyLoadout(CosmeticLoadoutStore.SavedLoadout loadout) {
+        if (loadout == null) return;
+        ACTIVE_EQUIPPED.clear();
+        ACTIVE_EQUIPPED.putAll(loadout.equipped());
+        for (var e : loadout.customizations().entrySet()) {
+            ACTIVE_CUSTOMIZATIONS.put(e.getKey(), e.getValue());
+            if (e.getValue().tintId() != null) ACTIVE_TINTS.put(e.getKey(), e.getValue().tintId());
+        }
+        ACTIVE_OUTFIT_NAME = loadout.name();
+        saveLocalState();
+    }
+
+    public static void clearPreviewOverride() {
+        PREVIEW_OVERRIDE_SLOT = null;
+        PREVIEW_OVERRIDE_ID = null;
+        PREVIEW_ANIM_PRESET = null;
+    }
+
+    /** Encodes local player's current equipped cosmetics for multiplayer sync broadcast. */
+    public static String encodeLocalSyncPayload(MinecraftClient mc) {
+        if (mc == null || mc.player == null) return null;
+        return CosmeticSyncProtocol.encode(
+                mc.player.getUuid(), ACTIVE_EQUIPPED, ACTIVE_CUSTOMIZATIONS, System.currentTimeMillis()
+        );
+    }
+
+    /** Releases cached GPU textures & parsed models cleanly on resource reload or shutdown. */
+    public static void releaseCaches() {
+        MODEL_CACHE.clear();
+        TEXTURE_IDS.clear();
+        MISSING_TEX.clear();
+    }
+
+    /** Spawns bounded live aura particles around the local player honoring customization & low-detail mode. */
     public static void tickAura(MinecraftClient client) {
         if (client == null || client.player == null || client.world == null) return;
         String auraId = ACTIVE_EQUIPPED.get("particles");
         if (auraId == null || auraId.isBlank()) return;
-        if ((auraTick++ % 4) != 0) return;
+        CosmeticCustomization cc = customizationFor(auraId);
+        if (cc.particlePercent() <= 0) return;
+        int interval = LOW_DETAIL_MODE ? 12 : (cc.particlePercent() <= 50 ? 8 : 4);
+        if ((auraTick++ % interval) != 0) return;
 
         double px = client.player.getX();
         double py = client.player.getY() + 0.9;
         double pz = client.player.getZ();
-        double angle = (auraTick * 0.25);
-        double r = 0.65;
+        double angle = auraTick * 0.25;
+        double r = 0.65 * cc.scale();
         double ox = px + Math.cos(angle) * r;
         double oz = pz + Math.sin(angle) * r;
         double oy = py + Math.sin(angle * 0.7) * 0.45;
 
         switch (auraId) {
-            case "fx_frost_orbit" -> client.world.addParticle(ParticleTypes.END_ROD, ox, oy, oz, 0, 0.01, 0);
-            case "fx_sakura_drift" -> client.world.addParticle(ParticleTypes.CHERRY_LEAVES, ox, oy + 0.3, oz, 0.01, -0.02, 0.01);
-            case "fx_ember_ring" -> client.world.addParticle(ParticleTypes.FLAME, ox, oy - 0.3, oz, 0, 0.03, 0);
+            case "fx_frost_orbit", "fx_crystal_prism" ->
+                    client.world.addParticle(ParticleTypes.END_ROD, ox, oy, oz, 0, 0.01, 0);
+            case "fx_sakura_drift" ->
+                    client.world.addParticle(ParticleTypes.CHERRY_LEAVES, ox, oy + 0.3, oz, 0.01, -0.02, 0.01);
+            case "fx_ember_ring", "fx_solar_corona" ->
+                    client.world.addParticle(ParticleTypes.FLAME, ox, oy - 0.3, oz, 0, 0.03, 0);
+            case "fx_arcane_sigil", "fx_void_rift_shards" ->
+                    client.world.addParticle(ParticleTypes.ENCHANT, ox, oy + 0.2, oz, 0, 0.02, 0);
+            case "fx_aurora_ribbon", "fx_thunder_orbit" ->
+                    client.world.addParticle(ParticleTypes.ELECTRIC_SPARK, ox, oy, oz, 0, 0.02, 0);
+            case "fx_toxic_swirl" ->
+                    client.world.addParticle(ParticleTypes.HAPPY_VILLAGER, ox, oy, oz, 0, 0.02, 0);
             default -> {}
         }
     }
@@ -194,351 +308,224 @@ public final class AbyssCosmeticsFeatureRenderer
         }
     }
 
+    private static Identifier resolveTexture(String cosmeticId) {
+        Identifier cached = TEXTURE_IDS.get(cosmeticId);
+        if (cached != null) return cached;
+        if (MISSING_TEX.contains(cosmeticId)) {
+            ensureWhiteTexture();
+            return WHITE_TEX;
+        }
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null) return WHITE_TEX;
+        String resourcePath = "/assets/abyss/textures/cosmetics/" + cosmeticId + ".png";
+        try (InputStream in = AbyssCosmeticsFeatureRenderer.class.getResourceAsStream(resourcePath)) {
+            if (in == null) {
+                MISSING_TEX.add(cosmeticId);
+                ensureWhiteTexture();
+                return WHITE_TEX;
+            }
+            NativeImage img = NativeImage.read(in);
+            Identifier id = Identifier.of("abyss", "cosmetics/" + cosmeticId);
+            mc.getTextureManager().registerTexture(id, new NativeImageBackedTexture(img));
+            TEXTURE_IDS.put(cosmeticId, id);
+            return id;
+        } catch (IOException | RuntimeException ex) {
+            MISSING_TEX.add(cosmeticId);
+            ensureWhiteTexture();
+            return WHITE_TEX;
+        }
+    }
+
     @Override
     public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light,
                        PlayerEntityRenderState state, float limbAngle, float limbDistance) {
-        if (state.invisible || ACTIVE_EQUIPPED.isEmpty()) return;
-        ensureWhiteTexture();
-        if (!whiteTexRegistered) return;
+        if (state.invisible) return;
 
+        MinecraftClient mc = MinecraftClient.getInstance();
+        boolean isLocalPlayer = mc != null && mc.player != null && state.id == mc.player.getId();
+        Map<String, String> equipped;
+        Map<String, CosmeticCustomization> custMap;
+
+        if (isLocalPlayer) {
+            equipped = new HashMap<>(ACTIVE_EQUIPPED);
+            String ovSlot = PREVIEW_OVERRIDE_SLOT;
+            String ovId = PREVIEW_OVERRIDE_ID;
+            if (ovSlot != null && ovId != null) {
+                equipped.put(ovSlot, ovId);
+            }
+            custMap = ACTIVE_CUSTOMIZATIONS;
+        } else {
+            CosmeticSyncProtocol.SyncSnapshot remote = null;
+            if (mc != null && mc.world != null) {
+                Entity ent = mc.world.getEntityById(state.id);
+                if (ent != null) {
+                    UUID uuid = ent.getUuid();
+                    remote = SYNC.getRemoteState(uuid);
+                }
+            }
+            if (remote == null || remote.equipped().isEmpty()) return;
+            equipped = remote.equipped();
+            custMap = remote.customizations();
+        }
+
+        if (equipped.isEmpty()) return;
         float t = (System.currentTimeMillis() % 100_000L) / 1000.0f;
         PlayerEntityModel model = getContextModel();
-        VertexConsumer vc = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(WHITE_TEX));
-        int fullLight = 0x00F000F0;
 
-        // HEAD-ATTACHED COSMETICS (hat, head, face)
-        renderAttachedToHead(matrices, vc, light, fullLight, model, t);
+        // Render every equipped slot attached to its correct PlayerEntityModel bone
+        for (var entry : equipped.entrySet()) {
+            String slot = entry.getKey();
+            String cid = entry.getValue();
+            if (cid == null || cid.isBlank()) continue;
+            CosmeticsCatalog.CosmeticDef def = CosmeticsCatalog.findById(cid);
+            if (def == null) continue;
+            LoadedCosmetic loaded = MODEL_CACHE.getOrLoad(cid);
+            if (loaded == null) continue;
 
-        // BODY-ATTACHED COSMETICS (wings, back, cape)
-        renderAttachedToBody(matrices, vc, light, fullLight, model, t);
+            // Low-detail Android mode skips heavy aura geometry if desired, keeps hats/wings/pets crisp
+            if (LOW_DETAIL_MODE && "particles".equals(slot) && !isLocalPlayer) continue;
 
-        // ORBITING PETS
-        renderOrbitingPet(matrices, vc, light, fullLight, t);
+            CosmeticCustomization cc = custMap.getOrDefault(cid, customizationFor(cid));
+            String animPreset = (isLocalPlayer && PREVIEW_ANIM_PRESET != null)
+                    ? PREVIEW_ANIM_PRESET : cc.animationPreset();
+            renderCosmetic(matrices, vertexConsumers, light, model, def, loaded, cc, animPreset, t);
+        }
     }
 
-    private void renderAttachedToHead(MatrixStack ms, VertexConsumer vc, int light, int fullLight,
-                                      PlayerEntityModel model, float t) {
-        String hatId = ACTIVE_EQUIPPED.get("hat");
-        String headId = ACTIVE_EQUIPPED.get("head");
-        String faceId = ACTIVE_EQUIPPED.get("face");
-        if (hatId == null && headId == null && faceId == null) return;
+    private void renderCosmetic(MatrixStack ms, VertexConsumerProvider vcProvider, int light,
+                                PlayerEntityModel playerModel, CosmeticsCatalog.CosmeticDef def,
+                                LoadedCosmetic loaded, CosmeticCustomization cc,
+                                String animPreset, float t) {
+        Identifier tex = resolveTexture(loaded.id());
+        boolean useTranslucent = def.translucent() || loaded.material().isTranslucent();
+        RenderLayer layer = useTranslucent
+                ? RenderLayer.getEntityTranslucent(tex)
+                : RenderLayer.getEntityCutoutNoCull(tex);
+        VertexConsumer vc = vcProvider.getBuffer(layer);
+
+        int tw = Math.max(1, loaded.geometry().textureWidth());
+        int th = Math.max(1, loaded.geometry().textureHeight());
+        boolean hasCustomTint = cc.tintId() != null && CosmeticsCatalog.findTint(cc.tintId()) != null;
+        int tintArgb = hasCustomTint ? CosmeticsCatalog.primaryColorFor(def, cc.tintId()) : 0xFFFFFFFF;
+        String matMode = cc.materialVariant();
+        boolean forceEmissive = "emissive".equals(matMode);
+        float shadeScale = "metallic".equals(matMode) ? 1.12f : ("matte".equals(matMode) ? 0.88f : 1.0f);
+
+        AnimationClip clip = LOW_DETAIL_MODE ? null : loaded.clipForPreset(animPreset);
 
         ms.push();
-        model.head.rotate(ms);
-        // Model units: 1 unit = 1/16 block. Head spans x:[-4..4], y:[-8..0], z:[-4..4]
-        if (hatId != null) {
-            var def = CosmeticsCatalog.findById(hatId);
-            if (def != null) {
-                int p = CosmeticsCatalog.primaryColorFor(def, ACTIVE_TINTS.get(hatId));
-                int a = CosmeticsCatalog.accentColorFor(def, ACTIVE_TINTS.get(hatId));
-                switch (hatId) {
-                    case "hat_abyss_cap" -> {
-                        drawBox(ms, vc, light, -4.4f, -8.8f, -4.4f, 4.4f, -5.8f, 4.4f, p); // dome
-                        drawBox(ms, vc, light, -4.2f, -6.4f, -7.8f, 4.2f, -5.6f, -4.2f, p); // brim
-                        drawBox(ms, vc, fullLight, -1.2f, -8.2f, -4.6f, 1.2f, -6.8f, -4.3f, a); // front emblem
-                    }
-                    case "hat_propeller" -> {
-                        drawBox(ms, vc, light, -4.3f, -8.6f, -4.3f, 4.3f, -6.0f, 4.3f, p);
-                        drawBox(ms, vc, light, -0.5f, -10.5f, -0.5f, 0.5f, -8.5f, 0.5f, 0xFF9CA3AF);
-                        ms.push();
-                        ms.translate(0, -10.4f / 16f, 0);
-                        ms.multiply(RotationAxis.POSITIVE_Y.rotation(t * 14f));
-                        drawBox(ms, vc, fullLight, -5.5f, -0.4f, -0.9f, 5.5f, 0.2f, 0.9f, a);
-                        ms.pop();
-                    }
-                    case "hat_royal_crown" -> {
-                        drawBox(ms, vc, fullLight, -4.4f, -9.6f, -4.4f, 4.4f, -7.8f, 4.4f, p);
-                        drawBox(ms, vc, fullLight, -4.4f, -11.4f, -4.4f, -2.4f, -9.6f, -2.4f, p);
-                        drawBox(ms, vc, fullLight, 2.4f, -11.4f, -4.4f, 4.4f, -9.6f, -2.4f, p);
-                        drawBox(ms, vc, fullLight, -1.1f, -11.8f, -4.5f, 1.1f, -9.6f, -2.6f, p);
-                        drawBox(ms, vc, fullLight, -1.0f, -9.2f, -4.7f, 1.0f, -8.0f, -4.3f, a); // center gem
-                    }
-                    case "hat_grand_crown" -> {
-                        drawBox(ms, vc, light, -3.9f, -11.2f, -3.9f, 3.9f, -8.0f, 3.9f, a); // velvet core
-                        drawBox(ms, vc, fullLight, -4.5f, -9.5f, -4.5f, 4.5f, -7.8f, 4.5f, p); // gold base
-                        drawBox(ms, vc, fullLight, -4.5f, -12.6f, -4.5f, -2.6f, -9.5f, -2.6f, p);
-                        drawBox(ms, vc, fullLight, 2.6f, -12.6f, -4.5f, 4.5f, -9.5f, -2.6f, p);
-                        drawBox(ms, vc, fullLight, -1.2f, -13.2f, -4.6f, 1.2f, -9.5f, -2.8f, p);
-                        drawBox(ms, vc, fullLight, -1.2f, -13.8f, -1.2f, 1.2f, -11.2f, 1.2f, p); // spire
-                    }
-                    case "hat_plant_sprout" -> {
-                        float sway = (float) Math.sin(t * 2.5f) * 0.08f;
-                        ms.push();
-                        ms.translate(0, -8f / 16f, 0);
-                        ms.multiply(RotationAxis.POSITIVE_Z.rotation(sway));
-                        drawBox(ms, vc, light, -0.5f, -3.8f, -0.5f, 0.5f, 0.2f, 0.5f, p);
-                        drawBox(ms, vc, light, -4.4f, -4.6f, -1.6f, -0.2f, -3.2f, 1.6f, a);
-                        drawBox(ms, vc, light, 0.2f, -4.6f, -1.6f, 4.4f, -3.2f, 1.6f, a);
-                        ms.pop();
-                    }
-                    case "hat_frog_hood" -> {
-                        drawBox(ms, vc, light, -4.5f, -8.8f, -4.5f, 4.5f, -5.8f, 4.5f, p);
-                        drawBox(ms, vc, light, -4.2f, -11.2f, -3.5f, -1.6f, -8.6f, -1.0f, p);
-                        drawBox(ms, vc, light, 1.6f, -11.2f, -3.5f, 4.2f, -8.6f, -1.0f, p);
-                        drawBox(ms, vc, fullLight, -3.6f, -10.6f, -3.8f, -2.2f, -9.2f, -3.4f, 0xFF111111); // eye
-                        drawBox(ms, vc, fullLight, 2.2f, -10.6f, -3.8f, 3.6f, -9.2f, -3.4f, 0xFF111111);
-                        drawBox(ms, vc, light, -4.6f, -7.2f, -4.6f, -2.8f, -6.4f, -4.2f, a); // cheeks
-                        drawBox(ms, vc, light, 2.8f, -7.2f, -4.6f, 4.6f, -6.4f, -4.2f, a);
-                    }
-                    case "hat_wizard" -> {
-                        drawBox(ms, vc, light, -6.5f, -8.5f, -6.5f, 6.5f, -7.5f, 6.5f, p); // brim
-                        drawBox(ms, vc, light, -4.2f, -11.5f, -4.2f, 4.2f, -8.4f, 4.2f, p);
-                        drawBox(ms, vc, fullLight, -4.3f, -9.6f, -4.3f, 4.3f, -8.6f, 4.3f, a); // band
-                        drawBox(ms, vc, light, -2.8f, -14.8f, -2.8f, 2.8f, -11.4f, 2.8f, p);
-                        drawBox(ms, vc, light, -1.4f, -17.8f, -1.0f, 1.4f, -14.6f, 1.8f, p);
-                    }
-                    default -> {}
-                }
+        // Attach to exact player skeleton part
+        switch (def.attachment()) {
+            case "head" -> playerModel.head.rotate(ms);
+            case "body", "body_orbit" -> playerModel.body.rotate(ms);
+            case "shoulder_right", "shoulder_left" -> {
+                float bob = (float) Math.sin(t * 2.4f + ("shoulder_left".equals(def.attachment()) ? 1.8f : 0f)) * 0.8f;
+                ms.translate(0f, bob / 16f, 0f);
             }
+            default -> playerModel.body.rotate(ms);
+        }
+        // Apply safe cosmetic scale around model anchor
+        float sc = cc.scale();
+        if (Math.abs(sc - 1.0f) > 0.005f) {
+            ms.scale(sc, sc, sc);
         }
 
-        if (headId != null) {
-            var def = CosmeticsCatalog.findById(headId);
-            if (def != null) {
-                int p = CosmeticsCatalog.primaryColorFor(def, ACTIVE_TINTS.get(headId));
-                int a = CosmeticsCatalog.accentColorFor(def, ACTIVE_TINTS.get(headId));
-                switch (headId) {
-                    case "head_angel_halo" -> {
-                        float bob = (float) Math.sin(t * 3f) * 0.5f;
-                        drawBox(ms, vc, fullLight, -3.5f, -12.6f + bob, -3.5f, 3.5f, -11.8f + bob, -2.5f, p);
-                        drawBox(ms, vc, fullLight, -3.5f, -12.6f + bob, 2.5f, 3.5f, -11.8f + bob, 3.5f, p);
-                        drawBox(ms, vc, fullLight, -3.5f, -12.6f + bob, -2.5f, -2.5f, -11.8f + bob, 2.5f, p);
-                        drawBox(ms, vc, fullLight, 2.5f, -12.6f + bob, -2.5f, 3.5f, -11.8f + bob, 2.5f, p);
-                    }
-                    case "head_void_halo" -> {
-                        float bob = (float) Math.sin(t * 2.8f) * 0.6f;
-                        ms.push();
-                        ms.translate(0, (-12.2f + bob) / 16f, 0);
-                        ms.multiply(RotationAxis.POSITIVE_Y.rotation(t * 2.2f));
-                        drawBox(ms, vc, fullLight, -4.6f, -0.5f, -4.6f, -2.0f, 0.5f, -3.6f, p);
-                        drawBox(ms, vc, fullLight, 2.0f, -0.5f, 3.6f, 4.6f, 0.5f, 4.6f, p);
-                        drawBox(ms, vc, fullLight, -4.6f, -0.5f, 2.0f, -3.6f, 0.5f, 4.6f, a);
-                        drawBox(ms, vc, fullLight, 3.6f, -0.5f, -4.6f, 4.6f, 0.5f, -2.0f, a);
-                        ms.pop();
-                    }
-                    case "head_cat_ears" -> {
-                        drawBox(ms, vc, light, -4.2f, -11.0f, -1.2f, -1.8f, -8.0f, 0.8f, p);
-                        drawBox(ms, vc, light, 1.8f, -11.0f, -1.2f, 4.2f, -8.0f, 0.8f, p);
-                        drawBox(ms, vc, fullLight, -3.6f, -10.2f, -1.4f, -2.4f, -8.5f, -1.0f, a);
-                        drawBox(ms, vc, fullLight, 2.4f, -10.2f, -1.4f, 3.6f, -8.5f, -1.0f, a);
-                    }
-                    case "head_demon_horns" -> {
-                        drawBox(ms, vc, light, -5.2f, -10.4f, -1.6f, -3.4f, -7.8f, 0.6f, p);
-                        drawBox(ms, vc, fullLight, -6.2f, -12.2f, -2.0f, -4.4f, -9.6f, 0.0f, a);
-                        drawBox(ms, vc, light, 3.4f, -10.4f, -1.6f, 5.2f, -7.8f, 0.6f, p);
-                        drawBox(ms, vc, fullLight, 4.4f, -12.2f, -2.0f, 6.2f, -9.6f, 0.0f, a);
-                    }
-                    default -> {}
+        for (BoneDef bone : loaded.geometry().bones()) {
+            ms.push();
+            Vec3 animPos = Vec3.ZERO;
+            Vec3 animRot = Vec3.ZERO;
+            if (clip != null) {
+                BoneAnim ba = clip.bones().get(bone.name());
+                if (ba != null) {
+                    animPos = ba.samplePosition(t, clip.lengthSec(), clip.loop());
+                    animRot = ba.sampleRotation(t, clip.lengthSec(), clip.loop());
                 }
             }
-        }
+            // Apply bone pivot transform
+            float px = bone.pivot().x() / 16f;
+            float py = bone.pivot().y() / 16f;
+            float pz = bone.pivot().z() / 16f;
+            ms.translate(px + animPos.x() / 16f, py - animPos.y() / 16f, pz + animPos.z() / 16f);
+            applyEulerDeg(ms, bone.rotationDeg().x() + animRot.x(),
+                    bone.rotationDeg().y() + animRot.y(),
+                    bone.rotationDeg().z() + animRot.z());
+            ms.translate(-px, -py, -pz);
 
-        if (faceId != null) {
-            var def = CosmeticsCatalog.findById(faceId);
-            if (def != null) {
-                int p = CosmeticsCatalog.primaryColorFor(def, ACTIVE_TINTS.get(faceId));
-                int a = CosmeticsCatalog.accentColorFor(def, ACTIVE_TINTS.get(faceId));
-                switch (faceId) {
-                    case "face_visor" -> {
-                        drawBox(ms, vc, fullLight, -4.2f, -5.2f, -4.8f, 4.2f, -3.2f, -4.0f, p);
-                        drawBox(ms, vc, fullLight, -3.6f, -4.8f, -5.0f, -1.0f, -3.6f, -4.7f, a);
-                        drawBox(ms, vc, light, -4.5f, -4.8f, -4.2f, -4.1f, -3.6f, 1.0f, p);
-                        drawBox(ms, vc, light, 4.1f, -4.8f, -4.2f, 4.5f, -3.6f, 1.0f, p);
-                    }
-                    case "face_shades" -> {
-                        drawBox(ms, vc, light, -4.1f, -4.8f, -4.7f, -0.6f, -3.2f, -4.1f, p);
-                        drawBox(ms, vc, light, 0.6f, -4.8f, -4.7f, 4.1f, -3.2f, -4.1f, p);
-                        drawBox(ms, vc, light, -0.6f, -4.5f, -4.6f, 0.6f, -3.9f, -4.2f, a);
-                    }
-                    case "face_kitsune_mask" -> {
-                        drawBox(ms, vc, light, -4.3f, -7.2f, -4.8f, 4.3f, -1.0f, -4.1f, p);
-                        drawBox(ms, vc, fullLight, -3.2f, -4.4f, -5.0f, -1.2f, -3.4f, -4.7f, a);
-                        drawBox(ms, vc, fullLight, 1.2f, -4.4f, -5.0f, 3.2f, -3.4f, -4.7f, a);
-                        drawBox(ms, vc, light, -3.8f, -8.8f, -4.7f, -2.0f, -7.0f, -4.2f, a);
-                        drawBox(ms, vc, light, 2.0f, -8.8f, -4.7f, 3.8f, -7.0f, -4.2f, a);
-                    }
-                    default -> {}
-                }
-            }
-        }
-        ms.pop();
-    }
-
-    private void renderAttachedToBody(MatrixStack ms, VertexConsumer vc, int light, int fullLight,
-                                      PlayerEntityModel model, float t) {
-        String wingsId = ACTIVE_EQUIPPED.get("wings");
-        String backId = ACTIVE_EQUIPPED.get("back");
-        String capeId = ACTIVE_EQUIPPED.get("cape");
-        if (wingsId == null && backId == null && capeId == null) return;
-
-        ms.push();
-        model.body.rotate(ms);
-        // Body spans x:[-4..4], y:[0..12], z:[-2..2]. Back is z = +2.
-
-        if (wingsId != null) {
-            var def = CosmeticsCatalog.findById(wingsId);
-            if (def != null) {
-                int p = CosmeticsCatalog.primaryColorFor(def, ACTIVE_TINTS.get(wingsId));
-                int a = CosmeticsCatalog.accentColorFor(def, ACTIVE_TINTS.get(wingsId));
-                float flap = 0.25f + (float) Math.sin(t * 3.8f) * 0.22f;
-                for (int side : new int[]{-1, 1}) {
-                    ms.push();
-                    ms.translate((side * 2.0f) / 16f, 2.5f / 16f, 2.4f / 16f);
-                    ms.multiply(RotationAxis.POSITIVE_Y.rotation(side * flap));
-                    switch (wingsId) {
-                        case "wings_celestial" -> {
-                            drawBox(ms, vc, light, side < 0 ? -15 : 0, -1, 0, side < 0 ? 0 : 15, 2.2f, 1.0f, p);
-                            drawBox(ms, vc, light, side < 0 ? -18 : 2, 1.5f, 0.2f, side < 0 ? -2 : 18, 4.5f, 0.9f, a);
-                            drawBox(ms, vc, light, side < 0 ? -13 : 1, 4.0f, 0.3f, side < 0 ? -1 : 13, 7.2f, 0.8f, p);
-                            drawBox(ms, vc, fullLight, side < 0 ? -9 : 1, 6.8f, 0.3f, side < 0 ? -1 : 9, 9.5f, 0.7f, a);
-                        }
-                        case "wings_cyber" -> {
-                            drawBox(ms, vc, light, side < 0 ? -14 : 0, 0, 0, side < 0 ? 0 : 14, 2.4f, 1.4f, p);
-                            drawBox(ms, vc, fullLight, side < 0 ? -16 : 3, 2.0f, 0.2f, side < 0 ? -3 : 16, 3.6f, 1.2f, a);
-                            drawBox(ms, vc, fullLight, side < 0 ? -12 : 4, 4.2f, 0.2f, side < 0 ? -4 : 12, 5.4f, 1.0f, a);
-                        }
-                        case "wings_dragon" -> {
-                            drawBox(ms, vc, light, side < 0 ? -19 : 0, -2.5f, 0, side < 0 ? 0 : 19, 1.0f, 1.2f, p);
-                            drawBox(ms, vc, light, side < 0 ? -17 : 1, 1.0f, 0.3f, side < 0 ? -1 : 17, 7.0f, 0.7f, p);
-                            drawBox(ms, vc, fullLight, side < 0 ? -14 : 2, 6.5f, 0.3f, side < 0 ? -2 : 14, 10.5f, 0.6f, a);
-                        }
-                        case "wings_fairy" -> {
-                            drawBox(ms, vc, fullLight, side < 0 ? -12 : 0, -2.0f, 0.2f, side < 0 ? 0 : 12, 4.0f, 0.5f, p);
-                            drawBox(ms, vc, fullLight, side < 0 ? -9 : 1, 4.0f, 0.2f, side < 0 ? -1 : 9, 9.0f, 0.5f, a);
-                        }
-                        default -> {}
-                    }
-                    ms.pop();
-                }
-            }
-        }
-
-        if (backId != null) {
-            var def = CosmeticsCatalog.findById(backId);
-            if (def != null) {
-                int p = CosmeticsCatalog.primaryColorFor(def, ACTIVE_TINTS.get(backId));
-                int a = CosmeticsCatalog.accentColorFor(def, ACTIVE_TINTS.get(backId));
-                switch (backId) {
-                    case "back_backpack" -> {
-                        drawBox(ms, vc, light, -3.5f, 1.5f, 2.0f, 3.5f, 9.5f, 5.4f, p);
-                        drawBox(ms, vc, light, -2.6f, 5.2f, 5.2f, 2.6f, 8.8f, 6.2f, a);
-                        drawBox(ms, vc, fullLight, -1.0f, 6.0f, 6.1f, 1.0f, 7.2f, 6.5f, 0xFFFDE047);
-                    }
-                    case "back_katana" -> {
-                        for (int s : new int[]{-1, 1}) {
-                            ms.push();
-                            ms.translate(0, 5.5f / 16f, 2.8f / 16f);
-                            ms.multiply(RotationAxis.POSITIVE_Z.rotation(s * 0.72f));
-                            drawBox(ms, vc, light, -0.8f, -8.5f, -0.5f, 0.8f, 9.5f, 0.5f, p); // sheath
-                            drawBox(ms, vc, fullLight, -1.4f, -9.2f, -0.6f, 1.4f, -8.2f, 0.6f, a); // guard
-                            drawBox(ms, vc, light, -0.6f, -13.0f, -0.4f, 0.6f, -9.0f, 0.4f, 0xFF1F2937); // hilt
-                            ms.pop();
-                        }
-                    }
-                    case "back_jetpack" -> {
-                        drawBox(ms, vc, light, -3.8f, 2.0f, 2.0f, -0.6f, 10.0f, 5.2f, p);
-                        drawBox(ms, vc, light, 0.6f, 2.0f, 2.0f, 3.8f, 10.0f, 5.2f, p);
-                        drawBox(ms, vc, fullLight, -3.2f, 9.8f, 2.6f, -1.2f, 11.4f, 4.6f, a);
-                        drawBox(ms, vc, fullLight, 1.2f, 9.8f, 2.6f, 3.2f, 11.4f, 4.6f, a);
-                    }
-                    default -> {}
-                }
-            }
-        }
-
-        if (capeId != null) {
-            var def = CosmeticsCatalog.findById(capeId);
-            if (def != null) {
-                int p = CosmeticsCatalog.primaryColorFor(def, ACTIVE_TINTS.get(capeId));
-                int a = CosmeticsCatalog.accentColorFor(def, ACTIVE_TINTS.get(capeId));
-                float billow = 0.14f + (float) Math.sin(t * 2.4f) * 0.08f;
+            for (CubeDef c : bone.cubes()) {
+                int cubeLight = (forceEmissive || c.emissive()) ? FULL_LIGHT : light;
                 ms.push();
-                ms.translate(0, 0.5f / 16f, 2.3f / 16f);
-                ms.multiply(RotationAxis.POSITIVE_X.rotation(billow));
-                drawBox(ms, vc, light, -4.8f, 0, 0, 4.8f, 16.0f, 0.8f, p);
-                drawBox(ms, vc, fullLight, -4.8f, 13.5f, -0.1f, 4.8f, 16.0f, 0.9f, a);
-                drawBox(ms, vc, fullLight, -1.6f, 4.5f, 0.6f, 1.6f, 9.5f, 1.0f, a);
+                if (Math.abs(c.rotationDeg().x()) > 0.01f
+                        || Math.abs(c.rotationDeg().y()) > 0.01f
+                        || Math.abs(c.rotationDeg().z()) > 0.01f) {
+                    float cpx = c.pivot().x() / 16f;
+                    float cpy = c.pivot().y() / 16f;
+                    float cpz = c.pivot().z() / 16f;
+                    ms.translate(cpx, cpy, cpz);
+                    applyEulerDeg(ms, c.rotationDeg().x(), c.rotationDeg().y(), c.rotationDeg().z());
+                    ms.translate(-cpx, -cpy, -cpz);
+                }
+                drawTexturedCube(ms, vc, cubeLight, c, tw, th, tintArgb, shadeScale, useTranslucent ? 225 : 255);
                 ms.pop();
             }
+            ms.pop();
         }
         ms.pop();
     }
 
-    private void renderOrbitingPet(MatrixStack ms, VertexConsumer vc, int light, int fullLight, float t) {
-        String petId = ACTIVE_EQUIPPED.get("pets");
-        if (petId == null) return;
-        var def = CosmeticsCatalog.findById(petId);
-        if (def == null) return;
-        int p = CosmeticsCatalog.primaryColorFor(def, ACTIVE_TINTS.get(petId));
-        int a = CosmeticsCatalog.accentColorFor(def, ACTIVE_TINTS.get(petId));
-
-        ms.push();
-        float x = 11.0f + (float) Math.cos(t * 1.8f) * 1.6f;
-        float y = -6.0f + (float) Math.sin(t * 3.1f) * 1.8f;
-        float z = -1.5f + (float) Math.sin(t * 1.8f) * 2.0f;
-        ms.translate(x / 16f, y / 16f, z / 16f);
-        ms.multiply(RotationAxis.POSITIVE_Y.rotation(t * 1.4f));
-
-        switch (petId) {
-            case "pet_star_drone" -> {
-                drawBox(ms, vc, light, -2.5f, -2.5f, -2.5f, 2.5f, 2.5f, 2.5f, p);
-                drawBox(ms, vc, fullLight, -1.2f, -1.0f, -2.8f, 1.2f, 1.0f, -2.3f, a); // glowing eye
-                drawBox(ms, vc, fullLight, -4.5f, -0.5f, -0.5f, -2.5f, 0.5f, 0.5f, a); // fins
-                drawBox(ms, vc, fullLight, 2.5f, -0.5f, -0.5f, 4.5f, 0.5f, 0.5f, a);
-            }
-            case "pet_mini_chick" -> {
-                drawBox(ms, vc, light, -2.4f, -2.2f, -2.4f, 2.4f, 2.4f, 2.4f, p); // yellow cube
-                drawBox(ms, vc, fullLight, -1.0f, 0.0f, -3.4f, 1.0f, 1.2f, -2.3f, a); // beak
-                drawBox(ms, vc, fullLight, -1.6f, -1.2f, -2.6f, -0.8f, -0.4f, -2.3f, 0xFF111111);
-                drawBox(ms, vc, fullLight, 0.8f, -1.2f, -2.6f, 1.6f, -0.4f, -2.3f, 0xFF111111);
-                drawBox(ms, vc, light, -3.2f, -0.4f, -1.2f, -2.3f, 1.6f, 1.2f, p);
-                drawBox(ms, vc, light, 2.3f, -0.4f, -1.2f, 3.2f, 1.6f, 1.2f, p);
-            }
-            case "pet_void_slime" -> {
-                drawBox(ms, vc, light, -3.0f, -2.2f, -3.0f, 3.0f, 2.8f, 3.0f, p);
-                drawBox(ms, vc, fullLight, -1.6f, -1.2f, -1.6f, 1.6f, 1.6f, 1.6f, a);
-                drawBox(ms, vc, fullLight, -2.0f, -0.8f, -3.2f, -1.0f, 0.2f, -2.9f, 0xFFFFFFFF);
-                drawBox(ms, vc, fullLight, 1.0f, -0.8f, -3.2f, 2.0f, 0.2f, -2.9f, 0xFFFFFFFF);
-            }
-            default -> {}
-        }
-        ms.pop();
+    private static void applyEulerDeg(MatrixStack ms, float rx, float ry, float rz) {
+        if (Math.abs(rz) > 0.01f) ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(rz));
+        if (Math.abs(ry) > 0.01f) ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(ry));
+        if (Math.abs(rx) > 0.01f) ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(rx));
     }
 
-    /** Renders a shaded 3D cuboid in MC model pixel units (1/16 block). */
-    private static void drawBox(MatrixStack ms, VertexConsumer vc, int light,
-                                float x1, float y1, float z1, float x2, float y2, float z2, int argb) {
-        float ax1 = x1 / 16f, ay1 = y1 / 16f, az1 = z1 / 16f;
-        float ax2 = x2 / 16f, ay2 = y2 / 16f, az2 = z2 / 16f;
+    private static void drawTexturedCube(MatrixStack ms, VertexConsumer vc, int light,
+                                         CubeDef c, int tw, int th, int tintArgb,
+                                         float shadeScale, int alpha) {
+        float inf = c.inflate();
+        float x1 = (c.origin().x() - inf) / 16f;
+        float y1 = (c.origin().y() - inf) / 16f;
+        float z1 = (c.origin().z() - inf) / 16f;
+        float x2 = (c.origin().x() + c.size().x() + inf) / 16f;
+        float y2 = (c.origin().y() + c.size().y() + inf) / 16f;
+        float z2 = (c.origin().z() + c.size().z() + inf) / 16f;
+
+        int r = (tintArgb >> 16) & 0xFF;
+        int g = (tintArgb >> 8) & 0xFF;
+        int b = tintArgb & 0xFF;
         MatrixStack.Entry entry = ms.peek();
-        int r = (argb >> 16) & 0xFF;
-        int g = (argb >> 8) & 0xFF;
-        int b = argb & 0xFF;
-        int a = (argb >>> 24) & 0xFF;
-        if (a == 0) a = 255;
 
-        // Top (-Y in player model space)
-        quad(vc, entry, light, ax1, ay1, az2, ax2, ay1, az2, ax2, ay1, az1, ax1, ay1, az1, shade(r, 1.0f), shade(g, 1.0f), shade(b, 1.0f), a, 0, -1, 0);
-        // Bottom (+Y)
-        quad(vc, entry, light, ax1, ay2, az1, ax2, ay2, az1, ax2, ay2, az2, ax1, ay2, az2, shade(r, 0.55f), shade(g, 0.55f), shade(b, 0.55f), a, 0, 1, 0);
-        // Front (-Z)
-        quad(vc, entry, light, ax1, ay2, az1, ax2, ay2, az1, ax2, ay1, az1, ax1, ay1, az1, shade(r, 0.88f), shade(g, 0.88f), shade(b, 0.88f), a, 0, 0, -1);
-        // Back (+Z)
-        quad(vc, entry, light, ax2, ay2, az2, ax1, ay2, az2, ax1, ay1, az2, ax2, ay1, az2, shade(r, 0.78f), shade(g, 0.78f), shade(b, 0.78f), a, 0, 0, 1);
-        // Left (-X)
-        quad(vc, entry, light, ax1, ay2, az2, ax1, ay2, az1, ax1, ay1, az1, ax1, ay1, az2, shade(r, 0.72f), shade(g, 0.72f), shade(b, 0.72f), a, -1, 0, 0);
-        // Right (+X)
-        quad(vc, entry, light, ax2, ay2, az1, ax2, ay2, az2, ax2, ay1, az2, ax2, ay1, az1, shade(r, 0.80f), shade(g, 0.80f), shade(b, 0.80f), a, 1, 0, 0);
+        // Up (-Y in player model space)
+        quadUv(vc, entry, light, c.up(), tw, th, x1, y1, z2, x2, y1, z2, x2, y1, z1, x1, y1, z1,
+                shade(r, 1.0f * shadeScale), shade(g, 1.0f * shadeScale), shade(b, 1.0f * shadeScale), alpha, 0, -1, 0);
+        // Down (+Y)
+        quadUv(vc, entry, light, c.down(), tw, th, x1, y2, z1, x2, y2, z1, x2, y2, z2, x1, y2, z2,
+                shade(r, 0.58f * shadeScale), shade(g, 0.58f * shadeScale), shade(b, 0.58f * shadeScale), alpha, 0, 1, 0);
+        // North / Front (-Z)
+        quadUv(vc, entry, light, c.north(), tw, th, x1, y2, z1, x2, y2, z1, x2, y1, z1, x1, y1, z1,
+                shade(r, 0.90f * shadeScale), shade(g, 0.90f * shadeScale), shade(b, 0.90f * shadeScale), alpha, 0, 0, -1);
+        // South / Back (+Z)
+        quadUv(vc, entry, light, c.south(), tw, th, x2, y2, z2, x1, y2, z2, x1, y1, z2, x2, y1, z2,
+                shade(r, 0.80f * shadeScale), shade(g, 0.80f * shadeScale), shade(b, 0.80f * shadeScale), alpha, 0, 0, 1);
+        // West / Left (-X)
+        quadUv(vc, entry, light, c.west(), tw, th, x1, y2, z2, x1, y2, z1, x1, y1, z1, x1, y1, z2,
+                shade(r, 0.72f * shadeScale), shade(g, 0.72f * shadeScale), shade(b, 0.72f * shadeScale), alpha, -1, 0, 0);
+        // East / Right (+X)
+        quadUv(vc, entry, light, c.east(), tw, th, x2, y2, z1, x2, y2, z2, x2, y1, z2, x2, y1, z1,
+                shade(r, 0.82f * shadeScale), shade(g, 0.82f * shadeScale), shade(b, 0.82f * shadeScale), alpha, 1, 0, 0);
     }
 
-    private static void quad(VertexConsumer vc, MatrixStack.Entry entry, int light,
-                             float x1, float y1, float z1, float x2, float y2, float z2,
-                             float x3, float y3, float z3, float x4, float y4, float z4,
-                             int r, int g, int b, int a, float nx, float ny, float nz) {
-        vc.vertex(entry, x1, y1, z1).color(r, g, b, a).texture(0f, 0f).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, nx, ny, nz);
-        vc.vertex(entry, x2, y2, z2).color(r, g, b, a).texture(1f, 0f).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, nx, ny, nz);
-        vc.vertex(entry, x3, y3, z3).color(r, g, b, a).texture(1f, 1f).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, nx, ny, nz);
-        vc.vertex(entry, x4, y4, z4).color(r, g, b, a).texture(0f, 1f).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, nx, ny, nz);
+    private static void quadUv(VertexConsumer vc, MatrixStack.Entry entry, int light, FaceUv uv, int tw, int th,
+                               float x1, float y1, float z1, float x2, float y2, float z2,
+                               float x3, float y3, float z3, float x4, float y4, float z4,
+                               int r, int g, int b, int a, float nx, float ny, float nz) {
+        float u1 = uv.u() / tw;
+        float v1 = uv.v() / th;
+        float u2 = (uv.u() + uv.uw()) / tw;
+        float v2 = (uv.v() + uv.vh()) / th;
+        vc.vertex(entry, x1, y1, z1).color(r, g, b, a).texture(u1, v2).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, nx, ny, nz);
+        vc.vertex(entry, x2, y2, z2).color(r, g, b, a).texture(u2, v2).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, nx, ny, nz);
+        vc.vertex(entry, x3, y3, z3).color(r, g, b, a).texture(u2, v1).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, nx, ny, nz);
+        vc.vertex(entry, x4, y4, z4).color(r, g, b, a).texture(u1, v1).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, nx, ny, nz);
     }
 
     private static int shade(int c, float factor) {

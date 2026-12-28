@@ -89,6 +89,15 @@ public record PortalSession(URI portalUri, String token) {
         }
     }
 
+    /** Derives the HTTPS Supabase origin from portalUri when pointing to a Supabase Edge Function URL. */
+    public String supabaseBaseUrl() {
+        if (portalUri != null && portalUri.getHost() != null
+                && portalUri.getPath() != null && portalUri.getPath().startsWith("/functions/v1")) {
+            return "https://" + portalUri.getHost() + (portalUri.getPort() > 0 ? ":" + portalUri.getPort() : "");
+        }
+        return DEFAULT_SUPABASE_URL;
+    }
+
     /** Validates that the portal URL is strictly HTTPS, has a host, has no embedded credentials, and no CRLF. */
     public static URI validatePortalUri(String rawUrl) {
         if (rawUrl == null || rawUrl.isBlank()) return null;

@@ -1,0 +1,1 @@
+{"format_version":"1.0.0","id":"spec_rune_crown","shaderMode":"cutout_no_cull","emissiveQuadrant":true,"roughness":0.15,"metallic":0.05,"pattern":"crystal","cullBackfaces":false,"variants":["standard","metallic","emissive","matte"]}
