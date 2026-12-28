@@ -85,26 +85,31 @@ public final class AbyssFriendsScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.literal("Chat"), b -> selectTab("chat"))
                 .dimensions(startX + (buttonWidth + gap) * 3, 34, buttonWidth, 20).build());
 
-        int alertX = center - 153;
+        int modalLeft = Math.max(10, center - 190);
+        int modalRight = Math.min(width - 10, center + 190);
+        int innerW = Math.max(180, modalRight - modalLeft - 24);
+        int prefW = Math.min(58, (innerW - 12) / 5);
+        int alertX = center - (prefW * 5 + 12) / 2;
         addPreferenceButton("DND", "doNotDisturb", alertX);
-        addPreferenceButton("Online", "muteFriendOnline", alertX + 62);
-        addPreferenceButton("Requests", "muteFriendRequest", alertX + 124);
-        addPreferenceButton("Messages", "muteMessage", alertX + 186);
-        addPreferenceButton("Party", "mutePartyInvite", alertX + 248);
+        addPreferenceButton("Online", "muteFriendOnline", alertX + prefW + 3);
+        addPreferenceButton("Requests", "muteFriendRequest", alertX + (prefW + 3) * 2);
+        addPreferenceButton("Messages", "muteMessage", alertX + (prefW + 3) * 3);
+        addPreferenceButton("Party", "mutePartyInvite", alertX + (prefW + 3) * 4);
 
-        searchField = new TextFieldWidget(textRenderer, Math.max(12, center - 145), 62, 220, 20, Text.literal("Search players"));
+        int inputW = Math.max(80, innerW - 66);
+        searchField = new TextFieldWidget(textRenderer, modalLeft + 12, 62, inputW, 20, Text.literal("Search players"));
         searchField.setMaxLength(80);
         searchField.setPlaceholder(Text.literal("Search players"));
         addDrawableChild(searchField);
         addDrawableChild(ButtonWidget.builder(Text.literal("Search"), b -> search())
-                .dimensions(Math.min(width - 64, center + 81), 62, 60, 20).build());
+                .dimensions(modalLeft + 12 + inputW + 6, 62, 60, 20).build());
 
-        messageField = new TextFieldWidget(textRenderer, Math.max(12, center - 145), height - 44, 220, 20, Text.literal("Message"));
+        messageField = new TextFieldWidget(textRenderer, modalLeft + 12, height - 44, inputW, 20, Text.literal("Message"));
         messageField.setMaxLength(2000);
         messageField.setPlaceholder(Text.literal("Message"));
         addDrawableChild(messageField);
         addDrawableChild(ButtonWidget.builder(Text.literal("Send"), b -> sendMessage())
-                .dimensions(Math.min(width - 64, center + 81), height - 44, 60, 20).build());
+                .dimensions(modalLeft + 12 + inputW + 6, height - 44, 60, 20).build());
         refresh(true);
         if ("party".equals(tab)) refreshParty(false);
     }
@@ -148,7 +153,10 @@ public final class AbyssFriendsScreen extends Screen {
                 if (PartyApi.isEndpointMissing(failure)) {
                     partyState.markUnavailable();
                     error = "";
-                    notice = "Party API is not deployed on the portal yet.";
+                    boolean isLegacy = session != null && session.portalUri().toString().startsWith(PortalSession.LEGACY_CLOUD_RUN_URL);
+                    notice = isLegacy
+                            ? "Party API needs Supabase abyss-api — re-login in Abyss Login."
+                            : "Party API is not deployed on this portal URL.";
                 } else {
                     error = messageOf(failure);
                 }
@@ -184,11 +192,39 @@ public final class AbyssFriendsScreen extends Screen {
     }
 
     private void sendRequest(JsonObject result) {
+        String name = string(result, "username", "player");
+        if (bool(result, "isFriend")) {
+            error = "";
+            notice = "You are already friends with " + name + ".";
+            return;
+        }
+        if (bool(result, "pendingOut")) {
+            error = "";
+            notice = "Friend request already sent to " + name + ".";
+            return;
+        }
+        if (bool(result, "pendingIn")) {
+            String rid = string(result, "requestId", "");
+            if (!rid.isBlank()) {
+                JsonObject reqObj = new JsonObject();
+                reqObj.addProperty("id", rid);
+                respond(reqObj, "accept");
+                return;
+            }
+            notice = name + " already sent you a request — check above.";
+            return;
+        }
         String ref = string(result, "abyssId", "");
+        if (ref.isBlank()) ref = string(result, "username", "");
         if (ref.isBlank()) { error = "This search result has no Abyss ID."; return; }
         friendsApi.sendRequest(ref).whenComplete((ignored, failure) -> client.execute(() -> {
             if (failure != null) error = messageOf(failure);
-            else { notice = "Friend request sent."; error = ""; refresh(true); }
+            else {
+                result.addProperty("pendingOut", true);
+                notice = "Friend request sent to " + name + ".";
+                error = "";
+                refresh(true);
+            }
         }));
     }
 
@@ -265,8 +301,8 @@ public final class AbyssFriendsScreen extends Screen {
         else if ("requests".equals(tab)) renderRequests(context, left, right);
         else if ("party".equals(tab)) renderParty(context, left, right);
         else renderChat(context, left, right);
-        if (!notice.isBlank()) context.drawCenteredTextWithShadow(textRenderer, notice, width / 2, height - 69, 0xFF3FD466);
-        if (!error.isBlank()) context.drawCenteredTextWithShadow(textRenderer, error, width / 2, height - 57, 0xFFFF8D7D);
+        if (!notice.isBlank()) context.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, notice, Math.max(80, right - left - 20)), width / 2, height - 69, 0xFF3FD466);
+        if (!error.isBlank()) context.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, error, Math.max(80, right - left - 20)), width / 2, height - 57, 0xFFFF8D7D);
         super.render(context, mouseX, mouseY, delta);
     }
 
@@ -330,8 +366,15 @@ public final class AbyssFriendsScreen extends Screen {
             JsonElement el = searchResults.get(i);
             if (!el.isJsonObject()) continue;
             JsonObject result = el.getAsJsonObject();
+            boolean isF = bool(result, "isFriend");
+            boolean pOut = bool(result, "pendingOut");
+            boolean pIn = bool(result, "pendingIn");
+            String sub = isF ? "Already friends"
+                    : pOut ? "Request already sent"
+                    : pIn ? "Sent you a request — click Accept above"
+                    : "Click to send request";
             row(context, left + 12, right - 12, resultsY, result, portalHost,
-                    string(result, "username", "Player"), "Click to send request", 0, 0, 36, false);
+                    string(result, "username", "Player"), sub, 0, isF ? 2 : (pOut || pIn ? 1 : 0), 36, false);
             resultsY += 36;
         }
     }

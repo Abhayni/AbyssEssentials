@@ -272,6 +272,10 @@ public final class WorldHostingHelper {
         if (recipientUid != null && !recipientUid.isBlank()) INVITED_RECIPIENTS.add(recipientUid);
     }
 
+    public static String activeRelaySessionId() {
+        return activeRelaySessionId;
+    }
+
     public static void trackActiveRelaySession(String sessionId) {
         trackActiveRelaySession(sessionId, activeLanPort);
     }

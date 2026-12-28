@@ -115,59 +115,102 @@ def paint_cosmetic_texture(
         h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
         return ((h ^ (h >> 16)) & 0xFF) / 255.0
 
+    def edge_ao(lx: int, ly: int) -> float:
+        d = min(lx, 31 - lx, ly, 31 - ly)
+        if d == 0:
+            return 0.62
+        if d == 1:
+            return 0.78
+        if d == 2:
+            return 0.90
+        return 1.0
+
     for y in range(ATLAS_H):
         for x in range(ATLAS_W):
-            n = (noise(x, y, 3) - 0.5) * 0.16
+            n = (noise(x, y, 3) - 0.5) * 0.14
+            n2 = (noise(x // 2, y // 2, 11) - 0.5) * 0.10
             if x < 32 and y < 32:
-                # Primary quadrant
-                grad = 0.85 + 0.25 * (1.0 - y / 31.0)
+                # Primary quadrant: rich painterly material + AO + rim highlight
+                ao = edge_ao(x, y)
+                grad = 0.80 + 0.34 * (1.0 - y / 31.0)
+                spec = max(0.0, 1.0 - math.hypot(x - 9.0, y - 8.0) / 14.0) ** 2.2
                 if pattern == "feather":
-                    rib = 0.12 if (x + y // 2) % 5 == 0 else 0.0
-                    c = shade_rgb(p, grad + rib + n * 0.6)
+                    # Central quill + angled barbules + soft luminous tips
+                    quill = abs(x - 16) <= 1
+                    barb = math.sin((y - abs(x - 16) * 0.85) * 1.15) * 0.14
+                    tip = max(0.0, (y - 20) / 11.0)
+                    c = lerp_rgb(shade_rgb(p, (grad + barb + n * 0.45) * ao), shade_rgb(a, 1.18), tip * 0.55)
+                    if quill:
+                        c = lerp_rgb(c, shade_rgb(s, 0.95), 0.45)
+                    c = lerp_rgb(c, (255, 255, 255, c[3]), spec * 0.22)
                 elif pattern == "scale":
-                    cell = ((x % 6) == 0 or (y % 6) == 0)
-                    c = shade_rgb(p, grad * (0.76 if cell else 1.04) + n)
+                    # Overlapping staggered rounded dragon/reptile scales
+                    row = y // 6
+                    sx = (x + (row % 2) * 3) % 6
+                    sy = y % 6
+                    d = math.hypot(sx - 2.5, sy - 2.0)
+                    rim = 1.18 if d > 2.4 else (0.72 if sy == 5 else 1.02 - d * 0.08)
+                    c = shade_rgb(p, grad * rim * ao + n * 0.5)
+                    c = lerp_rgb(c, (255, 255, 255, c[3]), spec * 0.28)
                 elif pattern == "fabric":
-                    weave = 0.06 if ((x + y) % 2 == 0) else -0.05
-                    c = shade_rgb(p, grad + weave + n * 0.5)
+                    # Diagonal twill weave + stitched gold trim inside border
+                    weave = 0.07 if ((x + y) % 3 == 0) else (-0.05 if ((x - y) % 3 == 0) else 0.0)
+                    fold = math.sin(x * 0.42 + n2 * 2.0) * 0.08
+                    c = shade_rgb(p, (grad + weave + fold + n * 0.4) * ao)
+                    if (x == 3 or x == 28 or y == 3 or y == 28) and ((x + y) % 2 == 0):
+                        c = lerp_rgb(c, a, 0.55)
                 elif pattern == "metal":
-                    bevel = 0.16 if (x in (0, 1, 30, 31) or y in (0, 1, 30, 31)) else 0.0
-                    c = shade_rgb(p, 0.82 + 0.24 * math.sin((x + y) * 0.22) + bevel + n * 0.35)
+                    # Brushed steel sheen + crisp bevel highlight + corner rivets
+                    streak = math.sin((x * 0.65 + y * 0.12) + n2) * 0.11
+                    bevel = 0.24 if (x in (1, 2) or y in (1, 2)) else (-0.16 if (x in (29, 30) or y in (29, 30)) else 0.0)
+                    rivet = (x in (5, 26) and y in (5, 26))
+                    c = shade_rgb(p, (0.84 + 0.26 * math.sin((x + y) * 0.20) + streak + bevel + n * 0.25) * ao)
+                    if rivet:
+                        c = lerp_rgb(a, (255, 255, 255, c[3]), 0.45)
+                    c = lerp_rgb(c, (255, 255, 255, c[3]), spec * 0.42)
                 elif pattern == "crystal":
-                    facet = ((x * 3 + y * 2) % 11) / 11.0
-                    c = lerp_rgb(shade_rgb(p, 0.78), shade_rgb(a, 1.15), facet * 0.45)
+                    # Sharp diagonal faceted gem planes + bright refraction glint
+                    facet = ((x * 5 - y * 3) % 13) / 13.0
+                    facet2 = ((x * 2 + y * 7) % 11) / 11.0
+                    c = lerp_rgb(shade_rgb(p, 0.72 * ao), shade_rgb(a, 1.24), facet * 0.55 + facet2 * 0.25)
+                    if abs(x + y - 22) <= 1 or abs(x - y - 4) <= 0:
+                        c = lerp_rgb(c, (255, 255, 255, c[3]), 0.65)
                 elif pattern == "wood":
-                    grain = math.sin(y * 0.55 + noise(x // 4, y // 4, 7) * 2.2) * 0.12
-                    c = shade_rgb(p, 0.86 + grain + n * 0.4)
+                    # Warm organic wood grain + darker plank seams
+                    grain = math.sin(y * 0.68 + noise(x // 4, y // 4, 7) * 2.8) * 0.13
+                    seam = 0.68 if (y % 10 == 0) else 1.0
+                    c = shade_rgb(p, (grad + grain + n * 0.45) * seam * ao)
                 else:
-                    c = shade_rgb(p, grad + n)
-                if (x in (0, 31) or y in (0, 31)) and pattern != "crystal":
-                    c = shade_rgb(c, 0.80)
+                    c = shade_rgb(p, (grad + n) * ao)
                 put(x, y, c)
             elif x >= 32 and y < 32:
-                # Accent quadrant
+                # Accent / trim quadrant with embossed chevron sheen + specular
                 lx, ly = x - 32, y
-                stripe = 0.14 * math.sin((lx + ly * 0.5) * 0.45)
-                c = shade_rgb(a, 0.92 + stripe + n * 0.5)
-                if lx in (0, 31) or ly in (0, 31):
-                    c = shade_rgb(c, 0.82)
+                ao = edge_ao(lx, ly)
+                chev = 0.16 * math.sin((abs(lx - 15.5) + ly) * 0.52)
+                spec = max(0.0, 1.0 - math.hypot(lx - 10.0, ly - 9.0) / 13.0) ** 2.0
+                c = shade_rgb(a, (0.94 + chev + n * 0.35) * ao)
+                c = lerp_rgb(c, (255, 255, 255, c[3]), spec * 0.35)
                 put(x, y, c)
             elif x < 32 and y >= 32:
-                # Secondary / structural dark quadrant
+                # Secondary / leather / dark armor quadrant with stitched seams & buckles
                 lx, ly = x, y - 32
-                stitch = 0.18 if (ly == 16 and lx % 4 < 2) else 0.0
-                c = shade_rgb(s, 0.86 + stitch + n * 0.6)
-                if lx in (0, 31) or ly in (0, 31):
-                    c = shade_rgb(c, 0.75)
+                ao = edge_ao(lx, ly)
+                stitch = ((ly in (4, 27) and lx % 4 < 2) or (lx in (4, 27) and ly % 4 < 2))
+                c = shade_rgb(s, (0.90 + n2 + n * 0.5) * ao)
+                if stitch:
+                    c = lerp_rgb(c, a, 0.50)
                 put(x, y, c)
             else:
-                # Emissive / eye / gem quadrant
+                # Emissive core quadrant: intense white-hot center + outer rune ring
                 lx, ly = x - 32, y - 32
                 dx = (lx - 15.5) / 15.5
                 dy = (ly - 15.5) / 15.5
                 dist = math.sqrt(dx * dx + dy * dy)
-                glow = max(0.0, 1.0 - dist * 0.85)
+                glow = max(0.0, 1.0 - dist * 0.85) ** 1.4
+                ring = max(0.0, 1.0 - abs(dist - 0.68) * 9.0)
                 c = lerp_rgb(a, em, glow)
+                c = lerp_rgb(c, (255, 255, 255, 255), (glow ** 2.4) * 0.72 + ring * 0.38)
                 c = (c[0], c[1], c[2], 255)
                 put(x, y, c)
 

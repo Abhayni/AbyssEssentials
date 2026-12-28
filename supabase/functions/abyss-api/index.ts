@@ -193,9 +193,16 @@ Deno.serve(async (request: Request) => {
       if (!target) return fail("Player not found.", 404, cors);
       if (target.id === me.id) return fail("You can’t add yourself.", 400, cors);
       if (await isFriend(me.id, target.id)) return fail("You are already friends.", 409, cors);
-      const pending = (await db("friend_requests", { from_uid: `eq.${me.id}`, to_uid: `eq.${target.id}`, status: "eq.pending", select: "id", limit: "1" }))[0];
-      if (pending) return response({ request: { id: pending.id }, duplicate: true }, 200, cors);
-      const created = (await db("friend_requests", {}, "POST", { from_uid: me.id, to_uid: target.id, status: "pending" }, "return=representation"))[0];
+      const incoming = (await db("friend_requests", { from_uid: `eq.${target.id}`, to_uid: `eq.${me.id}`, status: "eq.pending", select: "id", limit: "1" }))[0];
+      if (incoming) return fail("They already sent you a friend request. Accept it in Requests.", 409, cors);
+      const anyRow = (await db("friend_requests", { from_uid: `eq.${me.id}`, to_uid: `eq.${target.id}`, select: "id,status", limit: "1" }))[0];
+      if (anyRow?.status === "pending") return response({ request: { id: anyRow.id }, duplicate: true }, 200, cors);
+      let created: any;
+      if (anyRow) {
+        created = (await db("friend_requests", { id: `eq.${anyRow.id}` }, "PATCH", { status: "pending", created_at: nowIso() }, "return=representation"))[0];
+      } else {
+        created = (await db("friend_requests", {}, "POST", { from_uid: me.id, to_uid: target.id, status: "pending" }, "return=representation"))[0];
+      }
       await notify(target.id, "friend_request", "New friend request", `${me.username} sent you a friend request.`);
       return response({ request: { id: created.id, from: { id: me.id, username: me.username, abyssId: me.abyss_id }, to: { id: target.id, username: target.username, abyssId: target.abyss_id }, createdAt: created.created_at } }, 201, cors);
     }
@@ -252,7 +259,10 @@ Deno.serve(async (request: Request) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Request failed.";
     if (message.startsWith("Username must") || message.startsWith("Request body") || message === "Request is too large.") return fail(message, 400, cors);
-    if (message.includes("duplicate key") || message.includes("unique constraint")) return fail("That username or Abyss ID is already in use.", 409, cors);
+    if (message.includes("duplicate key") || message.includes("unique constraint")) {
+      const isProfileConflict = message.includes("username") || message.includes("abyss_id");
+      return fail(isProfileConflict ? "That username or Abyss ID is already in use." : "Conflict: that record already exists.", 409, cors);
+    }
     return fail("Abyss service is temporarily unavailable.", 500, cors);
   }
 });

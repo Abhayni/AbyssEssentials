@@ -122,10 +122,10 @@ public final class AbyssSettingsScreen extends Screen {
             drawToggleRow(ctx, cx, cy, cw, "Do Not Disturb", cfg.doNotDisturb); cy += 28;
             drawDropdownRow(ctx, cx, cy, cw, "World Privacy",
                     WorldInviteInbox.PermissionScope.fromApiValue(cfg.worldPermission).displayLabel, mouseX, mouseY); cy += 28;
-            drawDropdownRow(ctx, cx, cy, cw, "Max Players (Free P2P)", String.valueOf(Math.min(cfg.maxWorldPlayers, 5)), mouseX, mouseY); cy += 28;
+            drawDropdownRow(ctx, cx, cy, cw, "Max Players (P2P)", String.valueOf(Math.min(cfg.maxWorldPlayers, 5)), mouseX, mouseY); cy += 28;
             drawActionRow(ctx, cx, cy, cw, "Abyss Account", PortalSession.read().isPresent() ? "Manage / Login" : "Sign In",
                     mouseX >= cx + cw - 92 && mouseX <= cx + cw - 8 && mouseY >= cy + 5 && mouseY <= cy + 21); cy += 28;
-            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Backend: " + user, cw),
+            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Backend: " + user, cw - 8),
                     cx + 6, cy + 4, AbyssUiTheme.TEXT_DIM);
         } else if ("Alerts".equals(activeTab)) {
             drawToggleRow(ctx, cx, cy, cw, "Friend Online", !cfg.muteFriendOnline); cy += 26;
@@ -142,42 +142,42 @@ public final class AbyssSettingsScreen extends Screen {
             drawActionRow(ctx, cx, cy, cw, "Edit in Minecraft", "Key Binds...",
                     mouseX >= cx + cw - 92 && mouseX <= cx + cw - 8 && mouseY >= cy + 5 && mouseY <= cy + 21);
         } else {
-            ctx.drawTextWithShadow(textRenderer, "Abyss Essentials v0.1.0", cx + 6, cy + 6, AbyssUiTheme.TEXT);
-            ctx.drawTextWithShadow(textRenderer, "Minecraft 1.21.4 • Fabric • Java 21", cx + 6, cy + 22, AbyssUiTheme.TEXT_MUTED);
-            ctx.drawTextWithShadow(textRenderer, "100% Free Forever — Zero VIP or Ads", cx + 6, cy + 40, AbyssUiTheme.STATUS_GREEN);
-            ctx.drawTextWithShadow(textRenderer, "Direct P2P + STUN (max 5 players)", cx + 6, cy + 58, AbyssUiTheme.ACCENT_CYAN);
-            ctx.drawTextWithShadow(textRenderer, "Original Abyss UI & Branding", cx + 6, cy + 74, AbyssUiTheme.TEXT_DIM);
+            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Abyss Essentials v0.1.0", cw - 12), cx + 6, cy + 6, AbyssUiTheme.TEXT);
+            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Minecraft 1.21.4 • Fabric • Java 21", cw - 12), cx + 6, cy + 22, AbyssUiTheme.TEXT_MUTED);
+            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "100% Free Forever — Zero VIP or Ads", cw - 12), cx + 6, cy + 40, AbyssUiTheme.STATUS_GREEN);
+            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Direct P2P + STUN (max 5 players)", cw - 12), cx + 6, cy + 58, AbyssUiTheme.ACCENT_CYAN);
+            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "105 Unique 3D Cosmetics Bundled", cw - 12), cx + 6, cy + 74, AbyssUiTheme.TEXT_DIM);
         }
 
         if (!notice.isBlank()) {
-            ctx.drawCenteredTextWithShadow(textRenderer, notice, mx + sideW + (modalW - sideW) / 2, my + modalH - 14, AbyssUiTheme.STATUS_GREEN);
+            ctx.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, notice, cw), mx + sideW + (modalW - sideW) / 2, my + modalH - 14, AbyssUiTheme.STATUS_GREEN);
         }
         super.render(ctx, mouseX, mouseY, delta);
     }
 
     private void drawToggleRow(DrawContext ctx, int x, int y, int w, String label, boolean on) {
         AbyssUiTheme.drawBeveledBox(ctx, x, y, w, 24, AbyssUiTheme.ROW_BG, 0xFF363636, 0xFF141414, AbyssUiTheme.BORDER_OUTER);
-        ctx.drawTextWithShadow(textRenderer, label, x + 8, y + 8, AbyssUiTheme.TEXT);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, label, Math.max(20, w - 46)), x + 8, y + 8, AbyssUiTheme.TEXT);
         AbyssUiTheme.drawToggleSwitch(ctx, x + w - 32, y + 6, on);
     }
 
     private void drawDropdownRow(DrawContext ctx, int x, int y, int w, String label, String value, int mx, int my) {
         AbyssUiTheme.drawBeveledBox(ctx, x, y, w, 24, AbyssUiTheme.ROW_BG, 0xFF363636, 0xFF141414, AbyssUiTheme.BORDER_OUTER);
-        ctx.drawTextWithShadow(textRenderer, label, x + 8, y + 8, AbyssUiTheme.TEXT);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, label, Math.max(20, w - 110)), x + 8, y + 8, AbyssUiTheme.TEXT);
         boolean hovered = mx >= x + w - 96 && mx <= x + w - 6 && my >= y + 4 && my <= y + 20;
         AbyssUiTheme.drawDropdown(ctx, textRenderer, x + w - 96, y + 4, 90, 16, value, hovered);
     }
 
     private void drawActionRow(DrawContext ctx, int x, int y, int w, String label, String btnLabel, boolean hovered) {
         AbyssUiTheme.drawBeveledBox(ctx, x, y, w, 26, AbyssUiTheme.ROW_BG, 0xFF363636, 0xFF141414, AbyssUiTheme.BORDER_OUTER);
-        ctx.drawTextWithShadow(textRenderer, label, x + 8, y + 9, AbyssUiTheme.TEXT);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, label, Math.max(20, w - 106)), x + 8, y + 9, AbyssUiTheme.TEXT);
         AbyssUiTheme.drawButton(ctx, textRenderer, x + w - 92, y + 5, 84, 16, btnLabel, hovered, false, true);
     }
 
     private void drawInfoRow(DrawContext ctx, int x, int y, int w, String label, String keyText) {
         AbyssUiTheme.drawBeveledBox(ctx, x, y, w, 20, AbyssUiTheme.ROW_BG, 0xFF343434, 0xFF141414, AbyssUiTheme.BORDER_OUTER);
-        ctx.drawTextWithShadow(textRenderer, label, x + 8, y + 6, AbyssUiTheme.TEXT);
         int kw = textRenderer.getWidth(keyText);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, label, Math.max(20, w - kw - 22)), x + 8, y + 6, AbyssUiTheme.TEXT);
         ctx.drawTextWithShadow(textRenderer, keyText, x + w - kw - 8, y + 6, AbyssUiTheme.ACCENT_CYAN);
     }
 

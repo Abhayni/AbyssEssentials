@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "abyss_essentials_installer",
+  "version": "0.1.0",
+  "name": "Abyss Essentials Installer",
+  "description": "Self-bootstrapping first-launch installer for Abyss Essentials (MC 1.21.4 Fabric). Automatically sets up the mod, Fabric API, 105 free 3D cosmetic assets, and default configs on first game launch.",
+  "authors": ["Abhayni"],
+  "license": "GPL-3.0-or-later",
+  "environment": "client",
+  "entrypoints": {
+    "preLaunch": ["com.abysslauncher.installer.AbyssFabricPreLaunch"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21"
+  }
+}

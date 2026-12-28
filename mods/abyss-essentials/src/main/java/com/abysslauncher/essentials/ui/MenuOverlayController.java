@@ -107,18 +107,21 @@ public final class MenuOverlayController {
         inv.abyssEssentials$addDrawableChild(AbyssButton.icon(miniStart + 48, miniY, 20, AbyssUiTheme.Icon.FULLSCREEN,
                 b -> client.getWindow().toggleFullscreen()));
 
-        // Standing player character preview on left side (behind widgets / clean open space)
+        // REAL 3D rotating player character + equipped 3D cosmetics safely framed between top account pill and bottom Wardrobe button
         ScreenEvents.afterRender(screen).register((scr, ctx, mouseX, mouseY, tickDelta) -> {
-            int charCenterX = Math.max(46, Math.min(72, sw / 8));
-            int charBottomY = sh - 44;
-            int charScale = Math.max(22, Math.min(34, sh / 7));
+            int safeTop = 44;
+            int safeBot = sh - 38;
+            int availH = Math.max(60, safeBot - safeTop);
+            int charScale = Math.max(20, Math.min(34, availH / 3 - 2));
+            int charCenterX = Math.max(48, Math.min(76, sw / 8));
+            int charBottomY = safeBot - Math.max(0, (availH - charScale * 2) / 6);
             AbyssUiTheme.drawCharacterPreview(ctx, client, charCenterX, charBottomY, charScale, mouseX, mouseY);
         });
     }
 
     private static void installPauseOverlay(MinecraftClient client, Screen screen, int sw, int sh) {
         var inv = (ScreenInvoker) (Object) screen;
-        int railW = Math.min(98, Math.max(82, sw / 6));
+        int railW = Math.min(104, Math.max(88, sw / 6));
         int railX = sw - railW - 8;
         int btnH = 20;
 
@@ -164,11 +167,11 @@ public final class MenuOverlayController {
         inv.abyssEssentials$addDrawableChild(AbyssButton.icon(miniStart + 48, miniY, 20, AbyssUiTheme.Icon.FULLSCREEN,
                 b -> client.getWindow().toggleFullscreen()));
 
-        // Live 3D rotating player preview on left side (exact Photo 1 placement!)
+        // Live 3D rotating player preview on left side
         ScreenEvents.afterRender(screen).register((scr, ctx, mouseX, mouseY, tickDelta) -> {
-            int charCenterX = Math.max(46, Math.min(72, sw / 8));
-            int charBottomY = Math.min(sh - 36, sh / 2 + 52);
-            int charScale = Math.max(24, Math.min(36, sh / 7));
+            int charCenterX = Math.max(48, Math.min(76, sw / 8));
+            int charBottomY = Math.min(sh - 34, sh / 2 + 54);
+            int charScale = Math.max(22, Math.min(36, sh / 7));
             AbyssUiTheme.drawCharacterPreview(ctx, client, charCenterX, charBottomY, charScale, mouseX, mouseY);
         });
     }

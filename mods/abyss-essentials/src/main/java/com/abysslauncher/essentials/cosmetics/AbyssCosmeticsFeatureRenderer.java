@@ -373,6 +373,49 @@ public final class AbyssCosmeticsFeatureRenderer
         PlayerEntityModel model = getContextModel();
 
         // Render every equipped slot attached to its correct PlayerEntityModel bone
+        renderEquippedMap(matrices, vertexConsumers, light, model, equipped, custMap, isLocalPlayer, t);
+    }
+
+    /**
+     * Renders all locally equipped 3D .geo.json cosmetics directly onto a standalone
+     * PlayerEntityModel (used on Title Screen, Settings, World Hosting, and offline Studio
+     * whenever client.player == null).
+     */
+    public static void renderStandalonePreview(MatrixStack matrices, VertexConsumerProvider vertexConsumers,
+                                               PlayerEntityModel model, int light) {
+        if (model == null) return;
+        Map<String, String> equipped = new HashMap<>(ACTIVE_EQUIPPED);
+        String ovSlot = PREVIEW_OVERRIDE_SLOT;
+        String ovId = PREVIEW_OVERRIDE_ID;
+        if (ovSlot != null && ovId != null) {
+            equipped.put(ovSlot, ovId);
+        }
+        if (equipped.isEmpty()) return;
+        float t = (System.currentTimeMillis() % 100_000L) / 1000.0f;
+        renderEquippedMap(matrices, vertexConsumers, light, model, equipped, ACTIVE_CUSTOMIZATIONS, true, t);
+    }
+
+    /** Renders a single cosmetic's real textured 3D .geo.json model for Wardrobe Studio cards. */
+    public static boolean renderSingleCosmeticPreview(MatrixStack matrices, VertexConsumerProvider vertexConsumers,
+                                                      String cosmeticId, CosmeticCustomization cc, int light, float t) {
+        CosmeticsCatalog.CosmeticDef def = CosmeticsCatalog.findById(cosmeticId);
+        if (def == null) return false;
+        LoadedCosmetic loaded = MODEL_CACHE.getOrLoad(cosmeticId);
+        if (loaded == null || loaded.geometry().bones().isEmpty()) return false;
+        renderCosmetic(matrices, vertexConsumers, light, null, def, loaded,
+                cc != null ? cc : customizationFor(cosmeticId),
+                cc != null ? cc.animationPreset() : "idle", t);
+        return true;
+    }
+
+    /** Returns the cached loaded 3D model for auto-framing card previews. */
+    public static LoadedCosmetic getLoadedModel(String cosmeticId) {
+        return MODEL_CACHE.getOrLoad(cosmeticId);
+    }
+
+    private static void renderEquippedMap(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light,
+                                          PlayerEntityModel model, Map<String, String> equipped,
+                                          Map<String, CosmeticCustomization> custMap, boolean isLocalPlayer, float t) {
         for (var entry : equipped.entrySet()) {
             String slot = entry.getKey();
             String cid = entry.getValue();
@@ -382,7 +425,6 @@ public final class AbyssCosmeticsFeatureRenderer
             LoadedCosmetic loaded = MODEL_CACHE.getOrLoad(cid);
             if (loaded == null) continue;
 
-            // Low-detail Android mode skips heavy aura geometry if desired, keeps hats/wings/pets crisp
             if (LOW_DETAIL_MODE && "particles".equals(slot) && !isLocalPlayer) continue;
 
             CosmeticCustomization cc = custMap.getOrDefault(cid, customizationFor(cid));
@@ -392,10 +434,10 @@ public final class AbyssCosmeticsFeatureRenderer
         }
     }
 
-    private void renderCosmetic(MatrixStack ms, VertexConsumerProvider vcProvider, int light,
-                                PlayerEntityModel playerModel, CosmeticsCatalog.CosmeticDef def,
-                                LoadedCosmetic loaded, CosmeticCustomization cc,
-                                String animPreset, float t) {
+    private static void renderCosmetic(MatrixStack ms, VertexConsumerProvider vcProvider, int light,
+                                       PlayerEntityModel playerModel, CosmeticsCatalog.CosmeticDef def,
+                                       LoadedCosmetic loaded, CosmeticCustomization cc,
+                                       String animPreset, float t) {
         Identifier tex = resolveTexture(loaded.id());
         boolean useTranslucent = def.translucent() || loaded.material().isTranslucent();
         RenderLayer layer = useTranslucent
@@ -414,15 +456,17 @@ public final class AbyssCosmeticsFeatureRenderer
         AnimationClip clip = LOW_DETAIL_MODE ? null : loaded.clipForPreset(animPreset);
 
         ms.push();
-        // Attach to exact player skeleton part
-        switch (def.attachment()) {
-            case "head" -> playerModel.head.rotate(ms);
-            case "body", "body_orbit" -> playerModel.body.rotate(ms);
-            case "shoulder_right", "shoulder_left" -> {
-                float bob = (float) Math.sin(t * 2.4f + ("shoulder_left".equals(def.attachment()) ? 1.8f : 0f)) * 0.8f;
-                ms.translate(0f, bob / 16f, 0f);
+        // Attach to exact player skeleton part (skipped for standalone card previews where playerModel == null)
+        if (playerModel != null) {
+            switch (def.attachment()) {
+                case "head" -> playerModel.head.rotate(ms);
+                case "body", "body_orbit" -> playerModel.body.rotate(ms);
+                case "shoulder_right", "shoulder_left" -> {
+                    float bob = (float) Math.sin(t * 2.4f + ("shoulder_left".equals(def.attachment()) ? 1.8f : 0f)) * 0.8f;
+                    ms.translate(0f, bob / 16f, 0f);
+                }
+                default -> playerModel.body.rotate(ms);
             }
-            default -> playerModel.body.rotate(ms);
         }
         // Apply safe cosmetic scale around model anchor
         float sc = cc.scale();

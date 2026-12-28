@@ -116,13 +116,15 @@ public final class AccountSwitcherScreen extends Screen {
             PlayerHeadRenderer.draw(context, textRenderer, profileObj, active.getUsername(), portalHost,
                     left + 22, 49, 26, inWorld ? 1 : 2);
             String typeBadge = badgeOf(active.getAccountType());
-            context.drawTextWithShadow(textRenderer, active.getUsername() + "  [" + typeBadge + "]",
+            int maxActiveW = (right - left) - 180;
+            context.drawTextWithShadow(textRenderer,
+                    AbyssUiTheme.trimToWidth(textRenderer, active.getUsername() + "  [" + typeBadge + "]", Math.max(60, maxActiveW)),
                     left + 56, 46, 0xFFF2F2F2);
             context.drawTextWithShadow(textRenderer,
                     "UUID: " + AccountStore.shortUuid(activeUuid == null ? "" : activeUuid.toString()),
                     left + 56, 59, 0xFF3BA4FF);
             context.drawTextWithShadow(textRenderer,
-                    inWorld ? "Leave world before switching accounts." : "Ready to switch safely.",
+                    AbyssUiTheme.trimToWidth(textRenderer, inWorld ? "Leave world before switching." : "Ready to switch safely.", Math.max(60, maxActiveW)),
                     left + 56, 72, inWorld ? 0xFFFDE68A : 0xFF6CE889);
 
             if (ORIGINAL_BOOT_SESSION != null && !sameSession(active, ORIGINAL_BOOT_SESSION)) {
@@ -134,10 +136,12 @@ public final class AccountSwitcherScreen extends Screen {
         context.fill(left + 12, 98, right - 12, 134, 0xFF1E1E1E);
         context.fill(left + 12, 98, left + 15, 134, portalHost.isBlank() ? 0xFF4A4A4A : 0xFF3BA4FF);
         context.drawTextWithShadow(textRenderer,
-                portalHost.isBlank() ? "Abyss Portal: Not signed in" : "Abyss Portal: Connected (" + portalHost + ")",
+                AbyssUiTheme.trimToWidth(textRenderer,
+                        portalHost.isBlank() ? "Abyss Portal: Not signed in" : "Abyss Portal: " + portalHost,
+                        (right - left) - 42),
                 left + 22, 105, portalHost.isBlank() ? 0xFFA0A0A0 : 0xFFF2F2F2);
         context.drawTextWithShadow(textRenderer,
-                "Microsoft OAuth runs in Abyss Launcher — no passwords stored here.",
+                AbyssUiTheme.trimToWidth(textRenderer, "Microsoft OAuth runs in Abyss Launcher — no passwords stored.", (right - left) - 42),
                 left + 22, 118, 0xFF7D7D7D);
 
         // 3. Saved Local / Offline Profiles List
@@ -145,10 +149,11 @@ public final class AccountSwitcherScreen extends Screen {
         int maxRows = Math.max(0, (height - 46 - listTop) / 36);
         if (profiles.isEmpty()) {
             context.drawCenteredTextWithShadow(textRenderer,
-                    "No saved offline profiles yet. Add a username above.",
+                    AbyssUiTheme.trimToWidth(textRenderer, "No saved offline profiles yet.", (right - left) - 36),
                     width / 2, listTop + 14, 0xFF8C8C8C);
         } else {
             int y = listTop;
+            int maxRowW = Math.max(60, (right - left) - 160);
             for (int i = scroll; i < Math.min(profiles.size(), scroll + maxRows); i++) {
                 AccountStore.AccountEntry entry = profiles.get(i);
                 boolean isCurrent = active != null
@@ -162,9 +167,10 @@ public final class AccountSwitcherScreen extends Screen {
                 rowObj.addProperty("mcUuid", entry.uuid());
                 PlayerHeadRenderer.draw(context, textRenderer, rowObj, entry.username(), portalHost,
                         left + 20, y + 6, 20, isCurrent ? 2 : 0);
-                context.drawTextWithShadow(textRenderer, entry.username() + "  [OFFLINE]", left + 47, y + 5, 0xFFF2F2F2);
                 context.drawTextWithShadow(textRenderer,
-                        AccountStore.shortUuid(entry.uuid()) + " • " + AccountStore.formatLastUsed(entry.lastUsedMs()),
+                        AbyssUiTheme.trimToWidth(textRenderer, entry.username() + "  [OFFLINE]", maxRowW), left + 47, y + 5, 0xFFF2F2F2);
+                context.drawTextWithShadow(textRenderer,
+                        AbyssUiTheme.trimToWidth(textRenderer, AccountStore.shortUuid(entry.uuid()) + " • " + AccountStore.formatLastUsed(entry.lastUsedMs()), maxRowW),
                         left + 47, y + 17, 0xFFA0A0A0);
 
                 if (isCurrent) {

@@ -301,36 +301,36 @@ public final class WorldHostingScreen extends Screen {
                                   WorldHostingHelper.LocalWorldSnapshot local, int mx, int my) {
         // Row 1: Name
         drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, "Name", x + 8, y + 8, AbyssUiTheme.TEXT);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Name", Math.max(20, w - 108)), x + 8, y + 8, AbyssUiTheme.TEXT);
         AbyssUiTheme.drawBeveledBox(ctx, x + w - 98, y + 3, 92, 18,
                 AbyssUiTheme.INPUT_BG, 0xFF363636, 0xFF0A0A0A, AbyssUiTheme.BORDER_OUTER);
         y += 26;
 
         // Row 2: Game Mode dropdown
         drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, "Game Mode", x + 8, y + 8, AbyssUiTheme.TEXT);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Game Mode", Math.max(20, w - 108)), x + 8, y + 8, AbyssUiTheme.TEXT);
         AbyssUiTheme.drawDropdown(ctx, textRenderer, x + w - 98, y + 4, 92, 16, modeLabel(),
                 hit(mx, my, x + w - 98, y + 4, 92, 16));
         y += 26;
 
         // Row 3: Difficulty dropdown
         drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, "Difficulty", x + 8, y + 8, AbyssUiTheme.TEXT);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Difficulty", Math.max(20, w - 108)), x + 8, y + 8, AbyssUiTheme.TEXT);
         Difficulty diff = currentDifficulty();
         String diffLabel = diff.getName().substring(0, 1).toUpperCase() + diff.getName().substring(1);
         AbyssUiTheme.drawDropdown(ctx, textRenderer, x + w - 98, y + 4, 92, 16, diffLabel,
                 hit(mx, my, x + w - 98, y + 4, 92, 16));
         y += 26;
 
-        // Row 4: Cheats sliding toggle (exact Photo 2!)
+        // Row 4: Cheats sliding toggle
         drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, "Cheats", x + 8, y + 8, AbyssUiTheme.TEXT);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Cheats", Math.max(20, w - 46)), x + 8, y + 8, AbyssUiTheme.TEXT);
         AbyssUiTheme.drawToggleSwitch(ctx, x + w - 32, y + 6, allowCheats);
         y += 26;
 
         // Row 5: Privacy & Max Players
         drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, "Privacy", x + 8, y + 8, AbyssUiTheme.TEXT);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Privacy", Math.max(20, w - 108)), x + 8, y + 8, AbyssUiTheme.TEXT);
         AbyssUiTheme.drawDropdown(ctx, textRenderer, x + w - 98, y + 4, 92, 16, permission.displayLabel,
                 hit(mx, my, x + w - 98, y + 4, 92, 16));
         y += 26;
@@ -359,7 +359,7 @@ public final class WorldHostingScreen extends Screen {
         String portalHost = session.portalUri().getHost();
         int cap = Math.min(WorldHostingHelper.getMaxPlayers(), WorldHostingHelper.MAX_FREE_P2P_PLAYERS);
         drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, "Capacity: " + local.playerCount() + "/" + cap + " (Free P2P)", x + 8, y + 8, AbyssUiTheme.TEXT);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Capacity: " + local.playerCount() + "/" + cap + " (P2P)", Math.max(20, w - 76)), x + 8, y + 8, AbyssUiTheme.TEXT);
         AbyssUiTheme.drawButton(ctx, textRenderer, x + w - 66, y + 4, 60, 16, "Invite +",
                 hit(mx, my, x + w - 66, y + 4, 60, 16), true, true);
         y += 28;
@@ -389,7 +389,7 @@ public final class WorldHostingScreen extends Screen {
         AbyssUiTheme.drawSectionHeader(ctx, textRenderer, x, w, y, "Friend Worlds (" + totalInv + ")");
         y += 12;
         if (totalInv == 0 && lanGuests.isEmpty()) {
-            ctx.drawCenteredTextWithShadow(textRenderer, "No friend worlds or invites right now.",
+            ctx.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "No friend worlds right now.", w - 10),
                     x + w / 2, y + 18, AbyssUiTheme.TEXT_MUTED);
             return;
         }
@@ -420,7 +420,7 @@ public final class WorldHostingScreen extends Screen {
     private void renderGameRulesTab(DrawContext ctx, int x, int y, int w) {
         IntegratedServer srv = client != null ? client.getServer() : null;
         if (srv == null) {
-            ctx.drawCenteredTextWithShadow(textRenderer, "Open a singleplayer world to edit Game Rules.",
+            ctx.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Open a singleplayer world first.", w - 10),
                     x + w / 2, y + 40, AbyssUiTheme.TEXT_MUTED);
             return;
         }
@@ -434,7 +434,7 @@ public final class WorldHostingScreen extends Screen {
 
     private void drawRuleRow(DrawContext ctx, int x, int y, int w, String label, boolean on) {
         drawRowBg(ctx, x, y, w, 24);
-        ctx.drawTextWithShadow(textRenderer, label, x + 8, y + 8, AbyssUiTheme.TEXT);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, label, Math.max(20, w - 46)), x + 8, y + 8, AbyssUiTheme.TEXT);
         AbyssUiTheme.drawToggleSwitch(ctx, x + w - 32, y + 6, on);
     }
 
@@ -448,17 +448,17 @@ public final class WorldHostingScreen extends Screen {
                 : p2pMode == ConnectionDiagnostics.Mode.FAILED ? "P2P Unavailable"
                 : "Direct P2P + STUN (Free $0)";
         int hCol = p2pMode == ConnectionDiagnostics.Mode.FAILED ? 0xFFFF8D7D : AbyssUiTheme.STATUS_GREEN;
-        ctx.drawTextWithShadow(textRenderer, head, x + 8, y + 6, hCol);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, head, w - 16), x + 8, y + 6, hCol);
         String sub = p2pMode == ConnectionDiagnostics.Mode.FAILED
                 ? P2PConnectionManager.NO_FREE_RELAY_MESSAGE
                 : local.lanOpen() ? "LAN port :" + local.lanPort() + " • Auto-revokes on exit"
                 : "Host a world to enable Direct P2P or Tunnel DM.";
-        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, sub, w - 14),
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, sub, w - 16),
                 x + 8, y + 19, AbyssUiTheme.TEXT_MUTED);
         y += 40;
 
         // Free Tunnel + DM address box
-        ctx.drawTextWithShadow(textRenderer, "Free Tunnel / LAN Address (Optional Fallback):", x + 2, y, AbyssUiTheme.TEXT_MUTED);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Free Tunnel / LAN Address (Optional):", w - 4), x + 2, y, AbyssUiTheme.TEXT_MUTED);
         y += 12;
         AbyssUiTheme.drawBeveledBox(ctx, x, y, w, 20, AbyssUiTheme.INPUT_BG, 0xFF3A3A3A, 0xFF0A0A0A, AbyssUiTheme.BORDER_OUTER);
         y += 26;
@@ -474,7 +474,7 @@ public final class WorldHostingScreen extends Screen {
         y += 26;
 
         if (ServerJoinHelper.canReconnect()) {
-            AbyssUiTheme.drawButton(ctx, textRenderer, x, y, w, 18, "Reconnect Last: " + ServerJoinHelper.getLastAddress(),
+            AbyssUiTheme.drawButton(ctx, textRenderer, x, y, w, 18, AbyssUiTheme.trimToWidth(textRenderer, "Reconnect: " + ServerJoinHelper.getLastAddress(), w - 12),
                     hit(mx, my, x, y, w, 18), false, true);
         } else if (local.lanOpen()) {
             AbyssUiTheme.drawButton(ctx, textRenderer, x, y, w, 18, "Share Tunnel DM to All Friends",

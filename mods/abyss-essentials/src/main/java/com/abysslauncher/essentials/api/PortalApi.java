@@ -91,7 +91,8 @@ public final class PortalApi {
                                 code == 429 ? "Portal rate limit reached. Please wait." : "Portal temporarily unavailable (HTTP " + code + ")."));
                     }
                     if (code < 200 || code >= 300) {
-                        throw new CompletionException(new PortalException(code, "Portal request failed (HTTP " + code + ")."));
+                        String detail = extractErrorMessage(response.body(), code);
+                        throw new CompletionException(new PortalException(code, detail));
                     }
                     AUTH_EXPIRED.set(false);
                     try {
@@ -102,6 +103,26 @@ public final class PortalApi {
                         throw new CompletionException(new PortalException("Portal returned invalid JSON.", ex));
                     }
                 }).thenCompose(f -> f);
+    }
+
+    private static String extractErrorMessage(String rawBody, int code) {
+        if (rawBody != null && !rawBody.isBlank()) {
+            try {
+                JsonElement el = JsonParser.parseString(rawBody);
+                if (el.isJsonObject()) {
+                    var obj = el.getAsJsonObject();
+                    for (String key : new String[]{"error", "message"}) {
+                        if (obj.has(key) && obj.get(key).isJsonPrimitive()) {
+                            String msg = obj.get(key).getAsString().replaceAll("[\\r\\n\\t]", " ").trim();
+                            if (!msg.isEmpty()) {
+                                return msg.length() > 140 ? msg.substring(0, 140) : msg;
+                            }
+                        }
+                    }
+                }
+            } catch (RuntimeException ignored) {}
+        }
+        return "Portal request failed (HTTP " + code + ").";
     }
 
     private CompletableFuture<JsonElement> retryAfter(String method, String path, String jsonBody, int nextAttempt, long delayMs) {

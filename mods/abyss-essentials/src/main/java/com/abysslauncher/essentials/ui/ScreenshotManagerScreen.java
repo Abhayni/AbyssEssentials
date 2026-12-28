@@ -63,9 +63,15 @@ public final class ScreenshotManagerScreen extends Screen {
         this.screenshotsDir = client != null ? client.runDirectory.toPath().resolve("screenshots") : Path.of("screenshots");
         int center = width / 2;
 
-        searchField = new TextFieldWidget(textRenderer, Math.max(18, center - 186), 34, 132, 18, Text.literal("Search screenshots"));
+        int left = Math.max(12, width / 2 - 204);
+        int right = Math.min(width - 12, width / 2 + 204);
+        int closeW = 20, syncW = 38, folderW = 42, filterW = 50, sortW = 68;
+        int fixedRight = closeW + 3 + syncW + 3 + folderW + 3 + filterW + 3 + sortW + 4;
+        int searchW = Math.max(48, (right - left) - fixedRight);
+
+        searchField = new TextFieldWidget(textRenderer, left, 34, searchW, 18, Text.literal("Search screenshots"));
         searchField.setMaxLength(64);
-        searchField.setPlaceholder(Text.literal("Search name..."));
+        searchField.setPlaceholder(Text.literal("Search..."));
         searchField.setText(searchQuery);
         searchField.setChangedListener(text -> {
             searchQuery = text == null ? "" : text;
@@ -74,35 +80,40 @@ public final class ScreenshotManagerScreen extends Screen {
         });
         addDrawableChild(searchField);
 
+        int bx = left + searchW + 4;
         sortButton = ButtonWidget.builder(Text.literal("Sort: " + sortMode.label), b -> {
             sortMode = sortMode.next();
             b.setMessage(Text.literal("Sort: " + sortMode.label));
             page = 0;
             reloadEntries();
-        }).dimensions(center - 50, 34, 78, 18).build();
+        }).dimensions(bx, 34, sortW, 18).build();
         addDrawableChild(sortButton);
+        bx += sortW + 3;
 
         filterButton = ButtonWidget.builder(Text.literal(filterLabel()), b -> {
             favoritesOnly = !favoritesOnly;
             b.setMessage(Text.literal(filterLabel()));
             page = 0;
             reloadEntries();
-        }).dimensions(center + 32, 34, 58, 18).build();
+        }).dimensions(bx, 34, filterW, 18).build();
         addDrawableChild(filterButton);
+        bx += filterW + 3;
 
         openFolderButton = ButtonWidget.builder(Text.literal("Folder"), b -> openDirectory())
-                .dimensions(center + 94, 34, 46, 18).build();
+                .dimensions(bx, 34, folderW, 18).build();
         addDrawableChild(openFolderButton);
+        bx += folderW + 3;
 
         refreshButton = ButtonWidget.builder(Text.literal("Sync"), b -> {
             reloadEntries();
             notice = "Refreshed " + entries.size() + " screenshot(s).";
             error = "";
-        }).dimensions(center + 144, 34, 42, 18).build();
+        }).dimensions(bx, 34, syncW, 18).build();
         addDrawableChild(refreshButton);
+        bx += syncW + 3;
 
         closeButton = ButtonWidget.builder(Text.literal("X"), b -> close())
-                .dimensions(Math.min(width - 28, center + 190), 34, 20, 18).build();
+                .dimensions(bx, 34, closeW, 18).build();
         addDrawableChild(closeButton);
 
         renameField = new TextFieldWidget(textRenderer, Math.max(18, center - 170), height - 56, 186, 18, Text.literal("Rename screenshot"));

@@ -7,3 +7,5 @@ release/
 **/.gradle-home/
 **/build/
 work/
+tools/windows-setup/*.exe
+tools/windows-setup/assets/*.jar

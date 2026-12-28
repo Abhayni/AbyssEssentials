@@ -180,30 +180,153 @@ public final class AbyssUiTheme {
     }
 
     /**
-     * Renders the standing player character on the left side of the menus:
+     * Renders a TRUE 3D standing player character on the left side of the menus:
      * - In-game (client.player != null): live 3D player entity rotating toward cursor!
-     * - Title Screen (client.player == null): crisp full-body Minecraft skin sprite with idle sway.
+     * - Title Screen / Offline (client.player == null): real 3D PlayerEntityModel (wide/slim)
+     *   with smooth idle sway, head mouse-tracking, AND all equipped .geo.json 3D cosmetics!
      */
     public static void drawCharacterPreview(DrawContext ctx, MinecraftClient client,
                                             int centerX, int bottomY, int scale, int mouseX, int mouseY) {
+        drawCharacterPreview(ctx, client, centerX, bottomY, scale, mouseX, mouseY, Float.NaN);
+    }
+
+    public static void drawCharacterPreview(DrawContext ctx, MinecraftClient client,
+                                            int centerX, int bottomY, int scale,
+                                            int mouseX, int mouseY, float overrideYawDeg) {
         if (client == null) return;
         if (client.player != null && client.world != null) {
             try {
-                int boxW = scale * 2 + 24;
-                int boxH = scale * 3 + 20;
+                int boxW = scale * 2 + 28;
+                int boxH = scale * 3 + 22;
                 int x1 = centerX - boxW / 2;
                 int y1 = bottomY - boxH;
-                InventoryScreen.drawEntity(ctx, x1, y1, x1 + boxW, bottomY,
-                        scale, 0.0625f, (float) mouseX, (float) mouseY, client.player);
+                float savedYaw = client.player.bodyYaw, savedHead = client.player.headYaw, savedBody = client.player.getYaw();
+                try {
+                    if (!Float.isNaN(overrideYawDeg)) {
+                        client.player.bodyYaw = overrideYawDeg;
+                        client.player.headYaw = overrideYawDeg;
+                        client.player.setYaw(overrideYawDeg);
+                    }
+                    InventoryScreen.drawEntity(ctx, x1, y1, x1 + boxW, bottomY,
+                            scale, 0.0625f, Float.isNaN(overrideYawDeg) ? (float) mouseX : centerX,
+                            Float.isNaN(overrideYawDeg) ? (float) mouseY : (bottomY - scale * 1.3f), client.player);
+                } finally {
+                    if (!Float.isNaN(overrideYawDeg)) {
+                        client.player.bodyYaw = savedYaw;
+                        client.player.headYaw = savedHead;
+                        client.player.setYaw(savedBody);
+                    }
+                }
                 return;
             } catch (RuntimeException ignored) {
-                // Fall through cleanly to 2D skin preview on headless/restricted renderers.
+                // Fall through cleanly to standalone 3D PlayerEntityModel.
             }
         }
-        drawSkinStandee(ctx, client.getSession(), centerX, bottomY, Math.max(2, scale / 10));
+        try {
+            drawStandalone3DPlayer(ctx, client.getSession(), centerX, bottomY, scale, mouseX, mouseY, overrideYawDeg);
+        } catch (RuntimeException ignored) {
+            drawSkinStandee(ctx, client.getSession(), centerX, bottomY, Math.max(2, scale / 10));
+        }
     }
 
-    /** Draws a crisp pixel-perfect full-body standing character from the active session's SkinTextures. */
+    private static net.minecraft.client.render.entity.model.PlayerEntityModel cachedWideModel;
+    private static net.minecraft.client.render.entity.model.PlayerEntityModel cachedSlimModel;
+
+    private static void drawStandalone3DPlayer(DrawContext ctx, Session session, int centerX, int bottomY,
+                                               int scale, int mouseX, int mouseY, float overrideYawDeg) {
+        UUID uuid = (session != null && session.getUuidOrNull() != null)
+                ? session.getUuidOrNull()
+                : UUID.nameUUIDFromBytes("OfflinePlayer:Steve".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        SkinTextures skin = DefaultSkinHelper.getSkinTextures(uuid);
+        boolean slim = skin.model() == SkinTextures.Model.SLIM;
+        var model = getStandaloneModel(slim);
+
+        float t = (System.currentTimeMillis() % 100_000L) / 1000.0f;
+        float swayYaw = (float) Math.sin(t * 0.9f) * 14f;
+        float relX = Math.max(-1f, Math.min(1f, (mouseX - centerX) / 90f));
+        float relY = Math.max(-1f, Math.min(1f, (mouseY - (bottomY - scale * 1.6f)) / 90f));
+        float bodyYaw = Float.isNaN(overrideYawDeg) ? (swayYaw + relX * 18f) : overrideYawDeg;
+
+        // Subtle idle pose + mouse-tracking head
+        model.head.yaw = Float.isNaN(overrideYawDeg) ? (relX * 0.35f) : 0f;
+        model.head.pitch = Float.isNaN(overrideYawDeg) ? (relY * 0.22f) : 0f;
+        model.hat.copyTransform(model.head);
+        model.body.yaw = 0f;
+        model.body.pitch = 0f;
+        model.jacket.copyTransform(model.body);
+        float armSwing = (float) Math.sin(t * 1.6f) * 0.06f;
+        model.rightArm.pitch = armSwing;
+        model.leftArm.pitch = -armSwing;
+        model.rightArm.roll = 0.05f + (float) Math.sin(t * 1.1f) * 0.02f;
+        model.leftArm.roll = -0.05f - (float) Math.sin(t * 1.1f) * 0.02f;
+        model.rightSleeve.copyTransform(model.rightArm);
+        model.leftSleeve.copyTransform(model.leftArm);
+        model.rightLeg.pitch = 0f;
+        model.leftLeg.pitch = 0f;
+        model.rightPants.copyTransform(model.rightLeg);
+        model.leftPants.copyTransform(model.leftLeg);
+
+        // Soft ground shadow oval under feet
+        int shadowW = Math.max(20, Math.round(scale * 1.25f));
+        ctx.fill(centerX - shadowW / 2, bottomY - 2, centerX + shadowW / 2, bottomY + 2, 0x55000000);
+
+        ctx.draw();
+        net.minecraft.client.render.DiffuseLighting.method_34742();
+        var ms = ctx.getMatrices();
+        ms.push();
+        float bobPx = (float) Math.sin(t * 1.8f) * 1.2f;
+        ms.translate(centerX, bottomY - scale * 1.52f + bobPx, 120f);
+        ms.scale(scale, scale, scale);
+        ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(180f + bodyYaw));
+        ms.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotationDegrees(-6f));
+
+        final int fullLight = 0x00F000F0;
+        final int overlay = net.minecraft.client.render.OverlayTexture.DEFAULT_UV;
+        final Identifier tex = skin.texture();
+        ctx.draw(vertexConsumers -> {
+            var vc = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(tex));
+            model.head.render(ms, vc, fullLight, overlay);
+            model.hat.render(ms, vc, fullLight, overlay);
+            model.body.render(ms, vc, fullLight, overlay);
+            model.jacket.render(ms, vc, fullLight, overlay);
+            model.rightArm.render(ms, vc, fullLight, overlay);
+            model.rightSleeve.render(ms, vc, fullLight, overlay);
+            model.leftArm.render(ms, vc, fullLight, overlay);
+            model.leftSleeve.render(ms, vc, fullLight, overlay);
+            model.rightLeg.render(ms, vc, fullLight, overlay);
+            model.rightPants.render(ms, vc, fullLight, overlay);
+            model.leftLeg.render(ms, vc, fullLight, overlay);
+            model.leftPants.render(ms, vc, fullLight, overlay);
+
+            // Render ALL equipped 3D .geo.json cosmetics live on the Title Screen character!
+            com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer
+                    .renderStandalonePreview(ms, vertexConsumers, model, fullLight);
+        });
+        ctx.draw();
+        ms.pop();
+        net.minecraft.client.render.DiffuseLighting.enableGuiDepthLighting();
+    }
+
+    private static net.minecraft.client.render.entity.model.PlayerEntityModel getStandaloneModel(boolean slim) {
+        if (slim) {
+            if (cachedSlimModel == null) {
+                var md = net.minecraft.client.render.entity.model.PlayerEntityModel
+                        .getTexturedModelData(net.minecraft.client.model.Dilation.NONE, true);
+                cachedSlimModel = new net.minecraft.client.render.entity.model.PlayerEntityModel(
+                        net.minecraft.client.model.TexturedModelData.of(md, 64, 64).createModel(), true);
+            }
+            return cachedSlimModel;
+        }
+        if (cachedWideModel == null) {
+            var md = net.minecraft.client.render.entity.model.PlayerEntityModel
+                    .getTexturedModelData(net.minecraft.client.model.Dilation.NONE, false);
+            cachedWideModel = new net.minecraft.client.render.entity.model.PlayerEntityModel(
+                    net.minecraft.client.model.TexturedModelData.of(md, 64, 64).createModel(), false);
+        }
+        return cachedWideModel;
+    }
+
+    /** Fallback 2D skin sprite (only reached if 3D GUI pipeline throws on a restricted renderer). */
     private static void drawSkinStandee(DrawContext ctx, Session session, int centerX, int bottomY, int px) {
         UUID uuid = (session != null && session.getUuidOrNull() != null)
                 ? session.getUuidOrNull() : UUID.nameUUIDFromBytes("OfflinePlayer:Steve".getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -211,43 +334,19 @@ public final class AbyssUiTheme {
         Identifier tex = skin.texture();
         boolean slim = skin.model() == SkinTextures.Model.SLIM;
         int armW = slim ? 3 : 4;
-
-        // Soft ground shadow oval
         int shadowW = 14 * px;
         ctx.fill(centerX - shadowW / 2, bottomY - px, centerX + shadowW / 2, bottomY + px, 0x55000000);
-
-        // Subtle idle breathing bob
         int bob = (int) Math.round(Math.sin(System.currentTimeMillis() / 900.0) * (px * 0.35));
         int base = bottomY - 2 * px + bob;
-
-        int legH = 12 * px;
-        int bodyH = 12 * px;
-        int headS = 8 * px;
-        int legY = base - legH;
-        int bodyY = legY - bodyH;
-        int headY = bodyY - headS;
-
-        // Right & Left legs (front faces from 64x64 MC skin)
+        int legH = 12 * px, bodyH = 12 * px, headS = 8 * px;
+        int legY = base - legH, bodyY = legY - bodyH, headY = bodyY - headS;
         drawSkinPart(ctx, tex, centerX - 4 * px, legY, 4 * px, legH, 4, 20, 4, 12);
-        drawSkinPart(ctx, tex, centerX,          legY, 4 * px, legH, 20, 52, 4, 12);
-        // Leg outer layer
-        drawSkinPart(ctx, tex, centerX - 4 * px, legY, 4 * px, legH, 4, 36, 4, 12);
-        drawSkinPart(ctx, tex, centerX,          legY, 4 * px, legH, 4, 52, 4, 12);
-
-        // Torso + jacket layer
+        drawSkinPart(ctx, tex, centerX, legY, 4 * px, legH, 20, 52, 4, 12);
         drawSkinPart(ctx, tex, centerX - 4 * px, bodyY, 8 * px, bodyH, 20, 20, 8, 12);
-        drawSkinPart(ctx, tex, centerX - 4 * px, bodyY, 8 * px, bodyH, 20, 36, 8, 12);
-
-        // Arms + sleeve layers
         int awPx = armW * px;
         drawSkinPart(ctx, tex, centerX - 4 * px - awPx, bodyY, awPx, bodyH, 44, 20, armW, 12);
-        drawSkinPart(ctx, tex, centerX + 4 * px,        bodyY, awPx, bodyH, 36, 52, armW, 12);
-        drawSkinPart(ctx, tex, centerX - 4 * px - awPx, bodyY, awPx, bodyH, 44, 36, armW, 12);
-        drawSkinPart(ctx, tex, centerX + 4 * px,        bodyY, awPx, bodyH, 52, 52, armW, 12);
-
-        // Head + hat layer
+        drawSkinPart(ctx, tex, centerX + 4 * px, bodyY, awPx, bodyH, 36, 52, armW, 12);
         drawSkinPart(ctx, tex, centerX - 4 * px, headY, headS, headS, 8, 8, 8, 8);
-        drawSkinPart(ctx, tex, centerX - 4 * px, headY, headS, headS, 40, 8, 8, 8);
     }
 
     private static void drawSkinPart(DrawContext ctx, Identifier tex,

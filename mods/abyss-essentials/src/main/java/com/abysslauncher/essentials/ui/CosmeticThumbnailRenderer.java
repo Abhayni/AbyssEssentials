@@ -1,21 +1,24 @@
 package com.abysslauncher.essentials.ui;
 
-import com.abysslauncher.essentials.cosmetics.CosmeticModelCache;
+import com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer;
+import com.abysslauncher.essentials.cosmetics.CosmeticCustomization;
 import com.abysslauncher.essentials.cosmetics.CosmeticModelData.BoneDef;
 import com.abysslauncher.essentials.cosmetics.CosmeticModelData.CubeDef;
 import com.abysslauncher.essentials.cosmetics.CosmeticModelData.LoadedCosmetic;
 import com.abysslauncher.essentials.cosmetics.CosmeticsCatalog;
-import java.util.Comparator;
-import java.util.List;
+import com.abysslauncher.essentials.cosmetics.CosmeticsManager;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.DiffuseLighting;
+import net.minecraft.util.math.RotationAxis;
 
 /**
- * Renders live isometric 3D projections directly from each cosmetic's REAL .geo.json
- * bone/cube hierarchy inside every card of the 105-item Wardrobe grid — ZERO flat PNGs,
- * ZERO static screenshots, works identically on PC and Android Java launchers!
+ * Renders TRUE 3D lit, textured, animated Blockbench .geo.json cosmetic models directly
+ * inside every card of the 105-item Wardrobe Studio grid using DrawContext.draw() +
+ * MatrixStack + real 64x64 painterly PNG textures!
+ * Includes a subtle rarity-tinted pedestal glow ring and automatic bounding-box framing.
  */
 public final class CosmeticThumbnailRenderer {
-    private static final CosmeticModelCache PREVIEW_CACHE = new CosmeticModelCache(CosmeticModelCache.DEFAULT_MAX_MODELS);
+    private static final int FULL_LIGHT = 0x00F000F0;
 
     private CosmeticThumbnailRenderer() {}
 
@@ -26,23 +29,26 @@ public final class CosmeticThumbnailRenderer {
 
     public static void drawCardPreview(DrawContext ctx, CosmeticsCatalog.CosmeticDef def,
                                        String tintId, int cx, int cy, float yawDeg) {
+        drawCardPreview(ctx, def, AbyssCosmeticsFeatureRenderer.customizationFor(def != null ? def.id() : null).withTint(tintId),
+                cx, cy, yawDeg, 26f);
+    }
+
+    public static void drawCardPreview(DrawContext ctx, CosmeticsCatalog.CosmeticDef def,
+                                       CosmeticCustomization cc, int cx, int cy, float yawDeg, float targetPx) {
         if (def == null) return;
-        int p = CosmeticsCatalog.primaryColorFor(def, tintId);
-        int a = CosmeticsCatalog.accentColorFor(def, tintId);
-        int sec = darken(p, 0.55f);
+        int rarCol = CosmeticsManager.rarityColor(def.rarity());
+        int glowDim = (rarCol & 0x00FFFFFF) | 0x26000000;
+        int glowMid = (rarCol & 0x00FFFFFF) | 0x44000000;
 
-        // Subtle pedestal disc under every 3D preview
-        ctx.fill(cx - 14, cy + 12, cx + 14, cy + 14, 0x66000000);
-        ctx.fill(cx - 11, cy + 11, cx + 11, cy + 12, 0x4438BDF8);
+        // Soft glowing showcase pedestal floor directly under the 3D model
+        ctx.fill(cx - 16, cy + 11, cx + 16, cy + 15, 0x55000000);
+        ctx.fill(cx - 13, cy + 10, cx + 13, cy + 13, glowDim);
+        ctx.fill(cx - 9, cy + 11, cx + 9, cy + 12, glowMid);
 
-        LoadedCosmetic loaded = PREVIEW_CACHE.getOrLoad(def.id());
-        if (loaded == null || loaded.geometry().bones().isEmpty()) {
-            // Safe fallback silhouette when asset is missing
-            drawIsoBox(ctx, cx, cy + 4, 9, 9, brighten(p, 1.15f), p, sec);
-            return;
-        }
+        LoadedCosmetic loaded = AbyssCosmeticsFeatureRenderer.getLoadedModel(def.id());
+        if (loaded == null || loaded.geometry().bones().isEmpty()) return;
 
-        // Compute bounding box of the real 3D model so every cosmetic auto-frames nicely
+        // Auto-frame exact 3D bounding box so every hat, sword, wing pair, pet & aura fills its card cleanly
         float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
         float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
         float minZ = Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
@@ -56,72 +62,37 @@ public final class CosmeticThumbnailRenderer {
                 maxZ = Math.max(maxZ, c.origin().z() + c.size().z());
             }
         }
-        float midX = (minX + maxX) * 0.5f;
-        float midY = (minY + maxY) * 0.5f;
-        float midZ = (minZ + maxZ) * 0.5f;
-        float span = Math.max(8f, Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ)));
-        float scale = 28.0f / span;
+        float midX = (minX + maxX) * 0.5f / 16f;
+        float midY = (minY + maxY) * 0.5f / 16f;
+        float midZ = (minZ + maxZ) * 0.5f / 16f;
+        float span = Math.max(7f, Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ)));
+        float scale = (targetPx * 16f) / span;
+        float baseYaw = ("wings".equals(def.slot()) || "back".equals(def.slot()) || "cape".equals(def.slot()))
+                ? 22f : 152f;
+        float t = (System.currentTimeMillis() % 100_000L) / 1000.0f;
 
-        double rad = Math.toRadians(yawDeg + ("wings".equals(def.slot()) || "back".equals(def.slot()) || "cape".equals(def.slot()) ? 158f : 28f));
-        float cos = (float) Math.cos(rad);
-        float sin = (float) Math.sin(rad);
-
-        record ProjectedCube(float depth, int sx, int sy, int hw, int hh, int topCol, int frontCol, int sideCol) {}
-        java.util.ArrayList<ProjectedCube> proj = new java.util.ArrayList<>(16);
-
-        for (BoneDef b : loaded.geometry().bones()) {
-            for (CubeDef c : b.cubes()) {
-                float cx3 = (c.origin().x() + c.size().x() * 0.5f) - midX;
-                float cy3 = (c.origin().y() + c.size().y() * 0.5f) - midY;
-                float cz3 = (c.origin().z() + c.size().z() * 0.5f) - midZ;
-
-                float rx = cx3 * cos - cz3 * sin;
-                float rz = cx3 * sin + cz3 * cos;
-
-                int sx = cx + Math.round(rx * scale);
-                int sy = cy + Math.round((cy3 + rz * 0.14f) * scale);
-                float projW = (Math.abs(c.size().x() * cos) + Math.abs(c.size().z() * sin)) * 0.5f * scale;
-                int hw = Math.max(1, Math.round(projW));
-                int hh = Math.max(1, Math.round(c.size().y() * 0.5f * scale));
-
-                int baseCol = c.emissive() ? brighten(a, 1.25f)
-                        : (c.north().u() >= 32f ? a
-                        : (c.north().v() >= 32f ? sec : p));
-                proj.add(new ProjectedCube(rz, sx, sy, hw, hh, brighten(baseCol, 1.18f), baseCol, darken(baseCol, 0.70f)));
-            }
-        }
-        proj.sort(Comparator.comparingDouble(ProjectedCube::depth));
-        for (ProjectedCube pc : proj) {
-            int l = pc.sx - pc.hw, r = pc.sx + pc.hw;
-            int t = pc.sy - pc.hh, bt = pc.sy + pc.hh;
-            ctx.fill(l, t, r, Math.min(bt, t + 1), pc.topCol);
-            ctx.fill(l, t, Math.max(l + 1, r - 1), bt, pc.frontCol);
-            if (r - l >= 2) ctx.fill(r - 1, t, r, bt, pc.sideCol);
+        try {
+            ctx.draw();
+            DiffuseLighting.method_34742();
+            var ms = ctx.getMatrices();
+            ms.push();
+            ms.translate(cx, cy, 110f);
+            ms.scale(scale, scale, scale);
+            ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-14f));
+            ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(baseYaw + yawDeg));
+            ms.translate(-midX, -midY, -midZ);
+            final CosmeticCustomization previewCc = (cc != null ? cc : CosmeticCustomization.DEFAULT).withScale(1.0f);
+            ctx.draw(vertexConsumers -> AbyssCosmeticsFeatureRenderer.renderSingleCosmeticPreview(
+                    ms, vertexConsumers, def.id(), previewCc, FULL_LIGHT, t));
+            ctx.draw();
+            ms.pop();
+            DiffuseLighting.enableGuiDepthLighting();
+        } catch (RuntimeException ignored) {
+            // Safe no-crash fallback if GUI 3D context is unavailable
         }
     }
 
     public static void clearCache() {
-        PREVIEW_CACHE.clear();
-    }
-
-    private static void drawIsoBox(DrawContext ctx, int cx, int cy, int halfW, int h, int top, int front, int side) {
-        int left = cx - halfW, right = cx + halfW, topY = cy - h;
-        ctx.fill(left, topY, right, topY + 2, top);
-        ctx.fill(left, topY + 2, right - 2, cy, front);
-        ctx.fill(right - 2, topY + 2, right, cy, side);
-    }
-
-    private static int darken(int argb, float f) {
-        int r = Math.max(0, Math.round(((argb >> 16) & 0xFF) * f));
-        int g = Math.max(0, Math.round(((argb >> 8) & 0xFF) * f));
-        int b = Math.max(0, Math.round((argb & 0xFF) * f));
-        return 0xFF000000 | (r << 16) | (g << 8) | b;
-    }
-
-    private static int brighten(int argb, float f) {
-        int r = Math.min(255, Math.round(((argb >> 16) & 0xFF) * f));
-        int g = Math.min(255, Math.round(((argb >> 8) & 0xFF) * f));
-        int b = Math.min(255, Math.round((argb & 0xFF) * f));
-        return 0xFF000000 | (r << 16) | (g << 8) | b;
+        AbyssCosmeticsFeatureRenderer.releaseCaches();
     }
 }

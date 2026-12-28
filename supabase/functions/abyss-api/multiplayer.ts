@@ -403,7 +403,7 @@ export async function handleMultiplayerRoute(ctx: MpCtx): Promise<Response | nul
     const existing = await db("party_members", { user_id: `eq.${me.id}`, select: "party_id", limit: "1" });
     if (!existing[0]) {
       const p = (await db("parties", {}, "POST", { leader_uid: me.id, expires_at: new Date(Date.now() + 4 * 3600_000).toISOString() }, "return=representation"))[0];
-      await db("party_members", {}, "POST", { party_id: p.id, user_id: me.id }, "return=minimal");
+      await db("party_members", {}, "POST", { party_id: p.id, user_id: me.id }, "resolution=ignore-duplicates,return=minimal");
       return response(await partySnapshot(), 201, cors);
     }
     return response(await partySnapshot(), 200, cors);

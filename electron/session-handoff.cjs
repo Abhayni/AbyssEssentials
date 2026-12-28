@@ -2,7 +2,7 @@ const fs = require('fs')
 const net = require('net')
 const path = require('path')
 
-const DEFAULT_PORTAL_URL = 'https://abyss-launcher.cloud.run'
+const DEFAULT_PORTAL_URL = 'https://pxevwfkhrlesfsllsoqm.supabase.co/functions/v1/abyss-api'
 const MAX_TOKEN_LEN = 8192
 
 function parseHttpsUrl(value) {

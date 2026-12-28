@@ -14,17 +14,16 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 
 /**
  * Abyss Wardrobe & Live 3D Cosmetic Studio (105 unique free 3D cosmetics across 10 categories).
- * Features:
- *   - Real .geo.json 3D card projections + search + category + rarity filter
- *   - Live 3D player preview with drag-to-rotate, zoom in/out, reset, Front/Back
- *   - Individual cosmetic spin preview, idle/special animation toggle, preview-before-equip
- *   - Customization: color tint, material variant, safe scale (0.75-1.25), particle %, Low-Detail mode
+ * Polished matte-charcoal layout with ZERO overlapping text across compact & wide GUI scales:
+ *   - Real lit textured 3D .geo.json models inside every Wardrobe card (with rarity pedestal glow!)
+ *   - Real 3D rotating player wearing ALL equipped 3D cosmetics (works BOTH in-game & from Title Screen!)
+ *   - Drag-to-rotate, zoom in/out, reset, Front/Back, idle/special anim preview, preview-before-equip
+ *   - Customization: color tint, material variant, safe scale (0.75-1.25), particle %, LOD toggle
  *   - Equipped summary & saved multi-slot loadouts (Save / Wear / Delete)
  */
 public final class CosmeticsScreen extends Screen {
@@ -38,24 +37,24 @@ public final class CosmeticsScreen extends Screen {
             {"cape", "Capes"},
             {"particles", "Auras"},
             {"helmet", "Helmets"},
-            {"companion", "Companions"},
+            {"companion", "Comp."},
             {"head", "Special"},
-            {"favs", "Favorites"}
+            {"favs", "Favs"}
     };
 
     private final PortalSession session;
     private final CosmeticsApi cosmeticsApi;
     private final Screen parent;
 
-    private String topSection = "cosmetics"; // outfits | emotes | cosmetics | loadouts
+    private String topSection = "cosmetics";
     private String category = "all";
-    private int rarityIndex = 0; // index into CosmeticsCatalog.RARITIES
+    private int rarityIndex = 0;
     private String searchQuery = "";
     private String selectedId = "hat_abyss_cap";
     private int outfitIndex = 0;
     private boolean backView = false;
     private boolean previewOnly = false;
-    private boolean spinCards = false;
+    private boolean spinCards = true;
     private boolean specialAnimPreview = false;
     private float previewYawDeg = 0f;
     private float previewZoom = 1.0f;
@@ -64,6 +63,10 @@ public final class CosmeticsScreen extends Screen {
     private int scrollRow = 0;
     private String notice = "";
     private TextFieldWidget searchField;
+
+    // Cached dynamic layout metrics (shared strictly between render & mouseClicked)
+    private int pad, panelW, panelH, leftW, rightW, centerX, centerW, rightX;
+    private int searchBoxX, searchBoxW, rarityBtnX, rarityBtnW, freeTagX;
 
     public CosmeticsScreen(PortalSession session) {
         this(session, "cosmetics", null);
@@ -85,24 +88,39 @@ public final class CosmeticsScreen extends Screen {
         AbyssCosmeticsFeatureRenderer.LOADOUT_STORE.load();
     }
 
+    private void computeLayout() {
+        pad = 6;
+        panelW = width - pad * 2;
+        panelH = height - pad * 2;
+        leftW = Math.min(82, Math.max(66, panelW / 5));
+        rightW = Math.min(184, Math.max(132, (panelW - leftW) * 38 / 100));
+        centerX = pad + leftW + 4;
+        centerW = panelW - leftW - rightW - 8;
+        rightX = centerX + centerW + 4;
+
+        // Guaranteed non-overlapping header strip: [Title]  [Search Box]  [Rarity]  [FREE]
+        int freeW = textRenderer.getWidth("FREE") + 10;
+        freeTagX = centerX + centerW - freeW - 4;
+        rarityBtnW = 38;
+        rarityBtnX = freeTagX - rarityBtnW - 4;
+        int titleRight = centerX + 46;
+        searchBoxX = titleRight + 4;
+        searchBoxW = Math.max(28, rarityBtnX - searchBoxX - 4);
+    }
+
     @Override
     protected void init() {
-        int pad = 6;
-        int w = width - pad * 2;
-        int leftW = Math.min(88, Math.max(72, w / 5));
-        int rightW = Math.min(188, Math.max(134, (w - leftW) * 40 / 100));
-        int centerX = pad + leftW + 4;
-        int centerW = w - leftW - rightW - 8;
-
-        searchField = new TextFieldWidget(textRenderer, centerX + 64, pad + 5, Math.max(48, centerW - 166), 14, Text.literal("Search"));
+        computeLayout();
+        searchField = new TextFieldWidget(textRenderer, searchBoxX + 3, pad + 6, Math.max(22, searchBoxW - 6), 12, Text.literal("Search"));
         searchField.setDrawsBackground(false);
         searchField.setMaxLength(32);
         searchField.setText(searchQuery);
-        searchField.setPlaceholder(Text.literal("Search 105..."));
+        searchField.setPlaceholder(Text.literal("Search..."));
         searchField.setChangedListener(t -> { searchQuery = t == null ? "" : t; scrollRow = 0; });
+        searchField.visible = searchBoxW >= 36;
         addDrawableChild(searchField);
 
-        addDrawableChild(AbyssButton.icon(pad + w - 20, pad + 4, 16, AbyssUiTheme.Icon.CLOSE, b -> close()));
+        addDrawableChild(AbyssButton.icon(pad + panelW - 20, pad + 4, 16, AbyssUiTheme.Icon.CLOSE, b -> close()));
     }
 
     @Override
@@ -122,47 +140,39 @@ public final class CosmeticsScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.renderBackground(ctx, mouseX, mouseY, delta);
+        computeLayout();
         ctx.fill(0, 0, width, height, 0xFF0E0E10);
 
-        int pad = 6;
-        int panelX = pad, panelY = pad;
-        int panelW = width - pad * 2, panelH = height - pad * 2;
-        int leftW = Math.min(88, Math.max(72, panelW / 5));
-        int rightW = Math.min(188, Math.max(134, (panelW - leftW) * 40 / 100));
-        int centerX = panelX + leftW + 4;
-        int centerW = panelW - leftW - rightW - 8;
-        int rightX = centerX + centerW + 4;
+        AbyssUiTheme.drawPanel(ctx, pad, pad, leftW, panelH, 0xFF171719);
+        AbyssUiTheme.drawPanel(ctx, centerX, pad, centerW, panelH, 0xFF141416);
+        AbyssUiTheme.drawPanel(ctx, rightX, pad, rightW, panelH, 0xFF171719);
 
-        AbyssUiTheme.drawPanel(ctx, panelX, panelY, leftW, panelH, 0xFF171719);
-        AbyssUiTheme.drawPanel(ctx, centerX, panelY, centerW, panelH, 0xFF141416);
-        AbyssUiTheme.drawPanel(ctx, rightX, panelY, rightW, panelH, 0xFF171719);
+        ctx.fill(pad + 1, pad + 23, pad + leftW - 1, pad + 24, 0xFF2B2B2E);
+        ctx.fill(centerX + 1, pad + 23, centerX + centerW - 1, pad + 24, 0xFF2B2B2E);
+        ctx.fill(rightX + 1, pad + 23, rightX + rightW - 1, pad + 24, 0xFF2B2B2E);
 
-        ctx.fill(panelX + 1, panelY + 23, panelX + leftW - 1, panelY + 24, 0xFF2B2B2E);
-        ctx.fill(centerX + 1, panelY + 23, centerX + centerW - 1, panelY + 24, 0xFF2B2B2E);
-        ctx.fill(rightX + 1, panelY + 23, rightX + rightW - 1, panelY + 24, 0xFF2B2B2E);
+        renderLeftSidebar(ctx, pad, pad, leftW, panelH);
 
-        renderLeftSidebar(ctx, panelX, panelY, leftW, panelH);
-
-        // Center top header: title + search + rarity filter + FREE pill
+        // Clean non-overlapping center header
         String headerTitle = switch (topSection) {
             case "outfits" -> "Outfits";
             case "emotes" -> "Emotes";
-            case "loadouts" -> "Loadouts";
+            case "loadouts" -> "Saved";
             default -> "Studio";
         };
-        ctx.drawTextWithShadow(textRenderer, headerTitle, centerX + 8, panelY + 8, AbyssUiTheme.TEXT);
-        AbyssUiTheme.drawBeveledBox(ctx, centerX + 60, panelY + 4, Math.max(52, centerW - 160), 16,
-                AbyssUiTheme.INPUT_BG, 0xFF343438, 0xFF0A0A0C, AbyssUiTheme.BORDER_OUTER);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, headerTitle, 40),
+                centerX + 6, pad + 8, AbyssUiTheme.TEXT);
+        if (searchBoxW >= 36) {
+            AbyssUiTheme.drawBeveledBox(ctx, searchBoxX, pad + 4, searchBoxW, 16,
+                    AbyssUiTheme.INPUT_BG, 0xFF343438, 0xFF0A0A0C, AbyssUiTheme.BORDER_OUTER);
+        }
+        String rLabel = rarityIndex == 0 ? "All" : currentRarity().substring(0, Math.min(4, currentRarity().length())).toUpperCase();
+        AbyssUiTheme.drawButton(ctx, textRenderer, rarityBtnX, pad + 4, rarityBtnW, 16,
+                rLabel, hit(mouseX, mouseY, rarityBtnX, pad + 4, rarityBtnW, 16), rarityIndex > 0, true);
+        AbyssUiTheme.drawFreeTag(ctx, textRenderer, freeTagX, pad + 4, 16);
 
-        String rarityLabel = currentRarity().toUpperCase();
-        int rBtnX = centerX + centerW - 96;
-        AbyssUiTheme.drawButton(ctx, textRenderer, rBtnX, panelY + 4, 44, 16,
-                "ALL".equals(rarityLabel) ? "Rarity" : rarityLabel.substring(0, Math.min(5, rarityLabel.length())),
-                hit(mouseX, mouseY, rBtnX, panelY + 4, 44, 16), rarityIndex > 0, true);
-        AbyssUiTheme.drawFreeTag(ctx, textRenderer, centerX + centerW - 48, panelY + 4, 16);
-
-        int bodyTop = panelY + 28;
-        int bodyBot = panelY + panelH - 18;
+        int bodyTop = pad + 28;
+        int bodyBot = pad + panelH - 18;
         switch (topSection) {
             case "outfits" -> renderOutfitsGrid(ctx, centerX + 6, bodyTop, centerW - 12, bodyBot, mouseX, mouseY);
             case "emotes" -> renderEmotesGrid(ctx, centerX + 6, bodyTop, centerW - 12, bodyBot, mouseX, mouseY);
@@ -170,47 +180,48 @@ public final class CosmeticsScreen extends Screen {
             default -> renderCosmeticsGrid(ctx, centerX + 6, bodyTop, centerW - 12, bodyBot, mouseX, mouseY);
         }
 
-        renderRightPreviewStage(ctx, rightX, panelY, rightW, panelH, mouseX, mouseY);
+        renderRightPreviewStage(ctx, rightX, pad, rightW, panelH, mouseX, mouseY);
 
         String footer = !notice.isBlank() ? notice
                 : (filteredItems().size() + "/" + CosmeticsCatalog.ITEMS.size() + " 3D Free • "
-                + AbyssCosmeticsFeatureRenderer.ACTIVE_EQUIPPED.size() + " Equipped"
-                + (AbyssCosmeticsFeatureRenderer.LOW_DETAIL_MODE ? " • Low-Detail" : ""));
+                + AbyssCosmeticsFeatureRenderer.ACTIVE_EQUIPPED.size() + " Equipped");
         ctx.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, footer, centerW - 12),
-                centerX + centerW / 2, panelY + panelH - 12, notice.isBlank() ? AbyssUiTheme.TEXT_DIM : AbyssUiTheme.STATUS_GREEN);
+                centerX + centerW / 2, pad + panelH - 12, notice.isBlank() ? AbyssUiTheme.TEXT_DIM : AbyssUiTheme.STATUS_GREEN);
 
         super.render(ctx, mouseX, mouseY, delta);
     }
 
     private void renderLeftSidebar(DrawContext ctx, int x, int y, int w, int h) {
-        ctx.drawTextWithShadow(textRenderer, "Wardrobe", x + 8, y + 8, AbyssUiTheme.TEXT);
-        int ty = y + 28;
-        drawSidebarItem(ctx, x, ty, w, "Outfits", "outfits".equals(topSection), AbyssUiTheme.STATUS_GREEN); ty += 14;
-        drawSidebarItem(ctx, x, ty, w, "Loadouts", "loadouts".equals(topSection), AbyssUiTheme.ACCENT_CYAN); ty += 14;
-        drawSidebarItem(ctx, x, ty, w, "Emotes", "emotes".equals(topSection), 0xFFFACC15); ty += 14;
-        drawSidebarItem(ctx, x, ty, w, "Cosmetics", "cosmetics".equals(topSection), 0xFFFACC15); ty += 16;
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Wardrobe", w - 12), x + 7, y + 8, AbyssUiTheme.TEXT);
+        int ty = y + 27;
+        drawSidebarItem(ctx, x, ty, w, "Outfits", "outfits".equals(topSection), AbyssUiTheme.STATUS_GREEN); ty += 12;
+        drawSidebarItem(ctx, x, ty, w, "Loadouts", "loadouts".equals(topSection), AbyssUiTheme.ACCENT_CYAN); ty += 12;
+        drawSidebarItem(ctx, x, ty, w, "Emotes", "emotes".equals(topSection), 0xFFFACC15); ty += 12;
+        drawSidebarItem(ctx, x, ty, w, "Cosmetics", "cosmetics".equals(topSection), 0xFFFACC15); ty += 13;
 
-        ctx.fill(x + 8, ty - 2, x + w - 8, ty - 1, 0xFF2B2B2E);
+        ctx.fill(x + 6, ty - 1, x + w - 6, ty, 0xFF2B2B2E);
+        ty += 2;
+        int bottomLimit = y + h - 20;
         if ("cosmetics".equals(topSection)) {
+            int rowPitch = Math.max(9, Math.min(11, (bottomLimit - ty) / CATEGORIES.length));
             for (String[] c : CATEGORIES) {
-                if (ty + 11 > y + h - 22) break;
+                if (ty + 8 > bottomLimit) break;
                 boolean active = category.equals(c[0]);
-                ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, c[1], w - 16),
-                        x + 11, ty + 1, active ? AbyssUiTheme.TEXT : AbyssUiTheme.TEXT_MUTED);
-                if (active) ctx.fill(x + 4, ty + 1, x + 6, ty + 9, AbyssUiTheme.ACCENT_BLUE);
-                ty += 11;
+                ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, c[1], w - 14),
+                        x + 10, ty, active ? AbyssUiTheme.TEXT : AbyssUiTheme.TEXT_MUTED);
+                if (active) ctx.fill(x + 4, ty, x + 6, ty + 8, AbyssUiTheme.ACCENT_BLUE);
+                ty += rowPitch;
             }
         }
-        // Bottom Low-Detail Android Performance toggle
         int ldY = y + h - 18;
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + 5, ldY, w - 10, 14,
+        AbyssUiTheme.drawButton(ctx, textRenderer, x + 4, ldY, w - 8, 14,
                 AbyssCosmeticsFeatureRenderer.LOW_DETAIL_MODE ? "LOD: Low" : "LOD: High",
                 false, AbyssCosmeticsFeatureRenderer.LOW_DETAIL_MODE, true);
     }
 
     private void drawSidebarItem(DrawContext ctx, int x, int y, int w, String label, boolean active, int accent) {
-        if (active) ctx.fill(x + 2, y - 1, x + w - 2, y + 11, 0xFF242429);
-        ctx.drawTextWithShadow(textRenderer, label, x + 8, y + 1, active ? accent : AbyssUiTheme.TEXT_MUTED);
+        if (active) ctx.fill(x + 2, y - 1, x + w - 2, y + 10, 0xFF242429);
+        ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, label, w - 12), x + 7, y + 1, active ? accent : AbyssUiTheme.TEXT_MUTED);
     }
 
     private void renderCosmeticsGrid(DrawContext ctx, int x, int y, int w, int botY, int mx, int my) {
@@ -221,7 +232,7 @@ public final class CosmeticsScreen extends Screen {
         int visRows = Math.max(1, (botY - y) / (cardH + gap));
         int totalRows = (items.size() + cols - 1) / cols;
         scrollRow = Math.max(0, Math.min(scrollRow, Math.max(0, totalRows - visRows)));
-        float spinYaw = spinCards ? ((System.currentTimeMillis() % 6000L) * 0.06f) : 0f;
+        float spinYaw = spinCards ? ((System.currentTimeMillis() % 7200L) * 0.05f) : 0f;
 
         ctx.enableScissor(x - 2, y - 2, x + w + 2, botY);
         int startIdx = scrollRow * cols;
@@ -236,28 +247,37 @@ public final class CosmeticsScreen extends Screen {
             boolean isSelected = def.id().equals(selectedId);
             boolean isEquipped = def.id().equals(AbyssCosmeticsFeatureRenderer.ACTIVE_EQUIPPED.get(def.slot()));
             boolean hovered = hit(mx, my, cx, cy, cardW, cardH);
+            int rarCol = CosmeticsManager.rarityColor(def.rarity());
 
-            int border = isSelected ? 0xFFFACC15 : isEquipped ? AbyssUiTheme.STATUS_GREEN : hovered ? 0xFF5A5A62 : 0xFF27272C;
-            int bg = isSelected ? 0xFF22201A : isEquipped ? 0xFF19241D : 0xFF1C1C20;
+            int border = isSelected ? 0xFFFACC15 : isEquipped ? AbyssUiTheme.STATUS_GREEN : hovered ? rarCol : 0xFF2B2B32;
+            int bg = isSelected ? 0xFF24211A : isEquipped ? 0xFF18241C : 0xFF1B1B20;
             ctx.fill(cx, cy, cx + cardW, cy + cardH, border);
             ctx.fill(cx + 1, cy + 1, cx + cardW - 1, cy + cardH - 1, bg);
+            // Subtle rarity accent strip along top inner edge
+            ctx.fill(cx + 1, cy + 1, cx + cardW - 1, cy + 2, (rarCol & 0x00FFFFFF) | 0x66000000);
 
+            // Real lit textured 3D .geo.json model preview!
             CosmeticCustomization cc = AbyssCosmeticsFeatureRenderer.customizationFor(def.id());
-            CosmeticThumbnailRenderer.drawCardPreview(ctx, def, cc.tintId(), cx + cardW / 2, cy + cardH / 2 - 4, spinYaw);
+            float modelScale = Math.min(30f, Math.min(cardW - 14f, cardH - 22f));
+            CosmeticThumbnailRenderer.drawCardPreview(ctx, def, cc, cx + cardW / 2, cy + (cardH - 10) / 2 + 1, spinYaw, modelScale);
 
-            // Rarity pip + badge
-            String badge = "ANIM".equals(def.tag()) ? "ANIM" : "FREE";
-            int bw = textRenderer.getWidth(badge) + 4;
-            ctx.fill(cx + 3, cy + 3, cx + 3 + bw, cy + 11, "ANIM".equals(badge) ? 0xFF1E78D8 : AbyssUiTheme.FREE_GREEN_BG);
-            ctx.drawTextWithShadow(textRenderer, badge, cx + 5, cy + 3, 0xFFFFFFFF);
-            ctx.fill(cx + cardW - 8, cy + 4, cx + cardW - 3, cy + 9, CosmeticsManager.rarityColor(def.rarity()));
+            // Compact top badge (hidden only if card extremely narrow)
+            if (cardW >= 46) {
+                String badge = "ANIM".equals(def.tag()) ? "3D*" : "FREE";
+                int bw = textRenderer.getWidth(badge) + 4;
+                ctx.fill(cx + 2, cy + 3, cx + 2 + bw, cy + 11, "3D*".equals(badge) ? 0xFF1E78D8 : AbyssUiTheme.FREE_GREEN_BG);
+                ctx.drawTextWithShadow(textRenderer, badge, cx + 4, cy + 3, 0xFFFFFFFF);
+            }
+            // Rarity pip & equipped pip on top-right
+            ctx.fill(cx + cardW - 7, cy + 4, cx + cardW - 3, cy + 8, rarCol);
             if (isEquipped) {
-                ctx.fill(cx + cardW - 15, cy + 4, cx + cardW - 10, cy + 9, AbyssUiTheme.STATUS_GREEN);
+                ctx.fill(cx + cardW - 13, cy + 4, cx + cardW - 9, cy + 8, AbyssUiTheme.STATUS_GREEN);
             }
 
-            ctx.fill(cx + 1, cy + cardH - 12, cx + cardW - 1, cy + cardH - 1, 0xBB101012);
+            // Crisp bottom title strip
+            ctx.fill(cx + 1, cy + cardH - 12, cx + cardW - 1, cy + cardH - 1, 0xCC0D0D10);
             ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, def.name(), cardW - 6),
-                    cx + 4, cy + cardH - 10, isEquipped ? AbyssUiTheme.STATUS_GREEN : AbyssUiTheme.TEXT);
+                    cx + 3, cy + cardH - 10, isEquipped ? AbyssUiTheme.STATUS_GREEN : AbyssUiTheme.TEXT);
         }
         ctx.disableScissor();
     }
@@ -273,15 +293,15 @@ public final class CosmeticsScreen extends Screen {
                     active ? 0xFF202C38 : AbyssUiTheme.ROW_BG,
                     active ? AbyssUiTheme.ACCENT_BLUE : 0xFF3A3A3F,
                     0xFF101012, AbyssUiTheme.BORDER_OUTER);
-            ctx.drawTextWithShadow(textRenderer, preset.name(), x + 10, cy + 8, active ? AbyssUiTheme.ACCENT_CYAN : AbyssUiTheme.TEXT);
-            ctx.drawTextWithShadow(textRenderer, preset.equipped().size() + " 3D items • 100% Free", x + 10, cy + 21, AbyssUiTheme.TEXT_MUTED);
+            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, preset.name(), w - 70), x + 10, cy + 8, active ? AbyssUiTheme.ACCENT_CYAN : AbyssUiTheme.TEXT);
+            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, preset.equipped().size() + " 3D items • Free", w - 70), x + 10, cy + 21, AbyssUiTheme.TEXT_MUTED);
             AbyssUiTheme.drawButton(ctx, textRenderer, x + w - 58, cy + 10, 50, 18,
                     active ? "Active" : "Wear", hit(mx, my, x + w - 58, cy + 10, 50, 18), !active, true);
         }
     }
 
     private void renderLoadoutsGrid(DrawContext ctx, int x, int y, int w, int botY, int mx, int my) {
-        AbyssUiTheme.drawButton(ctx, textRenderer, x, y, w, 20, "+ Save Current Equipped as Loadout",
+        AbyssUiTheme.drawButton(ctx, textRenderer, x, y, w, 20, "+ Save Equipped Loadout",
                 hit(mx, my, x, y, w, 20), true, true);
         var saved = AbyssCosmeticsFeatureRenderer.LOADOUT_STORE.list();
         if (saved.isEmpty()) {
@@ -289,8 +309,7 @@ public final class CosmeticsScreen extends Screen {
             return;
         }
         int rowY = y + 26;
-        for (int i = 0; i < saved.size(); i++) {
-            var l = saved.get(i);
+        for (var l : saved) {
             if (rowY + 34 > botY) break;
             AbyssUiTheme.drawBeveledBox(ctx, x, rowY, w, 32, AbyssUiTheme.ROW_BG, 0xFF3A3A3F, 0xFF101012, AbyssUiTheme.BORDER_OUTER);
             ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, l.name(), w - 104), x + 8, rowY + 6, AbyssUiTheme.TEXT);
@@ -312,57 +331,45 @@ public final class CosmeticsScreen extends Screen {
             boolean active = em.id().equals(activeQuick);
             AbyssUiTheme.drawBeveledBox(ctx, cx, cy, cw, ch,
                     active ? 0xFF1F2B24 : AbyssUiTheme.ROW_BG, em.accentColor(), 0xFF101012, AbyssUiTheme.BORDER_OUTER);
-            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, em.name(), cw - 54), cx + 8, cy + 9, AbyssUiTheme.TEXT);
-            ctx.drawTextWithShadow(textRenderer, active ? "Quick [B]" : "Free Emote", cx + 8, cy + 22, active ? AbyssUiTheme.STATUS_GREEN : AbyssUiTheme.TEXT_MUTED);
+            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, em.name(), cw - 52), cx + 8, cy + 9, AbyssUiTheme.TEXT);
+            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, active ? "Quick [B]" : "Free Emote", cw - 52), cx + 8, cy + 22, active ? AbyssUiTheme.STATUS_GREEN : AbyssUiTheme.TEXT_MUTED);
             AbyssUiTheme.drawButton(ctx, textRenderer, cx + cw - 44, cy + 11, 38, 18, "Play",
                     hit(mx, my, cx + cw - 44, cy + 11, 38, 18), true, true);
         }
     }
 
     private void renderRightPreviewStage(DrawContext ctx, int x, int y, int w, int h, int mx, int my) {
-        // Outfit switcher header
+        // Outfit switcher header (safely spaced left of the top-right Close [X] button)
         AbyssUiTheme.drawButton(ctx, textRenderer, x + 5, y + 4, 15, 16, "<", hit(mx, my, x + 5, y + 4, 15, 16), false, true);
+        int arrowRightX = x + w - 41;
+        int titleAreaW = Math.max(20, arrowRightX - (x + 22) - 2);
         ctx.drawCenteredTextWithShadow(textRenderer,
-                AbyssUiTheme.trimToWidth(textRenderer, AbyssCosmeticsFeatureRenderer.ACTIVE_OUTFIT_NAME, w - 66),
-                x + w / 2 - 8, y + 8, AbyssUiTheme.TEXT);
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + w - 41, y + 4, 15, 16, ">", hit(mx, my, x + w - 41, y + 4, 15, 16), false, true);
+                AbyssUiTheme.trimToWidth(textRenderer, AbyssCosmeticsFeatureRenderer.ACTIVE_OUTFIT_NAME, titleAreaW),
+                x + 22 + titleAreaW / 2, y + 8, AbyssUiTheme.TEXT);
+        AbyssUiTheme.drawButton(ctx, textRenderer, arrowRightX, y + 4, 15, 16, ">", hit(mx, my, arrowRightX, y + 4, 15, 16), false, true);
 
-        // Live 3D player stage (drag-to-rotate + zoom!)
+        // Soft glowing showcase ring behind player feet
         int stageCx = x + w / 2;
-        int stageBottom = y + h - 88;
-        int baseScale = Math.max(24, Math.min(44, Math.min(w / 3, h / 5)));
-        int scale = Math.max(18, Math.min(72, Math.round(baseScale * previewZoom)));
+        int stageBottom = y + h - 94;
+        ctx.fill(stageCx - 30, stageBottom - 3, stageCx + 30, stageBottom + 2, 0x3338BDF8);
+        ctx.fill(stageCx - 20, stageBottom - 2, stageCx + 20, stageBottom + 1, 0x5538BDF8);
+
+        // TRUE 3D player + ALL equipped 3D cosmetics (works BOTH in-game & offline!)
+        int baseScale = Math.max(22, Math.min(40, Math.min(w / 4, (stageBottom - (y + 28)) / 3)));
+        int scale = Math.max(16, Math.min(62, Math.round(baseScale * previewZoom)));
         float targetYaw = (backView ? 180f : 0f) + previewYawDeg;
+        AbyssUiTheme.drawCharacterPreview(ctx, client, stageCx, stageBottom, scale, mx, my, targetYaw);
 
-        if (client != null && client.player != null && client.world != null) {
-            float savedYaw = client.player.bodyYaw, savedHead = client.player.headYaw, savedBody = client.player.getYaw();
-            try {
-                client.player.bodyYaw = targetYaw;
-                client.player.headYaw = targetYaw;
-                client.player.setYaw(targetYaw);
-                InventoryScreen.drawEntity(ctx, x + 4, y + 26, x + w - 4, stageBottom,
-                        scale, 0.0625f, stageCx, (float) (y + 60), client.player);
-            } catch (RuntimeException ignored) {
-                AbyssUiTheme.drawCharacterPreview(ctx, client, stageCx, stageBottom, scale, mx, my);
-            } finally {
-                client.player.bodyYaw = savedYaw;
-                client.player.headYaw = savedHead;
-                client.player.setYaw(savedBody);
-            }
-        } else {
-            AbyssUiTheme.drawCharacterPreview(ctx, client, stageCx, stageBottom, scale, mx, my);
-        }
-
-        // Selected item customization block
+        // Selected item name (clean 10px gap below feet!)
         var selDef = CosmeticsCatalog.findById(selectedId);
         CosmeticCustomization cc = AbyssCosmeticsFeatureRenderer.customizationFor(selectedId);
-        int ctrlY = y + h - 84;
         if (selDef != null) {
             ctx.drawCenteredTextWithShadow(textRenderer,
-                    AbyssUiTheme.trimToWidth(textRenderer, selDef.name(), w - 12), x + w / 2, ctrlY, AbyssUiTheme.TEXT);
+                    AbyssUiTheme.trimToWidth(textRenderer, selDef.name(), w - 12),
+                    x + w / 2, y + h - 84, CosmeticsManager.rarityColor(selDef.rarity()));
         }
 
-        // Color swatches
+        // Color swatches row
         int swSize = 11, swGap = 4;
         int totalSwW = CosmeticsCatalog.TINTS.size() * swSize + (CosmeticsCatalog.TINTS.size() - 1) * swGap;
         int swX = x + (w - totalSwW) / 2;
@@ -374,84 +381,77 @@ public final class CosmeticsScreen extends Screen {
             swX += swSize + swGap;
         }
 
-        // Row 1: Material | Scale -/+ | Particles %
+        // Compact, guaranteed non-overlapping control rows
+        int innerW = w - 10;
+        int bw3 = (innerW - 6) / 3;
         int r1Y = y + h - 55;
-        int bw = (w - 18) / 3;
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + 5, r1Y, bw, 14,
-                cc.materialVariant().substring(0, 3).toUpperCase(), hit(mx, my, x + 5, r1Y, bw, 14), false, true);
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + 9 + bw, r1Y, bw, 14,
-                String.format("%.2fx", cc.scale()), hit(mx, my, x + 9 + bw, r1Y, bw, 14), false, true);
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + 13 + bw * 2, r1Y, w - 18 - bw * 2, 14,
-                "FX:" + cc.particlePercent() + "%", hit(mx, my, x + 13 + bw * 2, r1Y, w - 18 - bw * 2, 14), false, true);
+        AbyssUiTheme.drawButton(ctx, textRenderer, x + 5, r1Y, bw3, 14,
+                cc.materialVariant().substring(0, 3).toUpperCase(), hit(mx, my, x + 5, r1Y, bw3, 14), false, true);
+        AbyssUiTheme.drawButton(ctx, textRenderer, x + 8 + bw3, r1Y, bw3, 14,
+                String.format("%.2fx", cc.scale()), hit(mx, my, x + 8 + bw3, r1Y, bw3, 14), false, true);
+        AbyssUiTheme.drawButton(ctx, textRenderer, x + 11 + bw3 * 2, r1Y, innerW - bw3 * 2 - 6, 14,
+                "FX" + cc.particlePercent(), hit(mx, my, x + 11 + bw3 * 2, r1Y, innerW - bw3 * 2 - 6, 14), false, true);
 
-        // Row 2: Anim | Preview/Equip | Spin Cards
         int r2Y = y + h - 38;
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + 5, r2Y, bw, 14,
-                specialAnimPreview ? "Special" : "Idle", hit(mx, my, x + 5, r2Y, bw, 14), specialAnimPreview, true);
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + 9 + bw, r2Y, bw, 14,
-                previewOnly ? "Preview" : "Equip", hit(mx, my, x + 9 + bw, r2Y, bw, 14), previewOnly, true);
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + 13 + bw * 2, r2Y, w - 18 - bw * 2, 14,
-                spinCards ? "Spin:ON" : "Spin", hit(mx, my, x + 13 + bw * 2, r2Y, w - 18 - bw * 2, 14), spinCards, true);
+        AbyssUiTheme.drawButton(ctx, textRenderer, x + 5, r2Y, bw3, 14,
+                specialAnimPreview ? "Spec" : "Idle", hit(mx, my, x + 5, r2Y, bw3, 14), specialAnimPreview, true);
+        AbyssUiTheme.drawButton(ctx, textRenderer, x + 8 + bw3, r2Y, bw3, 14,
+                previewOnly ? "Prev" : "Eqp", hit(mx, my, x + 8 + bw3, r2Y, bw3, 14), previewOnly, true);
+        AbyssUiTheme.drawButton(ctx, textRenderer, x + 11 + bw3 * 2, r2Y, innerW - bw3 * 2 - 6, 14,
+                spinCards ? "Spin" : "Still", hit(mx, my, x + 11 + bw3 * 2, r2Y, innerW - bw3 * 2 - 6, 14), spinCards, true);
 
-        // Row 3: Front | Back | - | + | Reset
         int r3Y = y + h - 21;
-        int seg = (w - 16) / 5;
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + 5, r3Y, seg + 4, 15, "Frt", !backView && hit(mx, my, x + 5, r3Y, seg + 4, 15), !backView, true);
-        AbyssUiTheme.drawButton(ctx, textRenderer, x + 10 + seg + 4, r3Y, seg + 4, 15, "Bck", backView && hit(mx, my, x + 10 + seg + 4, r3Y, seg + 4, 15), backView, true);
-        int zx = x + 16 + (seg + 4) * 2;
-        AbyssUiTheme.drawButton(ctx, textRenderer, zx, r3Y, 16, 15, "-", hit(mx, my, zx, r3Y, 16, 15), false, true);
-        AbyssUiTheme.drawButton(ctx, textRenderer, zx + 18, r3Y, 16, 15, "+", hit(mx, my, zx + 18, r3Y, 16, 15), false, true);
-        AbyssUiTheme.drawButton(ctx, textRenderer, zx + 36, r3Y, Math.max(18, x + w - 5 - (zx + 36)), 15, "Rst", false, false, true);
+        int fbW = Math.max(22, (innerW - 44) / 2);
+        AbyssUiTheme.drawButton(ctx, textRenderer, x + 5, r3Y, fbW, 15, "Frt", !backView && hit(mx, my, x + 5, r3Y, fbW, 15), !backView, true);
+        AbyssUiTheme.drawButton(ctx, textRenderer, x + 7 + fbW, r3Y, fbW, 15, "Bck", backView && hit(mx, my, x + 7 + fbW, r3Y, fbW, 15), backView, true);
+        int zx = x + 9 + fbW * 2;
+        AbyssUiTheme.drawButton(ctx, textRenderer, zx, r3Y, 13, 15, "-", hit(mx, my, zx, r3Y, 13, 15), false, true);
+        AbyssUiTheme.drawButton(ctx, textRenderer, zx + 15, r3Y, 13, 15, "+", hit(mx, my, zx + 15, r3Y, 13, 15), false, true);
+        AbyssUiTheme.drawButton(ctx, textRenderer, zx + 30, r3Y, Math.max(14, x + w - 5 - (zx + 30)), 15, "Rst", false, false, true);
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (super.mouseClicked(mx, my, button)) return true;
-        int pad = 6;
-        int panelW = width - pad * 2, panelH = height - pad * 2;
-        int leftW = Math.min(88, Math.max(72, panelW / 5));
-        int rightW = Math.min(188, Math.max(134, (panelW - leftW) * 40 / 100));
-        int centerX = pad + leftW + 4;
-        int centerW = panelW - leftW - rightW - 8;
-        int rightX = centerX + centerW + 4;
+        computeLayout();
 
-        // Drag preview stage to rotate player
-        if (hit(mx, my, rightX + 4, pad + 26, rightW - 8, panelH - 114)) {
+        if (hit(mx, my, rightX + 4, pad + 26, rightW - 8, panelH - 120)) {
             draggingPreview = true;
             lastDragX = mx;
             return true;
         }
 
-        // Left sidebar
         if (mx >= pad && mx <= pad + leftW) {
             if (my >= pad + panelH - 20) {
                 AbyssCosmeticsFeatureRenderer.LOW_DETAIL_MODE = !AbyssCosmeticsFeatureRenderer.LOW_DETAIL_MODE;
                 AbyssCosmeticsFeatureRenderer.saveLocalState();
-                notice = "Low-Detail Mode: " + (AbyssCosmeticsFeatureRenderer.LOW_DETAIL_MODE ? "ON (Android)" : "OFF");
+                notice = "LOD: " + (AbyssCosmeticsFeatureRenderer.LOW_DETAIL_MODE ? "Low (Android)" : "High");
                 return true;
             }
-            int ty = pad + 28;
-            if (my >= ty && my <= ty + 13) { topSection = "outfits"; scrollRow = 0; return true; } ty += 14;
-            if (my >= ty && my <= ty + 13) { topSection = "loadouts"; scrollRow = 0; return true; } ty += 14;
-            if (my >= ty && my <= ty + 13) { topSection = "emotes"; scrollRow = 0; return true; } ty += 14;
-            if (my >= ty && my <= ty + 13) { topSection = "cosmetics"; scrollRow = 0; return true; } ty += 16;
+            int ty = pad + 27;
+            if (my >= ty && my <= ty + 11) { topSection = "outfits"; scrollRow = 0; return true; } ty += 12;
+            if (my >= ty && my <= ty + 11) { topSection = "loadouts"; scrollRow = 0; return true; } ty += 12;
+            if (my >= ty && my <= ty + 11) { topSection = "emotes"; scrollRow = 0; return true; } ty += 12;
+            if (my >= ty && my <= ty + 11) { topSection = "cosmetics"; scrollRow = 0; return true; } ty += 13;
+            ty += 2;
+            int bottomLimit = pad + panelH - 20;
             if ("cosmetics".equals(topSection)) {
+                int rowPitch = Math.max(9, Math.min(11, (bottomLimit - ty) / CATEGORIES.length));
                 for (String[] c : CATEGORIES) {
-                    if (my >= ty && my <= ty + 11) { category = c[0]; scrollRow = 0; return true; }
-                    ty += 11;
+                    if (ty + 8 > bottomLimit) break;
+                    if (my >= ty && my < ty + rowPitch) { category = c[0]; scrollRow = 0; return true; }
+                    ty += rowPitch;
                 }
             }
         }
 
-        // Rarity filter cycle
-        if (hit(mx, my, centerX + centerW - 96, pad + 4, 44, 16)) {
+        if (hit(mx, my, rarityBtnX, pad + 4, rarityBtnW, 16)) {
             rarityIndex = (rarityIndex + 1) % CosmeticsCatalog.RARITIES.size();
             scrollRow = 0;
             notice = "Rarity: " + currentRarity().toUpperCase();
             return true;
         }
 
-        // Right stage buttons
         if (hit(mx, my, rightX + 5, pad + 4, 15, 16)) {
             outfitIndex = (outfitIndex + CosmeticsCatalog.DEFAULT_OUTFITS.size() - 1) % CosmeticsCatalog.DEFAULT_OUTFITS.size();
             AbyssCosmeticsFeatureRenderer.applyOutfit(CosmeticsCatalog.DEFAULT_OUTFITS.get(outfitIndex));
@@ -465,7 +465,6 @@ public final class CosmeticsScreen extends Screen {
             return true;
         }
 
-        // Swatches
         int swSize = 11, swGap = 4;
         int totalSwW = CosmeticsCatalog.TINTS.size() * swSize + (CosmeticsCatalog.TINTS.size() - 1) * swGap;
         int swX = rightX + (rightW - totalSwW) / 2;
@@ -480,23 +479,24 @@ public final class CosmeticsScreen extends Screen {
             swX += swSize + swGap;
         }
 
-        int bw = (rightW - 18) / 3;
+        int innerW = rightW - 10;
+        int bw3 = (innerW - 6) / 3;
         int r1Y = pad + panelH - 55;
-        if (selectedId != null && hit(mx, my, rightX + 5, r1Y, bw, 14)) {
+        if (selectedId != null && hit(mx, my, rightX + 5, r1Y, bw3, 14)) {
             CosmeticCustomization cc = AbyssCosmeticsFeatureRenderer.customizationFor(selectedId);
             String next = cc.nextMaterial();
             AbyssCosmeticsFeatureRenderer.setCustomization(selectedId, cc.withMaterial(next));
             notice = "Material: " + next;
             return true;
         }
-        if (selectedId != null && hit(mx, my, rightX + 9 + bw, r1Y, bw, 14)) {
+        if (selectedId != null && hit(mx, my, rightX + 8 + bw3, r1Y, bw3, 14)) {
             CosmeticCustomization cc = AbyssCosmeticsFeatureRenderer.customizationFor(selectedId);
             float next = cc.scale() >= 1.24f ? 0.75f : Math.round((cc.scale() + 0.125f) * 100f) / 100f;
             AbyssCosmeticsFeatureRenderer.setCustomization(selectedId, cc.withScale(next));
             notice = String.format("Scale: %.2fx", next);
             return true;
         }
-        if (selectedId != null && hit(mx, my, rightX + 13 + bw * 2, r1Y, rightW - 18 - bw * 2, 14)) {
+        if (selectedId != null && hit(mx, my, rightX + 11 + bw3 * 2, r1Y, innerW - bw3 * 2 - 6, 14)) {
             CosmeticCustomization cc = AbyssCosmeticsFeatureRenderer.customizationFor(selectedId);
             int next = cc.particlePercent() == 100 ? 50 : (cc.particlePercent() == 50 ? 0 : 100);
             AbyssCosmeticsFeatureRenderer.setCustomization(selectedId, cc.withParticles(next));
@@ -505,31 +505,31 @@ public final class CosmeticsScreen extends Screen {
         }
 
         int r2Y = pad + panelH - 38;
-        if (hit(mx, my, rightX + 5, r2Y, bw, 14)) {
+        if (hit(mx, my, rightX + 5, r2Y, bw3, 14)) {
             specialAnimPreview = !specialAnimPreview;
             AbyssCosmeticsFeatureRenderer.PREVIEW_ANIM_PRESET = specialAnimPreview ? "special" : "idle";
-            notice = "Animation: " + (specialAnimPreview ? "Special" : "Idle");
+            notice = "Anim: " + (specialAnimPreview ? "Special" : "Idle");
             return true;
         }
-        if (hit(mx, my, rightX + 9 + bw, r2Y, bw, 14)) {
+        if (hit(mx, my, rightX + 8 + bw3, r2Y, bw3, 14)) {
             previewOnly = !previewOnly;
             if (!previewOnly) AbyssCosmeticsFeatureRenderer.PREVIEW_OVERRIDE_SLOT = null;
-            notice = previewOnly ? "Preview before equip ON" : "Direct equip ON";
+            notice = previewOnly ? "Preview before equip" : "Direct equip";
             return true;
         }
-        if (hit(mx, my, rightX + 13 + bw * 2, r2Y, rightW - 18 - bw * 2, 14)) {
+        if (hit(mx, my, rightX + 11 + bw3 * 2, r2Y, innerW - bw3 * 2 - 6, 14)) {
             spinCards = !spinCards;
             return true;
         }
 
         int r3Y = pad + panelH - 21;
-        int seg = (rightW - 16) / 5;
-        int zx = rightX + 16 + (seg + 4) * 2;
-        if (hit(mx, my, rightX + 5, r3Y, seg + 4, 15)) { backView = false; return true; }
-        if (hit(mx, my, rightX + 10 + seg + 4, r3Y, seg + 4, 15)) { backView = true; return true; }
-        if (hit(mx, my, zx, r3Y, 16, 15)) { previewZoom = Math.max(0.6f, previewZoom - 0.15f); return true; }
-        if (hit(mx, my, zx + 18, r3Y, 16, 15)) { previewZoom = Math.min(1.8f, previewZoom + 0.15f); return true; }
-        if (hit(mx, my, zx + 36, r3Y, Math.max(18, rightX + rightW - 5 - (zx + 36)), 15)) {
+        int fbW = Math.max(22, (innerW - 44) / 2);
+        int zx = rightX + 9 + fbW * 2;
+        if (hit(mx, my, rightX + 5, r3Y, fbW, 15)) { backView = false; return true; }
+        if (hit(mx, my, rightX + 7 + fbW, r3Y, fbW, 15)) { backView = true; return true; }
+        if (hit(mx, my, zx, r3Y, 13, 15)) { previewZoom = Math.max(0.6f, previewZoom - 0.15f); return true; }
+        if (hit(mx, my, zx + 15, r3Y, 13, 15)) { previewZoom = Math.min(1.8f, previewZoom + 0.15f); return true; }
+        if (hit(mx, my, zx + 30, r3Y, Math.max(14, rightX + rightW - 5 - (zx + 30)), 15)) {
             previewYawDeg = 0f;
             previewZoom = 1.0f;
             backView = false;
@@ -538,14 +538,13 @@ public final class CosmeticsScreen extends Screen {
             return true;
         }
 
-        // Center grid clicks
         int x = centerX + 6, y = pad + 28, w = centerW - 12, botY = pad + panelH - 18;
         if ("outfits".equals(topSection)) {
             for (int i = 0; i < CosmeticsCatalog.DEFAULT_OUTFITS.size(); i++) {
                 if (hit(mx, my, x, y + i * 44, w, 38)) {
                     outfitIndex = i;
                     AbyssCosmeticsFeatureRenderer.applyOutfit(CosmeticsCatalog.DEFAULT_OUTFITS.get(i));
-                    notice = "Applied outfit: " + CosmeticsCatalog.DEFAULT_OUTFITS.get(i).name();
+                    notice = "Outfit: " + CosmeticsCatalog.DEFAULT_OUTFITS.get(i).name();
                     return true;
                 }
             }
@@ -567,7 +566,7 @@ public final class CosmeticsScreen extends Screen {
             for (CosmeticLoadoutStore.SavedLoadout l : savedList) {
                 if (hit(mx, my, x + w - 92, rowY + 7, 44, 18)) {
                     AbyssCosmeticsFeatureRenderer.applyLoadout(l);
-                    notice = "Equipped loadout: " + l.name();
+                    notice = "Worn: " + l.name();
                     return true;
                 }
                 if (hit(mx, my, x + w - 44, rowY + 7, 38, 18)) {
@@ -585,7 +584,7 @@ public final class CosmeticsScreen extends Screen {
                 var em = CosmeticsManager.BUILTIN_EMOTES.get(i);
                 if (hit(mx, my, x + (i % 2) * (cw + 6), y + (i / 2) * 46, cw, 40) && client != null) {
                     CosmeticsManager.playEmote(client, em.id());
-                    notice = "Played " + em.name() + " [B]";
+                    notice = "Played " + em.name();
                     return true;
                 }
             }
@@ -643,10 +642,7 @@ public final class CosmeticsScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double hAmount, double vAmount) {
-        int pad = 6, panelW = width - pad * 2;
-        int leftW = Math.min(88, Math.max(72, panelW / 5));
-        int rightW = Math.min(188, Math.max(134, (panelW - leftW) * 40 / 100));
-        int rightX = width - pad - rightW;
+        computeLayout();
         if (mx >= rightX) {
             previewZoom = Math.max(0.6f, Math.min(1.8f, previewZoom + (float) (Math.signum(vAmount) * 0.12)));
             return true;

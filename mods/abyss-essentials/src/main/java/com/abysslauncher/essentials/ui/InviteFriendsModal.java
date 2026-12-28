@@ -63,6 +63,11 @@ public final class InviteFriendsModal extends Screen {
         this.launcherApi = new LauncherApi(api);
         this.chatApi = new ChatApi(api);
         this.worldApi = new WorldHostingApi(api);
+        String activeSid = WorldHostingHelper.activeRelaySessionId();
+        if (activeSid != null && !activeSid.isBlank()) {
+            this.worldState.sessionId = activeSid;
+            this.worldState.backendStatus = WorldHostingState.BackendStatus.AVAILABLE;
+        }
     }
 
     @Override
@@ -326,9 +331,73 @@ public final class InviteFriendsModal extends Screen {
             });
             return;
         }
-        // Otherwise guide user directly to Host World settings modal!
-        statusError = "Open Host World settings to start P2P or save a tunnel address.";
-        pushSentToast("Select Host World in Settings");
+        // Otherwise, if inside a singleplayer world, automatically start P2P hosting + invite in 1 click!
+        if (local.inSingleplayer()) {
+            boolean isLegacyPortal = session != null && session.portalUri().toString().startsWith(PortalSession.LEGACY_CLOUD_RUN_URL);
+            if (isLegacyPortal || worldState.backendStatus == WorldHostingState.BackendStatus.UNAVAILABLE) {
+                statusError = "Switch to Supabase abyss-api in Abyss Login or save a tunnel address.";
+                pushSentToast("Re-login with abyss-api URL");
+                return;
+            }
+            int port = local.lanPort();
+            if (!local.lanOpen() || port <= 0) {
+                var opened = WorldHostingHelper.openLocalWorld(client, local.gameMode(), false);
+                if (!opened.ok()) {
+                    statusError = opened.error() == null ? "Could not open local world port." : opened.error();
+                    return;
+                }
+                port = opened.port();
+            }
+            final int finalPort = port;
+            String mcVer = client != null ? client.getGameVersion() : "1.21.4";
+            String privacy = EssentialsConfig.get().worldPermission;
+            int maxPlayers = Math.min(local.maxPlayers(), WorldHostingHelper.MAX_FREE_P2P_PLAYERS);
+            statusError = "";
+            pushSentToast("Starting P2P & inviting " + name + "...");
+            worldApi.createSession(local.worldName(), mcVer, finalPort, privacy, false, "Survival", maxPlayers)
+                    .whenComplete((data, err) -> {
+                        if (client == null) return;
+                        client.execute(() -> {
+                            if (err != null) {
+                                if (WorldHostingApi.isEndpointMissing(err)) {
+                                    worldState.markUnavailable();
+                                    statusError = "Switch to Supabase abyss-api in Abyss Login or save a tunnel address.";
+                                } else {
+                                    statusError = "P2P start failed: " + messageOf(err);
+                                }
+                                return;
+                            }
+                            if (data == null || !data.isJsonObject()) {
+                                statusError = "Invalid P2P session response.";
+                                return;
+                            }
+                            JsonObject obj = data.getAsJsonObject();
+                            worldState.updateFromResponse(obj);
+                            String sid = worldState.sessionId;
+                            if (sid.isBlank()) {
+                                statusError = "P2P session ID missing from server.";
+                                return;
+                            }
+                            WorldHostingHelper.trackActiveRelaySession(sid, finalPort);
+                            PortalSession.read().ifPresent(ps ->
+                                    WorldHostingHelper.startDirectP2pHostResponder(ps, sid, finalPort, null));
+                            worldApi.invite(sid, uid).whenComplete((ig, invErr) -> {
+                                if (client == null) return;
+                                client.execute(() -> {
+                                    if (invErr != null) {
+                                        statusError = "Invite failed: " + messageOf(invErr);
+                                    } else {
+                                        statusError = "";
+                                        pushSentToast("Invite sent to " + name);
+                                    }
+                                });
+                            });
+                        });
+                    });
+            return;
+        }
+        statusError = "Open a singleplayer world first to invite friends.";
+        pushSentToast("Open a world first");
     }
 
     private void pushSentToast(String text) {

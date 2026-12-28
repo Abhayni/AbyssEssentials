@@ -49,7 +49,11 @@ public final class AbyssLoginScreen extends Screen {
         this.parent = parent;
         this.reason = reason == null ? "" : reason;
         this.onSuccess = onSuccess;
-        PortalSession.read().ifPresent(s -> this.draftPortalUrl = s.portalUri().toString());
+        PortalSession.read().ifPresent(s -> {
+            String saved = s.portalUri().toString();
+            this.draftPortalUrl = saved.startsWith(PortalSession.LEGACY_CLOUD_RUN_URL)
+                    ? PortalSession.DEFAULT_PORTAL_URL : saved;
+        });
     }
 
     @Override
