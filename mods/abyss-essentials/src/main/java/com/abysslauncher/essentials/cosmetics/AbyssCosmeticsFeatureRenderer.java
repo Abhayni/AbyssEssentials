@@ -314,6 +314,7 @@ public final class AbyssCosmeticsFeatureRenderer
         MODEL_CACHE.clear();
         TEXTURE_IDS.clear();
         MISSING_TEX.clear();
+        AbyssWingsAnimatedRenderer.releaseCaches();
         PackCosmeticRenderer.releaseCaches();
     }
 

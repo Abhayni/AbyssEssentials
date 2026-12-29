@@ -82,8 +82,10 @@ public final class EmotesScreen extends Screen {
         // Live 3D character on left performing the active emote (only when margin fits cleanly!)
         if (mx >= 74) {
             int charX = mx / 2;
+            int baseSc = Math.max(22, Math.min(38, height / 6));
+            int pScale = Math.min(Math.max(20, (height - 70) / 2), AbyssUiScale.playerScale(baseSc));
             AbyssUiTheme.drawCharacterPreview(ctx, client, charX, height - 46,
-                    Math.max(22, Math.min(34, height / 7)), mouseX, mouseY);
+                    pScale, mouseX, mouseY);
         }
 
         // Matching dimmed right-side action rail

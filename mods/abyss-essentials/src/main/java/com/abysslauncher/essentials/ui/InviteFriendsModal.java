@@ -147,9 +147,11 @@ public final class InviteFriendsModal extends Screen {
         super.renderBackground(ctx, mouseX, mouseY, delta);
         ctx.fill(0, 0, width, height, AbyssUiTheme.DIM_OVERLAY);
 
-        // Standing player preview on the left (exact Photo 3)
-        int charX = Math.max(46, Math.min(72, width / 8));
-        AbyssUiTheme.drawCharacterPreview(ctx, client, charX, height - 48, Math.max(24, Math.min(36, height / 7)), mouseX, mouseY);
+        // Standing player preview on the left (scales with Player 3D Size setting!)
+        int charX = Math.max(46, Math.min(78, width / 7));
+        int baseCharScale = Math.max(22, Math.min(38, height / 6));
+        int charScale = Math.min(Math.max(22, (height - 76) / 2), AbyssUiScale.playerScale(baseCharScale));
+        AbyssUiTheme.drawCharacterPreview(ctx, client, charX, height - 44, charScale, mouseX, mouseY);
 
         // Subtle dimmed right-side action rail silhouette matching Photo 3 depth
         drawDimmedRightRail(ctx);
@@ -253,6 +255,12 @@ public final class InviteFriendsModal extends Screen {
         int my = (height - modalH) / 2;
         int listTop = my + 48;
         int listBottom = my + modalH - 34;
+        if (!statusError.isBlank() && statusError.contains("Abyss Login")
+                && mouseX >= mx + 12 && mouseX <= mx + modalW - 12
+                && mouseY >= listBottom - 14 && mouseY <= listBottom + 2 && client != null) {
+            AbyssEssentialsClient.openLogin(client, this, "Switch to Supabase abyss-api.", s -> client.setScreen(new InviteFriendsModal(s, parent)));
+            return true;
+        }
         if (mouseY < listTop || mouseY > listBottom || mouseX < mx + 12 || mouseX > mx + modalW - 12) return false;
 
         int rowH = 22;

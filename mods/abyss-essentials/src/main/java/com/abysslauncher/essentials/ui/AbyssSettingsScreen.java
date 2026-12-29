@@ -31,7 +31,7 @@ public final class AbyssSettingsScreen extends Screen {
     protected void init() {
         boolean compact = AbyssUiScale.isCompact(width, height);
         int modalW = AbyssUiScale.modalWidth(width, 340, compact ? 16 : 84);
-        int modalH = AbyssUiScale.modalHeight(height, 244, 18);
+        int modalH = AbyssUiScale.modalHeight(height, 254, 14);
         int mx = (width - modalW) / 2;
         int my = (height - modalH) / 2;
 
@@ -84,7 +84,7 @@ public final class AbyssSettingsScreen extends Screen {
 
         boolean compact = AbyssUiScale.isCompact(width, height);
         int modalW = AbyssUiScale.modalWidth(width, 340, compact ? 16 : 84);
-        int modalH = AbyssUiScale.modalHeight(height, 244, 18);
+        int modalH = AbyssUiScale.modalHeight(height, 254, 14);
         int mx = (width - modalW) / 2;
         int my = (height - modalH) / 2;
         int sideW = AbyssUiScale.sidebarWidth(modalW, 64, 88);
@@ -92,7 +92,8 @@ public final class AbyssSettingsScreen extends Screen {
         // Standing player on left only when room exists (never overlaps modal on high GUI scale!)
         if (!compact && mx >= 56) {
             int charX = Math.max(36, mx / 2);
-            AbyssUiTheme.drawCharacterPreview(ctx, client, charX, my + modalH - 36, Math.max(18, Math.min(32, height / 8)), mouseX, mouseY);
+            int baseSc = Math.max(20, Math.min(34, height / 7));
+            AbyssUiTheme.drawCharacterPreview(ctx, client, charX, my + modalH - 36, AbyssUiScale.playerScale(baseSc), mouseX, mouseY);
         }
 
         AbyssUiTheme.drawPanel(ctx, mx, my, modalW, modalH);
@@ -126,17 +127,18 @@ public final class AbyssSettingsScreen extends Screen {
         // Right content pane
         int cx = mx + sideW + 8;
         int cw = Math.max(80, modalW - sideW - 16);
-        int cy = my + 34;
+        int cy = my + 32;
         var cfg = EssentialsConfig.get();
 
         if ("General".equals(activeTab)) {
-            drawToggleRow(ctx, cx, cy, cw, "Do Not Disturb", cfg.doNotDisturb); cy += 26;
-            drawDropdownRow(ctx, cx, cy, cw, "GUI Scale", AbyssUiScale.currentLabel(client), mouseX, mouseY); cy += 26;
+            drawToggleRow(ctx, cx, cy, cw, "Do Not Disturb", cfg.doNotDisturb); cy += 25;
+            drawDropdownRow(ctx, cx, cy, cw, "GUI Scale", AbyssUiScale.currentLabel(client), mouseX, mouseY); cy += 25;
+            drawDropdownRow(ctx, cx, cy, cw, "Player 3D Size", AbyssUiScale.playerScaleLabel(), mouseX, mouseY); cy += 25;
             drawDropdownRow(ctx, cx, cy, cw, "World Privacy",
-                    WorldInviteInbox.PermissionScope.fromApiValue(cfg.worldPermission).displayLabel, mouseX, mouseY); cy += 26;
-            drawDropdownRow(ctx, cx, cy, cw, "Max Players (P2P)", String.valueOf(Math.min(cfg.maxWorldPlayers, 5)), mouseX, mouseY); cy += 26;
+                    WorldInviteInbox.PermissionScope.fromApiValue(cfg.worldPermission).displayLabel, mouseX, mouseY); cy += 25;
+            drawDropdownRow(ctx, cx, cy, cw, "Max Players (P2P)", String.valueOf(Math.min(cfg.maxWorldPlayers, 5)), mouseX, mouseY); cy += 25;
             drawActionRow(ctx, cx, cy, cw, "Abyss Account", PortalSession.read().isPresent() ? "Manage" : "Sign In",
-                    mouseX >= cx + cw - Math.min(84, cw / 2) && mouseX <= cx + cw - 6 && mouseY >= cy + 5 && mouseY <= cy + 21); cy += 28;
+                    mouseX >= cx + cw - Math.min(84, cw / 2) && mouseX <= cx + cw - 6 && mouseY >= cy + 5 && mouseY <= cy + 21); cy += 27;
             if (cy + 10 < my + modalH - 12) {
                 ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Backend: " + user, cw - 8),
                         cx + 6, cy + 4, AbyssUiTheme.TEXT_DIM);
@@ -160,8 +162,8 @@ public final class AbyssSettingsScreen extends Screen {
             ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Minecraft 1.21.4 • Fabric • Java 21", cw - 12), cx + 6, cy + 22, AbyssUiTheme.TEXT_MUTED);
             ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "100% Free Forever — Zero VIP or Ads", cw - 12), cx + 6, cy + 40, AbyssUiTheme.STATUS_GREEN);
             ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Direct P2P + STUN (max 5 players)", cw - 12), cx + 6, cy + 58, AbyssUiTheme.ACCENT_CYAN);
-            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "105 Abyss 3D + 74 Packs+ + 3 Armor", cw - 12), cx + 6, cy + 74, AbyssUiTheme.TEXT_DIM);
-            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Live GUI Scale: " + AbyssUiScale.currentLabel(client), cw - 12), cx + 6, cy + 92, AbyssUiTheme.ACCENT_BLUE);
+            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "HD 3D Cosmetics + Main Pack + Armor", cw - 12), cx + 6, cy + 74, AbyssUiTheme.TEXT_DIM);
+            ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "GUI: " + AbyssUiScale.currentLabel(client) + " | 3D: " + AbyssUiScale.playerScaleLabel(), cw - 12), cx + 6, cy + 92, AbyssUiTheme.ACCENT_BLUE);
         }
 
         if (!notice.isBlank()) {
@@ -203,7 +205,7 @@ public final class AbyssSettingsScreen extends Screen {
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
         boolean compact = AbyssUiScale.isCompact(width, height);
         int modalW = AbyssUiScale.modalWidth(width, 340, compact ? 16 : 84);
-        int modalH = AbyssUiScale.modalHeight(height, 244, 18);
+        int modalH = AbyssUiScale.modalHeight(height, 254, 14);
         int mx = (width - modalW) / 2;
         int my = (height - modalH) / 2;
         int sideW = AbyssUiScale.sidebarWidth(modalW, 64, 88);
@@ -223,33 +225,39 @@ public final class AbyssSettingsScreen extends Screen {
 
         int cx = mx + sideW + 8;
         int cw = Math.max(80, modalW - sideW - 16);
-        int cy = my + 34;
+        int cy = my + 32;
         int ddW = Math.min(90, Math.max(58, cw * 46 / 100));
         int bw = Math.min(84, Math.max(52, cw * 44 / 100));
         var cfg = EssentialsConfig.get();
 
         if ("General".equals(activeTab)) {
             if (hit(mouseX, mouseY, cx + cw - 36, cy, 32, 23)) { cfg.doNotDisturb = !cfg.doNotDisturb; EssentialsConfig.save(); return true; }
-            cy += 26;
+            cy += 25;
             if (hit(mouseX, mouseY, cx + cw - ddW - 6, cy, ddW, 23)) {
                 String lbl = AbyssUiScale.cycleAndApply(client);
                 notice = "GUI Scale: " + lbl;
                 return true;
             }
-            cy += 26;
+            cy += 25;
+            if (hit(mouseX, mouseY, cx + cw - ddW - 6, cy, ddW, 23)) {
+                String lbl = AbyssUiScale.cyclePlayerScale();
+                notice = "Player 3D Size: " + lbl;
+                return true;
+            }
+            cy += 25;
             if (hit(mouseX, mouseY, cx + cw - ddW - 6, cy, ddW, 23)) {
                 var next = WorldInviteInbox.PermissionScope.fromApiValue(cfg.worldPermission).next();
                 cfg.worldPermission = next.apiValue;
                 EssentialsConfig.save();
                 return true;
             }
-            cy += 26;
+            cy += 25;
             if (hit(mouseX, mouseY, cx + cw - ddW - 6, cy, ddW, 23)) {
                 int next = cfg.maxWorldPlayers >= 5 ? 2 : cfg.maxWorldPlayers + 1;
                 WorldHostingHelper.setMaxPlayers(next);
                 return true;
             }
-            cy += 26;
+            cy += 25;
             if (hit(mouseX, mouseY, cx + cw - bw - 6, cy, bw, 25) && client != null) {
                 AbyssEssentialsClient.openLogin(client, this, "Manage your Abyss account.", s -> client.setScreen(this));
                 return true;

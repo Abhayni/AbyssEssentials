@@ -649,8 +649,8 @@ public final class CosmeticsScreen extends Screen {
         ctx.fill(stageCx - 20, stageBottom - 2, stageCx + 20, stageBottom + 1, 0x5538BDF8);
 
         // TRUE 3D player + ALL equipped 3D cosmetics (works BOTH in-game & offline!)
-        int baseScale = Math.max(22, Math.min(40, Math.min(w / 4, (stageBottom - (y + 28)) / 3)));
-        int scale = Math.max(16, Math.min(62, Math.round(baseScale * previewZoom)));
+        int baseScale = Math.max(22, Math.min(42, Math.min(w / 4, (stageBottom - (y + 28)) / 3)));
+        int scale = Math.max(16, Math.min(72, Math.round(baseScale * AbyssUiScale.playerScaleFactor() * previewZoom)));
         float targetYaw = (backView ? 180f : 0f) + previewYawDeg;
         AbyssUiTheme.drawCharacterPreview(ctx, client, stageCx, stageBottom, scale, mx, my, targetYaw);
 

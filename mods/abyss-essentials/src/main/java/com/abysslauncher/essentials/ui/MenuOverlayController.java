@@ -59,8 +59,8 @@ public final class MenuOverlayController {
             }
         });
 
-        // Bottom-left Wardrobe + green FREE pill
-        inv.abyssEssentials$addDrawableChild(AbyssButton.wardrobe(8, sh - 28, Math.min(78, Math.max(62, sw / 5)), 20,
+        // Bottom-left Wardrobe + green FREE pill (cleared safely above vanilla version text at sh - 12!)
+        inv.abyssEssentials$addDrawableChild(AbyssButton.wardrobe(8, sh - 40, Math.min(78, Math.max(62, sw / 5)), 20,
                 b -> AbyssEssentialsClient.openCosmeticsFromMenu(client, screen)));
 
         // Top-right Abyss brand button
@@ -69,7 +69,7 @@ public final class MenuOverlayController {
 
         // Middle-right action stack: Host World / Social (+ unread badge) / Pictures / Emotes
         int stepY = sh < 220 ? 21 : 24;
-        int midY = Math.max(36, sh / 2 - stepY * 2 + 2);
+        int midY = Math.max(36, sh / 2 - stepY * 2 - 4);
         inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY, railW, btnH, "Host World",
                 AbyssUiTheme.Icon.GLOBE, null,
                 b -> AbyssEssentialsClient.openFriendWorldsFromMenu(client, screen)));
@@ -83,16 +83,16 @@ public final class MenuOverlayController {
                 AbyssUiTheme.Icon.SMILE, null,
                 b -> AbyssEssentialsClient.openEmotes(client, screen)));
 
-        // Bottom-right Folder + Settings
-        int botRowY = sh - 54;
+        // Bottom-right Folder + Settings (shifted safely above Mojang copyright line!)
+        int botRowY = sh - 66;
         inv.abyssEssentials$addDrawableChild(AbyssButton.icon(railX - 24, botRowY, 20, AbyssUiTheme.Icon.FOLDER,
                 b -> Util.getOperatingSystem().open(client.runDirectory)));
         inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, botRowY, railW, btnH, "Settings",
                 AbyssUiTheme.Icon.SETTINGS, null,
                 b -> AbyssEssentialsClient.openSettings(client, screen)));
 
-        // Bottom-right corner mini icon trio: Wardrobe / Mute Bell / Fullscreen
-        int miniY = sh - 28;
+        // Bottom-right corner mini icon trio: Wardrobe / Mute Bell / Fullscreen (clear of copyright text!)
+        int miniY = sh - 40;
         int miniStart = sw - 8 - 20 * 3 - 4 * 2;
         inv.abyssEssentials$addDrawableChild(AbyssButton.icon(miniStart, miniY, 20, AbyssUiTheme.Icon.WARDROBE,
                 b -> AbyssEssentialsClient.openCosmeticsFromMenu(client, screen)));
@@ -109,16 +109,17 @@ public final class MenuOverlayController {
         inv.abyssEssentials$addDrawableChild(AbyssButton.icon(miniStart + 48, miniY, 20, AbyssUiTheme.Icon.FULLSCREEN,
                 b -> client.getWindow().toggleFullscreen()));
 
-        // REAL 3D rotating player character — dynamically tracks live screen.width / screen.height on GUI scale change!
+        // REAL 3D rotating player character — dynamically tracks live screen.width / screen.height + Player 3D Size setting!
         ScreenEvents.afterRender(screen).register((scr, ctx, mouseX, mouseY, tickDelta) -> {
             int curW = scr.width;
             int curH = scr.height;
             int safeTop = 40;
-            int safeBot = curH - 36;
+            int safeBot = curH - 46;
             int availH = Math.max(48, safeBot - safeTop);
-            int charScale = Math.max(16, Math.min(34, availH / 3 - 2));
-            int charCenterX = Math.max(36, Math.min(78, curW / 8));
-            int charBottomY = safeBot - Math.max(0, (availH - charScale * 2) / 6);
+            int baseScale = Math.max(18, Math.min(38, availH / 3));
+            int charScale = Math.min(Math.max(18, availH / 2 - 4), AbyssUiScale.playerScale(baseScale));
+            int charCenterX = Math.max(42, Math.min(86, curW / 7));
+            int charBottomY = safeBot - Math.max(0, (availH - charScale * 2) / 8);
             AbyssUiTheme.drawCharacterPreview(ctx, client, charCenterX, charBottomY, charScale, mouseX, mouseY);
         });
     }
@@ -175,13 +176,15 @@ public final class MenuOverlayController {
         inv.abyssEssentials$addDrawableChild(AbyssButton.icon(miniStart + 48, miniY, 20, AbyssUiTheme.Icon.FULLSCREEN,
                 b -> client.getWindow().toggleFullscreen()));
 
-        // Live 3D rotating player preview dynamically tracking screen.width / screen.height
+        // Live 3D rotating player preview dynamically tracking screen.width / screen.height + Player 3D Size setting!
         ScreenEvents.afterRender(screen).register((scr, ctx, mouseX, mouseY, tickDelta) -> {
             int curW = scr.width;
             int curH = scr.height;
-            int charCenterX = Math.max(36, Math.min(78, curW / 8));
-            int charBottomY = Math.min(curH - 30, curH / 2 + Math.min(54, curH / 4));
-            int charScale = Math.max(16, Math.min(36, curH / 7));
+            int availH = Math.max(56, curH - 56);
+            int baseScale = Math.max(20, Math.min(40, curH / 6));
+            int charScale = Math.min(Math.max(18, availH / 2 - 4), AbyssUiScale.playerScale(baseScale));
+            int charCenterX = Math.max(42, Math.min(86, curW / 7));
+            int charBottomY = Math.min(curH - 34, curH / 2 + Math.min(68, curH / 3));
             AbyssUiTheme.drawCharacterPreview(ctx, client, charCenterX, charBottomY, charScale, mouseX, mouseY);
         });
     }

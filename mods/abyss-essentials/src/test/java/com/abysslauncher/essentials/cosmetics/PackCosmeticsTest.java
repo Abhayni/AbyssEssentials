@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 final class PackCosmeticsTest {
 
     @Test
-    void loadsAll54PackCosmeticsAnd3ArmorSetsCleanly() {
-        assertEquals(74, PackCosmeticCatalog.ITEMS.size(), "Expected 74 imported pack cosmetics (54 deluxe + 14 hats + 6 elytra)");
+    void loadsAll107PackCosmeticsAnd3ArmorSetsCleanly() {
+        assertEquals(107, PackCosmeticCatalog.ITEMS.size(), "Expected 107 imported pack cosmetics (full main Drive pack + classic_assets)");
         assertEquals(3, PackCosmeticCatalog.ARMOR_SETS.size(), "Expected 3 full armor layer sets");
 
         Set<String> ids = new HashSet<>();
@@ -31,9 +31,9 @@ final class PackCosmeticsTest {
             if (def.animated()) animated++;
             if (def.emissive()) emissive++;
         }
-        assertTrue(totalElements >= 2390, "Expected >= 2390 total pack elements, got " + totalElements);
-        assertTrue(animated >= 45, "Expected >= 45 animated pack items, got " + animated);
-        assertTrue(emissive >= 12, "Expected >= 12 emissive pack items, got " + emissive);
+        assertTrue(totalElements >= 3800, "Expected >= 3800 total pack elements, got " + totalElements);
+        assertTrue(animated >= 80, "Expected >= 80 animated pack items, got " + animated);
+        assertTrue(emissive >= 25, "Expected >= 25 emissive pack items, got " + emissive);
     }
 
     @Test
@@ -42,10 +42,10 @@ final class PackCosmeticsTest {
             assertNotNull(PackCosmeticCatalog.class.getResourceAsStream(PackCosmeticCatalog.BASE + a.layer1()));
             assertNotNull(PackCosmeticCatalog.class.getResourceAsStream(PackCosmeticCatalog.BASE + a.layer2()));
         }
-        assertEquals(15, PackCosmeticCatalog.filter("darkwitherset", "").size());
-        assertEquals(14, PackCosmeticCatalog.filter("cosmo_pack", "").size());
-        assertEquals(13, PackCosmeticCatalog.filter("dragonstone_guardians", "").size());
-        assertEquals(12, PackCosmeticCatalog.filter("galaxy_set", "").size());
+        assertEquals(26, PackCosmeticCatalog.filter("darkwitherset", "").size());
+        assertEquals(21, PackCosmeticCatalog.filter("cosmo_pack", "").size());
+        assertEquals(19, PackCosmeticCatalog.filter("dragonstone_guardians", "").size());
+        assertEquals(21, PackCosmeticCatalog.filter("galaxy_set", "").size());
         assertEquals(20, PackCosmeticCatalog.filter("classic_assets", "").size());
         assertTrue(PackCosmeticCatalog.filter("all", "wings").size() >= 3);
     }

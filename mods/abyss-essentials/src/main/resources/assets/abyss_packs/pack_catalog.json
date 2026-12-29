@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "packCount": 5,
-  "totalItems": 74,
+  "totalItems": 107,
   "totalArmorSets": 3,
   "allFree": true,
   "items": [
@@ -1928,6 +1928,864 @@
         0.0
       ],
       "scale": 1.05
+    },
+    {
+      "id": "dw_pickaxe",
+      "name": "Dark Wither Pickaxe",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 48,
+      "textureCount": 3,
+      "model": "models/darkwitherset/dw_pickaxe.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "dw_hoe",
+      "name": "Dark Wither Hoe",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 44,
+      "textureCount": 4,
+      "model": "models/darkwitherset/dw_hoe.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "dw_shovel",
+      "name": "Dark Wither Shovel",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 28,
+      "textureCount": 3,
+      "model": "models/darkwitherset/dw_shovel.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "dw_fishing_rod",
+      "name": "Dark Wither Rod",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 57,
+      "textureCount": 2,
+      "model": "models/darkwitherset/dw_fishing_rod.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -32.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "dw_fishing_rod_cast",
+      "name": "Dark Wither Cast Rod",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 54,
+      "textureCount": 2,
+      "model": "models/darkwitherset/dw_fishing_rod_cast.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -32.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "dw_shield_blocking",
+      "name": "Dark Wither Guard Shield",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 72,
+      "textureCount": 3,
+      "model": "models/darkwitherset/dw_shield_blocking.json",
+      "offset": [
+        0.0,
+        5.5,
+        3.2
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 0.94
+    },
+    {
+      "id": "dw_bow_charged",
+      "name": "Dark Wither Charged Bow",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 48,
+      "textureCount": 2,
+      "model": "models/darkwitherset/dw_bow_charged.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 0.98
+    },
+    {
+      "id": "dw_crossbow_charged",
+      "name": "Dark Wither Charged X-Bow",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 77,
+      "textureCount": 2,
+      "model": "models/darkwitherset/dw_crossbow_charged.json",
+      "offset": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 0.88
+    },
+    {
+      "id": "dw_crossbow_firework",
+      "name": "Dark Wither Rocket X-Bow",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 77,
+      "textureCount": 2,
+      "model": "models/darkwitherset/dw_crossbow_firework.json",
+      "offset": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 0.88
+    },
+    {
+      "id": "dw_cape_full",
+      "name": "Dark Wither Royal Cape",
+      "pack": "darkwitherset",
+      "slot": "cape",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 37,
+      "textureCount": 4,
+      "model": "models/darkwitherset/dw_cape_full.json",
+      "offset": [
+        0.0,
+        2.0,
+        2.5
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 1.18
+    },
+    {
+      "id": "dw_cape_variant",
+      "name": "Dark Wither Mantle Cape",
+      "pack": "darkwitherset",
+      "slot": "cape",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 37,
+      "textureCount": 4,
+      "model": "models/darkwitherset/dw_cape_variant.json",
+      "offset": [
+        0.0,
+        2.0,
+        2.4
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 1.15
+    },
+    {
+      "id": "cp_pickaxe",
+      "name": "Cosmo Pickaxe",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 36,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_pickaxe.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "cp_hoe",
+      "name": "Cosmo Hoe",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 34,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_hoe.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "cp_shovel",
+      "name": "Cosmo Shovel",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 33,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_shovel.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "cp_fishing_rod",
+      "name": "Cosmo Rod",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 45,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_fishing_rod.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -32.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "cp_fishing_rod_cast",
+      "name": "Cosmo Cast Rod",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 44,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_fishing_rod_cast.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -32.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "cp_shield_blocking",
+      "name": "Cosmo Guard Shield",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 32,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_shield_blocking.json",
+      "offset": [
+        0.0,
+        5.5,
+        3.2
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 0.94
+    },
+    {
+      "id": "cp_bow_charged",
+      "name": "Cosmo Charged Bow",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 48,
+      "textureCount": 4,
+      "model": "models/cosmo_pack/cp_bow_charged.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 0.98
+    },
+    {
+      "id": "ds_pickaxe",
+      "name": "Dragonstone Pickaxe",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 79,
+      "textureCount": 2,
+      "model": "models/dragonstone_guardians/ds_pickaxe.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ds_hoe",
+      "name": "Dragonstone Hoe",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 74,
+      "textureCount": 2,
+      "model": "models/dragonstone_guardians/ds_hoe.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ds_shovel",
+      "name": "Dragonstone Shovel",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 78,
+      "textureCount": 2,
+      "model": "models/dragonstone_guardians/ds_shovel.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ds_fishing_rod",
+      "name": "Dragonstone Rod",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 87,
+      "textureCount": 3,
+      "model": "models/dragonstone_guardians/ds_fishing_rod.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -32.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ds_fishing_rod_cast",
+      "name": "Dragonstone Cast Rod",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 86,
+      "textureCount": 2,
+      "model": "models/dragonstone_guardians/ds_fishing_rod_cast.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -32.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ds_bow_charged",
+      "name": "Dragonstone Charged Bow",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 69,
+      "textureCount": 3,
+      "model": "models/dragonstone_guardians/ds_bow_charged.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 0.98
+    },
+    {
+      "id": "gx_rifle",
+      "name": "Galaxy Blaster Rifle",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 11,
+      "textureCount": 3,
+      "model": "models/galaxy_set/gx_rifle.json",
+      "offset": [
+        0.0,
+        5.2,
+        3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.06
+    },
+    {
+      "id": "gx_knife",
+      "name": "Galaxy Plasma Knife",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 7,
+      "textureCount": 2,
+      "model": "models/galaxy_set/gx_knife.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -40.0
+      ],
+      "scale": 0.96
+    },
+    {
+      "id": "gx_grenade",
+      "name": "Galaxy Nova Grenade",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 26,
+      "textureCount": 2,
+      "model": "models/galaxy_set/gx_grenade.json",
+      "offset": [
+        0.0,
+        5.6,
+        3.0
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 0.72
+    },
+    {
+      "id": "gx_pickaxe",
+      "name": "Galaxy Pickaxe",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 19,
+      "textureCount": 2,
+      "model": "models/galaxy_set/gx_pickaxe.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "gx_hoe",
+      "name": "Galaxy Hoe",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 16,
+      "textureCount": 2,
+      "model": "models/galaxy_set/gx_hoe.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "gx_shovel",
+      "name": "Galaxy Shovel",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 18,
+      "textureCount": 4,
+      "model": "models/galaxy_set/gx_shovel.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "gx_fishing_rod",
+      "name": "Galaxy Rod",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 13,
+      "textureCount": 3,
+      "model": "models/galaxy_set/gx_fishing_rod.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -32.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "gx_fishing_rod_cast",
+      "name": "Galaxy Cast Rod",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 9,
+      "textureCount": 2,
+      "model": "models/galaxy_set/gx_fishing_rod_cast.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -32.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "gx_bow_charged",
+      "name": "Galaxy Charged Bow",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 31,
+      "textureCount": 4,
+      "model": "models/galaxy_set/gx_bow_charged.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 0.98
     }
   ],
   "armorSets": [

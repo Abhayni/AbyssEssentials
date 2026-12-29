@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 final class AbyssUiScaleAndWingsTest {
 
     @Test
-    void all12AbyssWingsHaveValidAnimatedHaloAndEnergyFlipbooks() {
+    void all24AbyssWingsHaveValid3LayerAnimatedFlipbooks() {
         int wingCount = 0;
         for (var def : CosmeticsCatalog.ITEMS) {
             if (!"wings".equals(def.slot())) continue;
@@ -16,13 +16,15 @@ final class AbyssUiScaleAndWingsTest {
             assertTrue(AbyssWingsAnimatedRenderer.hasStyle(def.id()),
                     "Missing animated wing FX style for " + def.id());
             var st = AbyssWingsAnimatedRenderer.styleFor(def.id());
-            assertNotNull(PackCosmeticCatalog.class.getResourceAsStream(PackCosmeticCatalog.BASE + st.ringTex()),
-                    "Missing wing ring flipbook: " + st.ringTex());
-            assertNotNull(PackCosmeticCatalog.class.getResourceAsStream(PackCosmeticCatalog.BASE + st.auraTex()),
+            assertNotNull(AbyssWingsAnimatedRenderer.class.getResourceAsStream(AbyssWingsAnimatedRenderer.resourcePathFor(st.ringTex())),
+                    "Missing wing inner ring flipbook: " + st.ringTex());
+            assertNotNull(AbyssWingsAnimatedRenderer.class.getResourceAsStream(AbyssWingsAnimatedRenderer.resourcePathFor(st.outerRingTex())),
+                    "Missing wing outer ring flipbook: " + st.outerRingTex());
+            assertNotNull(AbyssWingsAnimatedRenderer.class.getResourceAsStream(AbyssWingsAnimatedRenderer.resourcePathFor(st.auraTex())),
                     "Missing wing aura flipbook: " + st.auraTex());
             assertTrue(st.ringRadiusBlocks() >= 0.5f && st.ringRadiusBlocks() <= 1.2f);
         }
-        assertEquals(12, wingCount, "Expected exactly 12 Abyss wings upgraded with animated halos");
+        assertEquals(24, wingCount, "Expected exactly 24 Abyss wings upgraded with 3-layer animated halos");
     }
 
     @Test
@@ -47,5 +49,16 @@ final class AbyssUiScaleAndWingsTest {
         assertEquals(3, AbyssUiScale.studioColumns(240));
         assertEquals(2, AbyssUiScale.studioColumns(150));
         assertEquals(1, AbyssUiScale.studioColumns(90));
+    }
+
+    @Test
+    void playerScaleClampsAndScalesCleanly() {
+        assertEquals(0.75f, AbyssUiScale.clampPlayerScale(0.1f), 0.001f);
+        assertEquals(2.00f, AbyssUiScale.clampPlayerScale(9.5f), 0.001f);
+        assertEquals(1.25f, AbyssUiScale.clampPlayerScale(Float.NaN), 0.001f);
+        assertEquals(1.50f, AbyssUiScale.clampPlayerScale(1.50f), 0.001f);
+        assertEquals(30, AbyssUiScale.playerScale(20, 1.50f));
+        assertEquals(15, AbyssUiScale.playerScale(20, 0.75f));
+        assertEquals(76, AbyssUiScale.playerScale(50, 2.00f));
     }
 }

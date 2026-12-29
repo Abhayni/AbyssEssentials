@@ -47,6 +47,7 @@ public final class EssentialsConfig {
         public String savedTunnelAddress = "";
         public String worldPermission = "invite-only";
         public String quickEmoteId = "emote_cosmic_wave";
+        public float playerPreviewScale = 1.25f;
         public java.util.List<String> favoriteScreenshots = new java.util.ArrayList<>();
         // Keybindings are managed and persisted by Minecraft's Controls > Key Binds (options.txt).
     }

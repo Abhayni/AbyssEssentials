@@ -256,8 +256,9 @@ public final class WorldHostingScreen extends Screen {
 
         // Live 3D player character on the left (only when plenty of margin exists — zero modal overlap!)
         if (layout.showCharPreview) {
+            int pScale = Math.min(Math.max(18, (height - 56) / 2), AbyssUiScale.playerScale(layout.charScale));
             AbyssUiTheme.drawCharacterPreview(ctx, client,
-                    layout.charX, layout.charBottomY, layout.charScale, mouseX, mouseY);
+                    layout.charX, layout.charBottomY, pScale, mouseX, mouseY);
         }
 
         HostingLayout.Rect m = layout.modal;

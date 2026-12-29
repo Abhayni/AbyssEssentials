@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "4.0.0",
+  "catalogVersion": "5.0.0",
   "brand": "Abyss Essentials",
-  "totalCount": 105,
+  "totalCount": 117,
   "allFree": true,
   "categories": {
     "hats_headwear": 15,
@@ -68,10 +68,10 @@
       },
       "integrity": {
         "modelSha256": "097d98861264dc06134a0ecd03f8e93031cae67af7071c758fe7e03703861049",
-        "textureSha256": "3bb7a67e2de2293d8f1f0b2e30501fa86e0be07399d207a90870164b7862d144",
+        "textureSha256": "e811409f0b270ef217629497d49df3ee4ef931e1247fe3e52b3b6e495711fa5f",
         "animationSha256": "cbc54fcb8c2e5865e92ebfeeb2d0847f70ac0ee2b50ff8617a0223215bcfea1a",
         "modelBytes": 3318,
-        "textureBytes": 2369,
+        "textureBytes": 50652,
         "cubeCount": 10,
         "boneCount": 1,
         "geometryHash": "1de32f2daae96e15"
@@ -129,10 +129,10 @@
       },
       "integrity": {
         "modelSha256": "3cf97e679980281adfda334fc8f683ffc4e5d1a4adece955b27d53e106fb6a43",
-        "textureSha256": "3ddd8d59d15cd518b66b043c9f25963abf96a021245ac9e29c48f96b6f0bb551",
+        "textureSha256": "3c8f9ba469bce906329ffc2133c2ed37c3402ac72c50d997f7fe0b6e60d99091",
         "animationSha256": "fb805a1ae26ce688e0496a043cfdb4a4d02e3d27f171ca1905c0ce05097fbe04",
         "modelBytes": 6983,
-        "textureBytes": 2439,
+        "textureBytes": 51751,
         "cubeCount": 22,
         "boneCount": 2,
         "geometryHash": "ba8c78ea86e1d2f7"
@@ -189,10 +189,10 @@
       },
       "integrity": {
         "modelSha256": "165ef0e906956930563bde65328c8add1c2f625d3f814d242b6ee9adaae212ad",
-        "textureSha256": "c37e723ed17200d93104ee3992158fd36c55e617892216d515627b1fa4fd7d17",
+        "textureSha256": "00f6f6501bb67be29c813e9b50ef66983c7dae1b40fd2b67fd0dc3c57729d754",
         "animationSha256": "ffc54ea215e9632c41f7be899db22cbc718ad0125076cd91f1537873359c9ee8",
         "modelBytes": 9702,
-        "textureBytes": 2723,
+        "textureBytes": 64886,
         "cubeCount": 32,
         "boneCount": 1,
         "geometryHash": "86b768e11a46b5fd"
@@ -249,10 +249,10 @@
       },
       "integrity": {
         "modelSha256": "f744b3d628c1de7ec059eafae5294d9b1b95753afbe817f1da882b5a9602db12",
-        "textureSha256": "761e50ce5cbb95fce92c728be66b526c50b00d3d983f7d301dcf79173900cbab",
+        "textureSha256": "40ca622a8a18dffab2b8e20b3e0210a791ae2c018ad76c71423ce283c66add06",
         "animationSha256": "54046cc9ec45c37af84eb3474ed1abf1cfd394898507af37491ae2a5fe37f802",
         "modelBytes": 8381,
-        "textureBytes": 2871,
+        "textureBytes": 68062,
         "cubeCount": 27,
         "boneCount": 1,
         "geometryHash": "41edada4846812cf"
@@ -310,10 +310,10 @@
       },
       "integrity": {
         "modelSha256": "24f8f9ab841ac4b5b66c282ed39d867685875fb0817fbeab902e522bfb0fdc70",
-        "textureSha256": "7ade110af683cf1f7cf840bd3eaf95ceb3cb5af4cc773d18e4c50c8aa88a53f2",
+        "textureSha256": "c0edf4541fa95af980d46ca1d3c4203ce827046c0394d8f769623da485aadf30",
         "animationSha256": "ea0e5b4184c40532256cadabc7f30dc4485a6613d573cb2483351e90587219bf",
         "modelBytes": 3216,
-        "textureBytes": 2401,
+        "textureBytes": 50617,
         "cubeCount": 9,
         "boneCount": 1,
         "geometryHash": "c99d8d390a375e31"
@@ -370,10 +370,10 @@
       },
       "integrity": {
         "modelSha256": "3339d2d27c29913c007d42db1901d2914d4d785c858a172c9c88703b9d6377ad",
-        "textureSha256": "defd61ead8a3840bbe28bc67a5ac335c67dda507111bc3d2cfdc96b2f5859f79",
+        "textureSha256": "feee6936258d90b57b2e69ac45928b256d462ed74e732b0e24a85f34916b1021",
         "animationSha256": "9e4f9c369baa4652c100291b2d68e0cc9dfdd1ec85e3b092c0a453d679737aa9",
         "modelBytes": 4090,
-        "textureBytes": 2451,
+        "textureBytes": 46695,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "6904eb87ec6588c4"
@@ -430,10 +430,10 @@
       },
       "integrity": {
         "modelSha256": "b428224449bb3505dbe9481570338588fb7b39e66066be7a2779eda35d6e4a6a",
-        "textureSha256": "fcd7d468de40c7dea83a40ceb03179a4f2f5bbb9f2a090c047f9d90dd22d1d19",
+        "textureSha256": "1d1fe67df973cc2d1f93d0c3cb98470509d6451d4f8a7c4a133f4f037c6c9772",
         "animationSha256": "0e66f6cc6e5d212e5015c69b00875344d227fe38f0949d943db7235c8ad447a2",
         "modelBytes": 5957,
-        "textureBytes": 2372,
+        "textureBytes": 51797,
         "cubeCount": 18,
         "boneCount": 1,
         "geometryHash": "abf2da75b4e7be04"
@@ -490,10 +490,10 @@
       },
       "integrity": {
         "modelSha256": "dfc53b151b114988d2d1d3c0d71c7192ef356a05122f4b58fca6917afc7a8890",
-        "textureSha256": "9981b0be47666d2f9ef5f1471715840ce08dce330ec7ba362eeeeed2a60d8f3a",
+        "textureSha256": "ae553a715ea180b60c75a51eff5d6aef8766ae1abcb1ea2ffb687da0469bd948",
         "animationSha256": "a4f0a19064f4d71f4e2a2aa9170f15a667aa7ded97e74ab054f3444c969412ef",
         "modelBytes": 4353,
-        "textureBytes": 1960,
+        "textureBytes": 52541,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "14541f31b8a14b5d"
@@ -550,10 +550,10 @@
       },
       "integrity": {
         "modelSha256": "2b3dee722b71102de5f249f0709589dc2da1bfbd06772b7bc75a1526d7a388ca",
-        "textureSha256": "9cea196c57ebbff8069d6f9992498f9b037cf5cd28366ba0f254e683194d8fcb",
+        "textureSha256": "3f1679ad7acdc6e5d1704f0b8d3a1fc59bbd8b5622fc3ee9cd5e524477f9306c",
         "animationSha256": "5233da3fe9d1bf54f02c1500ed50a7bc5bd9733f8b8c14eabe9369c474187a44",
         "modelBytes": 5862,
-        "textureBytes": 1964,
+        "textureBytes": 52194,
         "cubeCount": 17,
         "boneCount": 1,
         "geometryHash": "181186c1eaf5cec4"
@@ -610,10 +610,10 @@
       },
       "integrity": {
         "modelSha256": "de85f21822e9b2fa29d93ea47629026c02353bcb6052f598a4dd1d2c39d2083c",
-        "textureSha256": "e5e0fdd6b863a3d9a7b9eb3e1f4c675aff408eb72bb009daf9cfa82183925e14",
+        "textureSha256": "875cc07cb7059ef0a74eb4d3f0397f99aedc15252d2a51ba1ae0aacfa796d82e",
         "animationSha256": "6774ece65c37dfd1737896db567debdb8fcf782dfdcb2b461eb62b19bc6d1606",
         "modelBytes": 4493,
-        "textureBytes": 2317,
+        "textureBytes": 48537,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "e4d8aef90455d2dc"
@@ -670,10 +670,10 @@
       },
       "integrity": {
         "modelSha256": "8f45d65698125d02a3cb7ae84a285ede07b1caae16d5c0fb47a4009493b0c52e",
-        "textureSha256": "a05fc6d5e0c8ebda88e755d883b0deed6685e8f7d9f5945ea11e868f4e91d17c",
+        "textureSha256": "64f34f8ab272ee2a8958b9d224ad13f30910336850e63146c0ee8e92067b4c7f",
         "animationSha256": "f73353db4ec7a142f10def4f905ed9ade7111b0ee185e5ad620d3676cbc847e3",
         "modelBytes": 3499,
-        "textureBytes": 2419,
+        "textureBytes": 43757,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "ba0ea33c820beb14"
@@ -730,10 +730,10 @@
       },
       "integrity": {
         "modelSha256": "695d18ce16eab662722a171f45d71d26be57213213209188c2e5371ad9b2b246",
-        "textureSha256": "e6428e8f7d6fb04a2e2e421de6dd3cf91447511a1acbc700933a2a382611c006",
+        "textureSha256": "d3b28ee34ead3ae0a2936821b208d0269313bba749fe0c9e5abf7fb71f0b452f",
         "animationSha256": "9aac8467b0d7c0e937ca1c87a8f7e119d9dd7a2ecd5b1095f2e931b05f2a0fb8",
         "modelBytes": 5835,
-        "textureBytes": 2474,
+        "textureBytes": 50407,
         "cubeCount": 19,
         "boneCount": 1,
         "geometryHash": "62d5158092c6c025"
@@ -790,10 +790,10 @@
       },
       "integrity": {
         "modelSha256": "7265f576c136b37943930c3dd0168dd8240465a4ebd7fbdb3432233127e1906d",
-        "textureSha256": "7360602b809e6495c9f1b447086491315b5e3a87bd5cc06672bd4afd4c26d7ed",
+        "textureSha256": "d616e902e501871be3b9735e9e357196fb045c4322551fc0940504497720963d",
         "animationSha256": "db28c11f808d241451fee241a111f2181c3d9c0f7f50513676dadcc402833942",
         "modelBytes": 5285,
-        "textureBytes": 2232,
+        "textureBytes": 55705,
         "cubeCount": 17,
         "boneCount": 1,
         "geometryHash": "3d94e01f1022bca2"
@@ -850,10 +850,10 @@
       },
       "integrity": {
         "modelSha256": "7935b35a3c1529baf1d4472a31e96c53e3f41e84d13925621f07f721dad33721",
-        "textureSha256": "7889ef7dd704ea6afb7fe1154a7e4b7970513514645776d3fbd50d7cc79dd9b8",
+        "textureSha256": "a6bf57c9350d7dfe433bdc58828dc33a88cd2acb6913db780e55b0abf4e02d8c",
         "animationSha256": "fb2295fea0ea94fa771ac1ad4e297098776d7a05ade95b3a1abcc5bde08dae74",
         "modelBytes": 4565,
-        "textureBytes": 2167,
+        "textureBytes": 48670,
         "cubeCount": 14,
         "boneCount": 1,
         "geometryHash": "f49a1dfe6099ed26"
@@ -910,10 +910,10 @@
       },
       "integrity": {
         "modelSha256": "1bb395943bcd62e9033908ff5e82eaa89956a87b49cd8d253fc33d70442cc7e1",
-        "textureSha256": "16b4f3f5b6dc74fe881e8f54604802af28fdfeccdad16b938222afc3511f7180",
+        "textureSha256": "3125b6805e3327d7e1f6bf5328b3e7b5f2485cfff663bd6b53d3beaa6ffd3617",
         "animationSha256": "d2470ef59c3097982f0ad27e1e1f4e1dd866f6d16a1884d28a835846ec714d5a",
         "modelBytes": 5300,
-        "textureBytes": 2659,
+        "textureBytes": 50645,
         "cubeCount": 17,
         "boneCount": 1,
         "geometryHash": "5496bf395f57f398"
@@ -929,7 +929,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "4.0.0",
+      "version": "5.0.0",
       "defaultPrimary": "#38BDF8",
       "defaultAccent": "#E0F2FE",
       "defaultSecondary": "#0C4A6E",
@@ -971,14 +971,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_celestial.material.json"
       },
       "integrity": {
-        "modelSha256": "bca0a4c807375cd1e9fecacb78607e0bf6cf9d09ba2e8767ba1bfa0ba5105564",
-        "textureSha256": "14582c685925747d2eb00b665cb74e97a9a21e5b636efa3a43ca5b9cc4923478",
+        "modelSha256": "06689d4d1a3e1037a60a525dc63cb1c3ff238c341580f16097ae7ae3de613547",
+        "textureSha256": "3c97afb7edd609e93fc1022fc0dfa1637199d55114d2050e4f86674fd6b8dc58",
         "animationSha256": "61769c2c2d4d06b0e71f867b3ec94c2c97b7dcbc461b12183c0e9da635cc6a0e",
-        "modelBytes": 14587,
-        "textureBytes": 2826,
-        "cubeCount": 42,
+        "modelBytes": 19538,
+        "textureBytes": 165508,
+        "cubeCount": 56,
         "boneCount": 3,
-        "geometryHash": "a959b03ac90159d6"
+        "geometryHash": "bc2db3471320e3c1"
       }
     },
     {
@@ -991,7 +991,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "4.0.0",
+      "version": "5.0.0",
       "defaultPrimary": "#334155",
       "defaultAccent": "#22D3EE",
       "defaultSecondary": "#0F172A",
@@ -1033,14 +1033,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_cyber.material.json"
       },
       "integrity": {
-        "modelSha256": "b0dfa58e94aac34fbe401f234f1a12da0c9d215d9844bdb3c599894c4fc849dd",
-        "textureSha256": "bbebf2be3442be9f85b60ff5fcee1be3c211c6720d666106d2b08bfa75a47f15",
+        "modelSha256": "252bccc4b6eef32e29f40207eb295d6e72107603b74452ecb185fb027e51bf43",
+        "textureSha256": "b25371e20e15997be3edafb13f0c1b69ea20968c9a542630462a4121b5347862",
         "animationSha256": "878ed3a9e1b9283a99a495aff2c67dbd58992fa9a2cdc932e1568f6a69024f31",
-        "modelBytes": 8594,
-        "textureBytes": 2591,
-        "cubeCount": 24,
+        "modelBytes": 13545,
+        "textureBytes": 132690,
+        "cubeCount": 38,
         "boneCount": 3,
-        "geometryHash": "7bc5a7c0a1532e24"
+        "geometryHash": "99ba592e8ba374fb"
       }
     },
     {
@@ -1053,7 +1053,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "4.0.0",
+      "version": "5.0.0",
       "defaultPrimary": "#1E1B2E",
       "defaultAccent": "#A855F7",
       "defaultSecondary": "#09070F",
@@ -1095,14 +1095,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_dragon.material.json"
       },
       "integrity": {
-        "modelSha256": "9fd75bb4b37c2fc99fa5cf73aafcd57c17ed656f2d5c664a99be1d3befc3cb9e",
-        "textureSha256": "ba0683e4ddb899bc5e3fe3fc4c70c27660f861323021197d4cbf8b7cc494746d",
+        "modelSha256": "2d2b79fea0a42c82714728acabc03ce5864d895ff8330dece2bc4e7f6f4b9678",
+        "textureSha256": "b610e3b8950268e48bcf39e26e799cbeeb9bf016f3e019b72a91b734087a7d6d",
         "animationSha256": "8d94d7bc3d68a02a6fe6d610a74f136cdd3754a1b3a71025e9b859e799596cbe",
-        "modelBytes": 14396,
-        "textureBytes": 2168,
-        "cubeCount": 42,
+        "modelBytes": 19347,
+        "textureBytes": 98358,
+        "cubeCount": 56,
         "boneCount": 3,
-        "geometryHash": "287264f91036b942"
+        "geometryHash": "85c9283a2c44f7ea"
       }
     },
     {
@@ -1115,7 +1115,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "4.0.0",
+      "version": "5.0.0",
       "defaultPrimary": "#F472B6",
       "defaultAccent": "#BAE6FD",
       "defaultSecondary": "#831843",
@@ -1157,14 +1157,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_fairy.material.json"
       },
       "integrity": {
-        "modelSha256": "c46d7971aa9e9f4b74cbbb69e8dd94708c0f3ae17207cc555a87b80275c96c28",
-        "textureSha256": "e09253cd1ba915b99ef89ce785fde90fabb1fa4d5556fc1825de9284c0083718",
+        "modelSha256": "444c0d36ac341d2699dfa9ec08719ca21dc9494972a70e3f56547c219f459a29",
+        "textureSha256": "577c0086c5009a417704da93519628f123e418092675005c3caada2b58c99a4b",
         "animationSha256": "450fca917b2907eb78230cc0260e60e4d9485f7352a34da1ad72cd7c8db70a56",
-        "modelBytes": 8421,
-        "textureBytes": 3859,
-        "cubeCount": 24,
+        "modelBytes": 13372,
+        "textureBytes": 138488,
+        "cubeCount": 38,
         "boneCount": 3,
-        "geometryHash": "716482a44b3c67eb"
+        "geometryHash": "27e42673d57186ff"
       }
     },
     {
@@ -1177,7 +1177,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "4.0.0",
+      "version": "5.0.0",
       "defaultPrimary": "#EA580C",
       "defaultAccent": "#FDE047",
       "defaultSecondary": "#7C2D12",
@@ -1219,14 +1219,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_phoenix_plume.material.json"
       },
       "integrity": {
-        "modelSha256": "4d20e1a06f9a346b300290bb00790ff3417e6212df03cb9e76ff06833798b916",
-        "textureSha256": "b4dcccb9f0cf1807a12bf9de8deff0cec9cab2a9d44a725bbf8a0dbcbafd1f1b",
+        "modelSha256": "3de682c133e96224612ed2cc3f639324a910e1d1db0513f40b17ad00b8fb65ae",
+        "textureSha256": "e32654c1b23b827092c09fcc88d3089f4de9c3830c23011a9a41a65a040887ae",
         "animationSha256": "7a1a30734617b95bf7935ce47d42b8295ffa45b57934bedebdc8f0f0e3b6bef4",
-        "modelBytes": 14774,
-        "textureBytes": 2705,
-        "cubeCount": 42,
+        "modelBytes": 19725,
+        "textureBytes": 180002,
+        "cubeCount": 56,
         "boneCount": 3,
-        "geometryHash": "4b735a53d207dcff"
+        "geometryHash": "e9c3dd6025d6d370"
       }
     },
     {
@@ -1239,7 +1239,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "4.0.0",
+      "version": "5.0.0",
       "defaultPrimary": "#06B6D4",
       "defaultAccent": "#C4B5FD",
       "defaultSecondary": "#1E293B",
@@ -1281,14 +1281,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_crystal_seraph.material.json"
       },
       "integrity": {
-        "modelSha256": "855d3d11cc12ac18d3625b22ab24c05ac81669b1a5188f26afc588ae7ec52360",
-        "textureSha256": "8515d3f1f0df036f25610b6df379d711cc60250934d1e4a666bd42546a4c23f8",
+        "modelSha256": "bb91f693b097b6ef4bc4648200600bf416af49d67ba2d20ac0e14138d90fd6f9",
+        "textureSha256": "2460111321ced725aa6687f26aa7d9091cb5ce616b6c60b7df46af1952b8cf0b",
         "animationSha256": "cd074473dd907749881bf8da4d5efc0540cbe76869fe6af76a82bf5b8ce0d1f2",
-        "modelBytes": 10608,
-        "textureBytes": 3361,
-        "cubeCount": 30,
+        "modelBytes": 15559,
+        "textureBytes": 138443,
+        "cubeCount": 44,
         "boneCount": 3,
-        "geometryHash": "f94cce9879bb3872"
+        "geometryHash": "b1a2bb432cba94b6"
       }
     },
     {
@@ -1301,7 +1301,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "4.0.0",
+      "version": "5.0.0",
       "defaultPrimary": "#B45309",
       "defaultAccent": "#FCD34D",
       "defaultSecondary": "#451A03",
@@ -1343,14 +1343,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_steampunk_brass.material.json"
       },
       "integrity": {
-        "modelSha256": "f19234324fb64be64073050ef3d846228a83b8959fc2bd776653aefded3d41df",
-        "textureSha256": "f6691b9cf02ca54383e42112e9bf805f7d507544ceb12bb7ae89fdb9832fbb33",
+        "modelSha256": "77d8512e932f32598619eb704832fe2cd9991a24493a27f57333cb8b6fae0680",
+        "textureSha256": "4a1716133a5ea69e93e63380590cb1e3b5769eefd8ee2b16d694ddd385d3057e",
         "animationSha256": "38ba600f4ba9c9fab4d1a2a6c59376cf28c13c9b48d23cd0d889dec02e117a20",
-        "modelBytes": 10439,
-        "textureBytes": 2618,
-        "cubeCount": 30,
+        "modelBytes": 15390,
+        "textureBytes": 132313,
+        "cubeCount": 44,
         "boneCount": 3,
-        "geometryHash": "f1e2baee2c399e2c"
+        "geometryHash": "d1c13f17f980024d"
       }
     },
     {
@@ -1363,7 +1363,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "4.0.0",
+      "version": "5.0.0",
       "defaultPrimary": "#312E81",
       "defaultAccent": "#818CF8",
       "defaultSecondary": "#0F0D2E",
@@ -1405,14 +1405,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_void_moth.material.json"
       },
       "integrity": {
-        "modelSha256": "c26e0f7df3507a61b4b2ac61f429a7bd3e167b0fe551a98306fd769184af955b",
-        "textureSha256": "fd5581f56407324e621c7374d100f177b9e28b9bfdd1310eb4e9457094cf1255",
+        "modelSha256": "92845ddb6f16853d4b84c7846c42fbba85441ca69a0b07b37a7509c7202277bb",
+        "textureSha256": "adfc30f9fec77309078364318e08ed3c849a1e1790032239f6c74f5d32255071",
         "animationSha256": "8fadef51591cc80b75816a4dd1b72757a64dc8bb21ff4f93d0681f1d056ead35",
-        "modelBytes": 8392,
-        "textureBytes": 2157,
-        "cubeCount": 24,
+        "modelBytes": 13343,
+        "textureBytes": 97284,
+        "cubeCount": 38,
         "boneCount": 3,
-        "geometryHash": "a4eec231353eb1aa"
+        "geometryHash": "0344f9d50d9d7a91"
       }
     },
     {
@@ -1425,7 +1425,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "4.0.0",
+      "version": "5.0.0",
       "defaultPrimary": "#7DD3FC",
       "defaultAccent": "#F0F9FF",
       "defaultSecondary": "#0369A1",
@@ -1467,14 +1467,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_ice_glass.material.json"
       },
       "integrity": {
-        "modelSha256": "d6d569d83b8cfd006477c6846d5285f5b3104fdb93f6e68da19ce4a64ea60c8d",
-        "textureSha256": "2257f5782c127c259f3d8745b73791f4da836ff2aee0e88737564b64dca563c5",
+        "modelSha256": "7d9f69b5c6bcccef50d0dbcb2b46f132ec26045b0901e70c39e9ae2d73fb8edb",
+        "textureSha256": "4710b82497613c0625aeff47c952ca89c9ec1354fe075cb92d1bea0d27351264",
         "animationSha256": "799a14b9ba549e5a80ac0799d9492790a56879cb1c6b349891899c7489bba534",
-        "modelBytes": 12014,
-        "textureBytes": 3680,
-        "cubeCount": 34,
+        "modelBytes": 16965,
+        "textureBytes": 127939,
+        "cubeCount": 48,
         "boneCount": 3,
-        "geometryHash": "577d6655b1fb760c"
+        "geometryHash": "a447e5a560c59bb8"
       }
     },
     {
@@ -1487,7 +1487,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "4.0.0",
+      "version": "5.0.0",
       "defaultPrimary": "#475569",
       "defaultAccent": "#38BDF8",
       "defaultSecondary": "#1E293B",
@@ -1529,14 +1529,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_mech_blade.material.json"
       },
       "integrity": {
-        "modelSha256": "1142dc0d0d2c88542ed78b5789fd3296931a24e59ec0e6e8468b4589d88e4ca6",
-        "textureSha256": "5f08fd2a9f38d6a546c644bd6135b68ca1bf59e6fc91fcc4a5fd9e8b0fbcd392",
+        "modelSha256": "a940378387753182f5946acc5f80fbeb273815c719f1145c320378adacbd67e0",
+        "textureSha256": "129103563940de5d682ea4880bc0f7468ead14a25fad554a955b4c9685332eba",
         "animationSha256": "8dd81a6761ef9c212de9c2bba78e9416ca2e15947dca9f8147d364f531563e28",
-        "modelBytes": 7161,
-        "textureBytes": 2495,
-        "cubeCount": 20,
+        "modelBytes": 12112,
+        "textureBytes": 133340,
+        "cubeCount": 34,
         "boneCount": 3,
-        "geometryHash": "2f4334ed62696f98"
+        "geometryHash": "18f8b98fd82e1f30"
       }
     },
     {
@@ -1549,7 +1549,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "4.0.0",
+      "version": "5.0.0",
       "defaultPrimary": "#F9A8D4",
       "defaultAccent": "#FCE7F3",
       "defaultSecondary": "#831843",
@@ -1591,14 +1591,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_sakura_petal.material.json"
       },
       "integrity": {
-        "modelSha256": "70038fac4e2f886e3606b4de23c58dab02c9ffcfe0c42b2bc78903d0ce329af7",
-        "textureSha256": "8211ee8e06c49480fd0923ef0649491d4a0f178222382ae38de496b46fcff28a",
+        "modelSha256": "6682a12bbef010e9cce0eeffb4f1e3ce14f9e2b922eaa31ddf6070ff2394ffaf",
+        "textureSha256": "73e7cf6af008c2dc61e62e111d84b24a9c535475c23568ca49738171f64eb947",
         "animationSha256": "cae974f3ee7872c5bb05218e9ab2df9756a56b4a9c56356936afd88a4bc1caa4",
-        "modelBytes": 11146,
-        "textureBytes": 2954,
-        "cubeCount": 32,
+        "modelBytes": 16097,
+        "textureBytes": 167053,
+        "cubeCount": 46,
         "boneCount": 3,
-        "geometryHash": "ddb9e3b7b0ad5b82"
+        "geometryHash": "7b0502124298f99e"
       }
     },
     {
@@ -1611,7 +1611,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "4.0.0",
+      "version": "5.0.0",
       "defaultPrimary": "#27272A",
       "defaultAccent": "#52525B",
       "defaultSecondary": "#09090B",
@@ -1653,14 +1653,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_shadow_bat.material.json"
       },
       "integrity": {
-        "modelSha256": "4716c38dc840dec5c2795d74fd3266a1973a63c3cc133e551de2e3b748febb67",
-        "textureSha256": "884f49848a5052f17496b6be532666da78aaeb04d20ef5dfeee193c08fabeffc",
+        "modelSha256": "c4382a520dbcbe0ec94f0b7bbab724d1d665225307ae9f9853964a8da59e44f8",
+        "textureSha256": "03fd4e9a4d79c8aec0ad0bbdf51f22636802ca67f32512c4c7f109a78df77267",
         "animationSha256": "68e5adfaf11035be5bb57f600ef8d19a5619f2159ec0e12393d93729064715d2",
-        "modelBytes": 12593,
-        "textureBytes": 2075,
-        "cubeCount": 36,
+        "modelBytes": 17544,
+        "textureBytes": 91739,
+        "cubeCount": 50,
         "boneCount": 3,
-        "geometryHash": "854c9a5252acdce2"
+        "geometryHash": "14266942871f2756"
       }
     },
     {
@@ -1714,10 +1714,10 @@
       },
       "integrity": {
         "modelSha256": "902a9489587e994bcee97280f125d5fbfdabdc47a1ce77cfce620bcdd4f3deaa",
-        "textureSha256": "fbac60782b0e004b8ccb24d14c442fe98d778fadfc501b8a4616ed5c10df0b6a",
+        "textureSha256": "6b7bba6a67cf000f7f0de70c0feb79c4246636adbd638bce5b867b3cc26098ba",
         "animationSha256": "9abea86f93b6d1132da02214dcf64117a8dc2b30191ebf310f591f149ba1fc75",
         "modelBytes": 9647,
-        "textureBytes": 2174,
+        "textureBytes": 52644,
         "cubeCount": 32,
         "boneCount": 1,
         "geometryHash": "646e143d8edc2dc6"
@@ -1774,10 +1774,10 @@
       },
       "integrity": {
         "modelSha256": "07610d20a586c63ce0195b4162b74aaaf82d2af208fb2a71698ff1e7cebe94dd",
-        "textureSha256": "dc85539f081a78e1bc3006ec0c3b2b4e02099e5f6ba736b250d66b03e192c1e9",
+        "textureSha256": "3447b035287ea284a31ff67879806941fd50dc9ac0b57d770328453abd780b6b",
         "animationSha256": "a454b132c7de4d55cf86586068fa3c80de42ae2035d01a44546e94b7f6ee1703",
         "modelBytes": 10953,
-        "textureBytes": 2467,
+        "textureBytes": 60971,
         "cubeCount": 33,
         "boneCount": 1,
         "geometryHash": "c5e580c8365327b1"
@@ -1836,10 +1836,10 @@
       },
       "integrity": {
         "modelSha256": "795f6902e5440211c7024831b85996c947e3da35594481eb703845de75df1db0",
-        "textureSha256": "1f028b634284e96b4546b5181dfc2a808058b1a25fabd69d5c8f2beb5c42ede3",
+        "textureSha256": "21f065b29472e4eb6d2ff775e3f6b02fac2c28de0f5b38c3c7d4108f9331105f",
         "animationSha256": "134e6750ec20a58253c78f93998afee7857cc1e80bb32c0c12077acaa48ced39",
         "modelBytes": 9835,
-        "textureBytes": 2557,
+        "textureBytes": 68696,
         "cubeCount": 32,
         "boneCount": 1,
         "geometryHash": "4bc4f56dda168225"
@@ -1896,10 +1896,10 @@
       },
       "integrity": {
         "modelSha256": "3be216c11cca85a78e473609a9e10dffe61ae34ebae5a079e6eef13bff767e65",
-        "textureSha256": "815fdefb4d55d5b2f1634a989ce0a655e52aa82f88481289b72d9a8b5229ad7a",
+        "textureSha256": "438f11fd1d422c0c0a9d5fa8cade58c0cae74865ff22dcfc624959c54239621e",
         "animationSha256": "3c172a0bb87ad4d9eaf0e086abe7c3d0f2169cd400ee470a4e617dce15ecac4f",
         "modelBytes": 8191,
-        "textureBytes": 2639,
+        "textureBytes": 70235,
         "cubeCount": 27,
         "boneCount": 1,
         "geometryHash": "d98ff9ba0a23bdf7"
@@ -1956,10 +1956,10 @@
       },
       "integrity": {
         "modelSha256": "1038a45ed15394ae07a7904e9c8e3bfdc38f96d5acedcbafca725606347e5ce2",
-        "textureSha256": "db7ef0021c4037313d01c8d90ff19e92f6172884a63ea44b9dd6399418359601",
+        "textureSha256": "37ed9516bc6c8fff87cc0bbaa410b8220f32dd3a235d634c8786f1d8ae77de60",
         "animationSha256": "94a84626cc1d5c36faf48d26b9b979a89ae57ddcea92ec0b49a43c38f2332e10",
         "modelBytes": 5724,
-        "textureBytes": 2901,
+        "textureBytes": 68754,
         "cubeCount": 16,
         "boneCount": 1,
         "geometryHash": "988fbc516e601755"
@@ -2016,10 +2016,10 @@
       },
       "integrity": {
         "modelSha256": "726823d5f55c7efb7fdae69d5699e721facc8123550788986908810f83f6f42a",
-        "textureSha256": "9749b7b5b0e97898bdabb73193c0d46de81018fa8ceb918b73beda1907e74b26",
+        "textureSha256": "9a8d732fae04b70afc5e6d67a6daab7fd545b24d3230b21ccf8355dd0ad657ff",
         "animationSha256": "657aad79c3160c24c5af21815dcb00202839606b4a09e60cd381ae6d5c97e876",
         "modelBytes": 5058,
-        "textureBytes": 2252,
+        "textureBytes": 49305,
         "cubeCount": 14,
         "boneCount": 1,
         "geometryHash": "c7527071356bbdd5"
@@ -2076,10 +2076,10 @@
       },
       "integrity": {
         "modelSha256": "a838c3c9174743dd145f92b7f3cdbee4eaebc4736d22ed33b61a08df72a75eb5",
-        "textureSha256": "043208d32172706f79070089c123c4f94015e32acfe93bcde4d8f6ecf65cde70",
+        "textureSha256": "8794feb0801abce0ba6aec905b89fdc59d9e8d96e392355398b21c526183555e",
         "animationSha256": "a4c24323248fe0f49e2547b0128c5215eaac9335700555c4c455ea6e4c98760f",
         "modelBytes": 8668,
-        "textureBytes": 2032,
+        "textureBytes": 53130,
         "cubeCount": 26,
         "boneCount": 1,
         "geometryHash": "02dde500acd1d018"
@@ -2136,10 +2136,10 @@
       },
       "integrity": {
         "modelSha256": "9c40cfaac0de0596ab7b527f0c333a6948fbfe8008f46f7de4106fdf14b28b38",
-        "textureSha256": "f82658c8b618eba6d3a4747b3154ea0a62daf41e234c995899fa6c67fe89ba17",
+        "textureSha256": "e7da52be9830282002d6613e20d66a1cd85f201a7cc9c297e437ebf8691268bb",
         "animationSha256": "fd72e9a49b46e97f484e2dd88603d0942e2043c2728e5faf9bcb3d11cfc47b97",
         "modelBytes": 12843,
-        "textureBytes": 2727,
+        "textureBytes": 66046,
         "cubeCount": 40,
         "boneCount": 1,
         "geometryHash": "3a101825099b7540"
@@ -2197,10 +2197,10 @@
       },
       "integrity": {
         "modelSha256": "2781d5d3f09b9ff06f4f2089bd3437d4f93bc01792e8350294613bf04be99ce6",
-        "textureSha256": "2854b771f096c10c10e3452928d0afb9d96f244c58bd6e09526ea27aa692b167",
+        "textureSha256": "f308831ad9d354587c3c793453b8f0676b57f01293aa8e887bed175024e69d91",
         "animationSha256": "68471aba8b1dc982f37a0dc365c9483323a02ba5540aca0cc55eb26c72879153",
         "modelBytes": 8174,
-        "textureBytes": 2466,
+        "textureBytes": 69609,
         "cubeCount": 27,
         "boneCount": 1,
         "geometryHash": "a3f43189caaaabbf"
@@ -2257,10 +2257,10 @@
       },
       "integrity": {
         "modelSha256": "7a24507d4e2aea0a7eb634538c0cd16a7a97ea7b6e14d8b5b491f5f54963ed2f",
-        "textureSha256": "a52a5905598fcfa94396021592b877a1c64868c5ba95117f3389453f0fdb6dd6",
+        "textureSha256": "d97b7a2a6bc0c5e33ccdf16839956e552df3f7dbc945cac292302ec6e37e40ea",
         "animationSha256": "79575dd9c6a7512975773fa997d7915ad33440c79bbc187959ce71f0cf2db3aa",
         "modelBytes": 5442,
-        "textureBytes": 3108,
+        "textureBytes": 65232,
         "cubeCount": 15,
         "boneCount": 1,
         "geometryHash": "ff7d8486e6302b25"
@@ -2317,10 +2317,10 @@
       },
       "integrity": {
         "modelSha256": "609e34bbd1d9b36b71bb03560cfbacb41c9f748677cfcc34c15a17e54dcd5699",
-        "textureSha256": "d9a8fd62bf74a7b92da5647faaa9b09eabfcb9a587ed5cd06656f193119efbef",
+        "textureSha256": "4f3f8d2dec8f289329fd0cc179369027999166e58593bffb7eba57c076fd5d9c",
         "animationSha256": "bfa3dd62e6e2420475328757383cd937eb6eebd136612105fd6bb281f45b55a0",
         "modelBytes": 7304,
-        "textureBytes": 2602,
+        "textureBytes": 54100,
         "cubeCount": 24,
         "boneCount": 1,
         "geometryHash": "47371dc075b32966"
@@ -2379,10 +2379,10 @@
       },
       "integrity": {
         "modelSha256": "2fa12eaa489439474fe73208e9d9de8b5110bc6475d7b990cead00b536eb644a",
-        "textureSha256": "35a362a07403ffdf862a5369c4457d5923a0be6d38941d64484f5e0da3d5afc8",
+        "textureSha256": "0d8f0901eb7a050dc81e144e2fd29b3bf40156ccd2937c00c714e7d25bb3c9d0",
         "animationSha256": "4305d37992246a2e79a0c8828cc9832b299d0de9fb50f172b3f0414ddab7b2fd",
         "modelBytes": 8181,
-        "textureBytes": 2713,
+        "textureBytes": 77381,
         "cubeCount": 27,
         "boneCount": 1,
         "geometryHash": "e736e3260a3fc827"
@@ -2441,10 +2441,10 @@
       },
       "integrity": {
         "modelSha256": "763fc7afdc60c698d9cb40e3650e7d2e62aea579ffaee40bbe48957ee4a5b563",
-        "textureSha256": "cb141d971080fc5cd2083768c42f9acc066de690704f62fdb5e92a00ce826c05",
+        "textureSha256": "c26d70ee2aee752c9c47ee9a338e5402e70f4c4bcf863758a25c5bccc586bd1e",
         "animationSha256": "cd6e18fc7544d76df9620fb24f5d3aef1215906502b514df44914c3dbab14fb9",
         "modelBytes": 6616,
-        "textureBytes": 2337,
+        "textureBytes": 69090,
         "cubeCount": 21,
         "boneCount": 4,
         "geometryHash": "9f37ef5971e181c6"
@@ -2503,10 +2503,10 @@
       },
       "integrity": {
         "modelSha256": "3eee43232ec4a4de8e00aaa6f22a356a59a427b9fa7d6d24ccd0d79248e30a20",
-        "textureSha256": "df4bd2c5e9b421e6de0e248ac2b5017518757070e9bc4c6378394866a7ecdae6",
+        "textureSha256": "129a31ba11df6ee4b4b9fa945d30f38129d0451d9e19d580384f735b373ea758",
         "animationSha256": "a093c80fef056ced80cec306dbd17e67f923d66776fcc6c252c54d4a9eab4abb",
         "modelBytes": 7061,
-        "textureBytes": 2212,
+        "textureBytes": 52989,
         "cubeCount": 22,
         "boneCount": 6,
         "geometryHash": "e105cae9e0778262"
@@ -2565,10 +2565,10 @@
       },
       "integrity": {
         "modelSha256": "e9784dd9971e0aec68e5fe1e4aaa5eb64be8838cea0dc4e65de32340388fb63c",
-        "textureSha256": "493cb95918ee2eb02d6523366568b4b57585b0236023f6d52c1164161b83913b",
+        "textureSha256": "61fb3e3be52de42f4f3ff735ea067c0bcb8bb5bbc2e89ad4f9695d0c770a47e4",
         "animationSha256": "617e1b8c41aa2f5f9d7a6178ffdec052110adab64e4b1ee2efc05e9e5aa211be",
         "modelBytes": 4162,
-        "textureBytes": 3530,
+        "textureBytes": 74542,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "c00306e1a8ca695b"
@@ -2627,10 +2627,10 @@
       },
       "integrity": {
         "modelSha256": "79cb6532335aae7bcfb3c15e82f2e46f8d3b1eeebe964f05d9ae78b67205f84e",
-        "textureSha256": "7df3cffa8a301d12e3b5abc8834e59131bf1056014e499f7322161618865ed43",
+        "textureSha256": "7a29e63bc1940ffc2c6698897e8bf52cafc8ee305216d807bcf98ed17c4af698",
         "animationSha256": "5eda89fb76a388bd8d323c9b47fb8464d1035668b860621fc40dd3bce8c73f52",
         "modelBytes": 9356,
-        "textureBytes": 2144,
+        "textureBytes": 39711,
         "cubeCount": 30,
         "boneCount": 6,
         "geometryHash": "bec56e3228701fdd"
@@ -2689,10 +2689,10 @@
       },
       "integrity": {
         "modelSha256": "ec8feb3cfce44b72042a7b5106a2ea090fa2e6d340dc97ac6b3173e3b78e0af2",
-        "textureSha256": "ab550774ca507766a37ad4198a50b102efb3fdee2987b0e181e8c5c135e165f5",
+        "textureSha256": "91dfb87c30b9d652f45e560af45ff717abe98fefda8a552c3aa44e8494861def",
         "animationSha256": "87e60afe97949d207fca6e00725aaa79589350b9111c408da4bc6171b68936ac",
         "modelBytes": 9954,
-        "textureBytes": 2433,
+        "textureBytes": 52646,
         "cubeCount": 30,
         "boneCount": 8,
         "geometryHash": "ff18c62daf09cefa"
@@ -2751,10 +2751,10 @@
       },
       "integrity": {
         "modelSha256": "4a22ac8dbcc2e23fa164efa1b405f97bfd595e3ca8006af5103bca8667c69747",
-        "textureSha256": "ce2ecbc4565f0c4fa978fccd335c185a9e2efb288df166c2db9606b482911dfa",
+        "textureSha256": "088b6631347c008893403629d1f81ccce90ab5b8251f8644dbcefaf79da33f69",
         "animationSha256": "b9c256df390230380a3a92998e670802c0c5fb43d9217274c50612cd816d8658",
         "modelBytes": 6588,
-        "textureBytes": 2841,
+        "textureBytes": 82520,
         "cubeCount": 20,
         "boneCount": 6,
         "geometryHash": "5cd457ab26073e4e"
@@ -2813,10 +2813,10 @@
       },
       "integrity": {
         "modelSha256": "49be6037db202d449a815671600d9072a6d7267932e43fd5d914a522cd860486",
-        "textureSha256": "12f7c7aaac580499cd76a8e245d0df5c59693c43762a1dc45e0f84e02e14e2ed",
+        "textureSha256": "a76474a59425407a325a25c9b615f7887c6fda1b61f67799d9cdf42733c9ff94",
         "animationSha256": "1d8a685a234be0bdcc83587e2bc005f7a096a536d9e4e33c73be3d931a05bb42",
         "modelBytes": 7249,
-        "textureBytes": 2455,
+        "textureBytes": 52677,
         "cubeCount": 22,
         "boneCount": 6,
         "geometryHash": "d85e17667d014a66"
@@ -2875,10 +2875,10 @@
       },
       "integrity": {
         "modelSha256": "0c692edb8548cedc5759690eabeed47e1daa087bf651412c041353acc142fb6a",
-        "textureSha256": "4779b1c343edd45ce49563caf45c6a9aa43a90ea77205cf1303f2267be193c4d",
+        "textureSha256": "edabf17c178368ca32e5a8bc66c62ca41ffc2d0fd5de7aa28aa02ca42adc479a",
         "animationSha256": "293f968506b3d14c53a0652910714b821fc4032908b8c506b0a5b3750b4aff3f",
         "modelBytes": 7005,
-        "textureBytes": 2244,
+        "textureBytes": 43426,
         "cubeCount": 22,
         "boneCount": 6,
         "geometryHash": "12eed2e36c5be63e"
@@ -2937,10 +2937,10 @@
       },
       "integrity": {
         "modelSha256": "0fad47c56b8215db9465ccc17837704a971a6d35702c13db8f057aaf2979b1f3",
-        "textureSha256": "54c421b99fffaae64f6eb5d53c91dd6f1c782f63f5ef441a7eb68276952a2723",
+        "textureSha256": "875f8192b7f66ce558009073b7895f467bdb18a76a2ccafcbdc33ab65344b02f",
         "animationSha256": "ed195edc52482d253dadc6c9777021bd032e6cc886fc420ec6aca94e3d16823e",
         "modelBytes": 6382,
-        "textureBytes": 2803,
+        "textureBytes": 70111,
         "cubeCount": 20,
         "boneCount": 5,
         "geometryHash": "dd16121a4af30947"
@@ -2999,10 +2999,10 @@
       },
       "integrity": {
         "modelSha256": "d564ccadd7fb85f39ad37fa47dc4f996aee927d650ed6f9c7745570f17438c84",
-        "textureSha256": "ee7f04edae10fd9da05dd091a4c48a55175fefc0041b7cd92cf9826935d41ffa",
+        "textureSha256": "b4470a10385918ceb1a3e676739b6aad46a03d6b0696ccba6531a65efc81b0a1",
         "animationSha256": "273af7e7be7a933f1b7aa12892bb9a7bf8a6ca94378b76a748b046399a289a31",
         "modelBytes": 7152,
-        "textureBytes": 2943,
+        "textureBytes": 49392,
         "cubeCount": 22,
         "boneCount": 6,
         "geometryHash": "65e5d7a0ca8606d4"
@@ -3059,10 +3059,10 @@
       },
       "integrity": {
         "modelSha256": "0a5ec2eab5b898fd9a4786fc7bbc99c52a0a06e8c97a672fe6e31548539de3ff",
-        "textureSha256": "3a269c0224f617be5cb6aff9f69b6e94bfdde1f0bac77472ab506e6a468ab0f3",
+        "textureSha256": "17d70c4cb29cf337a2e68cfc0d05966a49450c8e1c29dab19757f4356a93b301",
         "animationSha256": "f0ab920115c2c7675d46d90ee079f9f8fa0c1c7e7b1a7363bd5c15da88bf2bf8",
         "modelBytes": 4117,
-        "textureBytes": 3314,
+        "textureBytes": 70184,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "40286804f5fdcbd7"
@@ -3119,10 +3119,10 @@
       },
       "integrity": {
         "modelSha256": "583f9a36e636fbaf7fedebf15106ce1d7775e37827752ed2c2cafd7552edc719",
-        "textureSha256": "9fc9368b3a0c6cfdae34748135f5fb894130bfece8b92a5faf4ec7169359d16a",
+        "textureSha256": "d987b018d7206880a367c2f7f953efa4de7c0956a890348cd1efd07083c3fad2",
         "animationSha256": "928914c6ec6166712dc1b994b8a509038eb8f879b1f31d5af7ba2a274bc9a6a0",
         "modelBytes": 3836,
-        "textureBytes": 2058,
+        "textureBytes": 55845,
         "cubeCount": 12,
         "boneCount": 1,
         "geometryHash": "909a42cf89de26eb"
@@ -3179,10 +3179,10 @@
       },
       "integrity": {
         "modelSha256": "ca45574ab36ee34cd5066319d797369f5437a5021fa1a56c6b7791c2ad22099b",
-        "textureSha256": "cda15efd65c9d7d71cf184f251120ce43e0ddc9e7504e2c39088323ceafd14bb",
+        "textureSha256": "5f7f9a917b0326abcc572cdd15c646f8fecce1e04d0601b6aca7c418569da68d",
         "animationSha256": "e1ae77bdf5a85ef4881548edba9ba1c317cc1cb775581fd739f35c6418acb800",
         "modelBytes": 5501,
-        "textureBytes": 2414,
+        "textureBytes": 46420,
         "cubeCount": 17,
         "boneCount": 1,
         "geometryHash": "1da99c355c6005c6"
@@ -3239,10 +3239,10 @@
       },
       "integrity": {
         "modelSha256": "63815fd5929f41e56a76d24e49b13d689f574252b5ba6de3cdb011bb737e7462",
-        "textureSha256": "ba8dd72463a23ee591ce3fcadfc50fad6bd9490085ca2d9b1501a10f928bd290",
+        "textureSha256": "7f4edc4bf1375e151624560027746812b2155fa55f5a07937dd5868f4a24b9cb",
         "animationSha256": "e7243356b393d6e9288ca847317b39faf2c6d2d2bbf3d68fba83e19e7f643621",
         "modelBytes": 4593,
-        "textureBytes": 2076,
+        "textureBytes": 52579,
         "cubeCount": 14,
         "boneCount": 1,
         "geometryHash": "13fc94125a6c253c"
@@ -3299,10 +3299,10 @@
       },
       "integrity": {
         "modelSha256": "e148b9728693bf1608c471baab5cbb5e168a4ce530717bde797448a9217377a8",
-        "textureSha256": "97d3493140fe37505faff43c59392d2e3984146ca3e62a9e44fdeecec8137884",
+        "textureSha256": "1c0124c8fccf31cbfa71dd3e1dd6a7f24eb9b102d14d552e2456b0db48a7ebab",
         "animationSha256": "8445f5c87aa8c7419cea25a3a2cef0472e07597ad0fed283d7abc358aa26623c",
         "modelBytes": 4357,
-        "textureBytes": 2777,
+        "textureBytes": 66375,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "19828999d0f02f1c"
@@ -3359,10 +3359,10 @@
       },
       "integrity": {
         "modelSha256": "40b016d59a8c5818b5636fdc3fc3146d4572e056b33fbff81dcf6b1834d2ff16",
-        "textureSha256": "ff78f43ae547473ae4f6d25f927c1ee79d69c5041f146ddb7cb30184130687b6",
+        "textureSha256": "e5401526a32209c7947dd2a45709663f877a910595c66279a23985b904b318bc",
         "animationSha256": "bb0b5c83626ec0d6c3adf17091c50ac60a67b03f183e5b8ffc1bcd55e3c2d8c4",
         "modelBytes": 3826,
-        "textureBytes": 2368,
+        "textureBytes": 69504,
         "cubeCount": 12,
         "boneCount": 1,
         "geometryHash": "1c53a2336707c76a"
@@ -3419,10 +3419,10 @@
       },
       "integrity": {
         "modelSha256": "e3dc6b4f4617b09d5d36bd0c4bb937be8856194d3929c6ba0aaf812628e8eb2b",
-        "textureSha256": "a60132bda884379f3981606323d205f8e63833a56046e40aac961f0132143c33",
+        "textureSha256": "3bbe1d73b586269ebe174434adc16ac573278e3bb7a4b9ee8160a66e15790af3",
         "animationSha256": "fcd448a6019380e27f93b45d61c78ea057632aa1e62e46b6a4b25a3e32dc3036",
         "modelBytes": 4117,
-        "textureBytes": 2381,
+        "textureBytes": 73630,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "5bbb898c877d3312"
@@ -3479,10 +3479,10 @@
       },
       "integrity": {
         "modelSha256": "0e5729c62363766609d73694c3ab1d58b0c291e34beaf03ea502b4549c1752ee",
-        "textureSha256": "615bfac173981fcac862d3a593a4ad1072140b7a2e6a661936eea57fac960762",
+        "textureSha256": "1f55122fb21348fdbaa1626ea5cefb8469c35d0673d5079f10c770915b2bae95",
         "animationSha256": "d17d0e5501725aa3a01e885eee23848617a65864f3086248fa7d16f75e970e8b",
         "modelBytes": 5745,
-        "textureBytes": 3039,
+        "textureBytes": 63917,
         "cubeCount": 17,
         "boneCount": 1,
         "geometryHash": "49eb6da35d2b4d04"
@@ -3539,10 +3539,10 @@
       },
       "integrity": {
         "modelSha256": "86c54140a3644999e77fbfff653dd33d4f9070aa2ed0fd1da1013a52e64ea774",
-        "textureSha256": "b679304e37674b68ebcfb2bf4364e6db95ea77264d25cf2ba7236f7ab2b2e929",
+        "textureSha256": "003d4a3434b93aeba14d1bce2e9bc103f393a8b467d7cd8bc87506790ae249a4",
         "animationSha256": "ff495071edec9a026a8bcd9172646e085944fe48a1069730e3a28792ab3d949c",
         "modelBytes": 4336,
-        "textureBytes": 2466,
+        "textureBytes": 49228,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "d1ab63597a9caed3"
@@ -3599,10 +3599,10 @@
       },
       "integrity": {
         "modelSha256": "43deecd5b5905abf1fccd3fce0bb4a3aab8ae3a12bcb1160fa3a4466027d6972",
-        "textureSha256": "8b86d524db8dc101f73021d28f3499d41d1a07e0b67ae0d8466f88a67d317d06",
+        "textureSha256": "6412d64bb69a439e7a1720287dc16522795688a47def80301fe263ad8531cd26",
         "animationSha256": "2c9824faacd1df163272afc58aa848c364e4b12ad3177412945e296359c93281",
         "modelBytes": 4006,
-        "textureBytes": 3506,
+        "textureBytes": 74799,
         "cubeCount": 12,
         "boneCount": 1,
         "geometryHash": "ec10b3eb4c6475ce"
@@ -3660,10 +3660,10 @@
       },
       "integrity": {
         "modelSha256": "afc012641fb47e51f6e9abf2ed31d80781315f8201271ddbbafc99184c0f8b6f",
-        "textureSha256": "3737e453f99f9b930f3e1d030f585614db71de87a3949256145ee4a1e991837a",
+        "textureSha256": "2bcf2ca0741eaec4c29012900fe9e250f5083549a1d12c47f8e832f3528d6a64",
         "animationSha256": "39b02cc633c574ab5d2901533bce9074fe769551fd6d0b9c567adf4a2eb7e56b",
         "modelBytes": 3828,
-        "textureBytes": 2011,
+        "textureBytes": 50404,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "bd82aeb060c3c565"
@@ -3720,10 +3720,10 @@
       },
       "integrity": {
         "modelSha256": "fc146a361705615d23702be6462e867b73d278933ea00166484eedb50592e5f2",
-        "textureSha256": "3522ec5a80f87691a48d4c63d699343e0507683b0557c6c02cf1d9b42f9f54d2",
+        "textureSha256": "3446dd25d54924a5f64508547c53c080eb2b1bab8a93a291498bf391201a971e",
         "animationSha256": "a6f591a33df6235e692b15961f185438a24c07a32900da0a4570dcc869335ab1",
         "modelBytes": 4305,
-        "textureBytes": 2522,
+        "textureBytes": 88134,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "b3441d5d066d750f"
@@ -3782,10 +3782,10 @@
       },
       "integrity": {
         "modelSha256": "8549e2ed37deac11ba4db50666a46bf7ba1cbd9b7a46be2a00172b7561f1a973",
-        "textureSha256": "0943656c5eb91f81d867762de8bf6ccffe298f8ad2b527315b2de6403b4038dd",
+        "textureSha256": "8e0d0133a500a6f8e22d2e3d7edb110913b8b968a43955154ff1a97c3b9ff40b",
         "animationSha256": "697d3703615ded7a2a104986d44599ebead13bd975130db73a08543ef2336f4b",
         "modelBytes": 6498,
-        "textureBytes": 2025,
+        "textureBytes": 50796,
         "cubeCount": 21,
         "boneCount": 2,
         "geometryHash": "79e8b8de08f163e2"
@@ -3844,10 +3844,10 @@
       },
       "integrity": {
         "modelSha256": "95ce54a7a815aff763f535418a5d25e243edff3fd7f03890e8608da1f538c99c",
-        "textureSha256": "ffb8ff40698745d55bf8013115598349d38909febd7f962641446ba78419d0c8",
+        "textureSha256": "ccb0674abfd301e9ddd3d485474ef2d426ffd8ed24314bf01032349e0334f00e",
         "animationSha256": "80bcab82c131eaa4dd5e7bc2eabafa67ff7914913cb588bcb46593ddc30306c2",
         "modelBytes": 6795,
-        "textureBytes": 1961,
+        "textureBytes": 51016,
         "cubeCount": 22,
         "boneCount": 2,
         "geometryHash": "98da6d69519068e9"
@@ -3906,10 +3906,10 @@
       },
       "integrity": {
         "modelSha256": "9f9dc80b4c3b616ba6e88492bb0c1d852b488e819ae450dbc30569552cdd39d6",
-        "textureSha256": "fcf2082f50e9ef0558db9c6e465c826b87947b1426e8389e12fad107d30faeb5",
+        "textureSha256": "ea2f4cdec80ce8d4bb1ad4eae7409c03a6cb12295f756a7e6f34d8e2f6e9b6f0",
         "animationSha256": "fb55efe5acace98ed44c295c0f2fd55afc1abfeb83562d79c4b47e1271fe1145",
         "modelBytes": 6487,
-        "textureBytes": 2366,
+        "textureBytes": 50127,
         "cubeCount": 20,
         "boneCount": 2,
         "geometryHash": "7cfd659dd03dc6b1"
@@ -3968,10 +3968,10 @@
       },
       "integrity": {
         "modelSha256": "7ad7ac62da4d6fec7cee98da7acaf4372f52b4e207d8dd6c6e12d255b3312b74",
-        "textureSha256": "5821dcabff7215eab0a67a2abb800f201b74b8804d69aa99c0458a8933eaf270",
+        "textureSha256": "c97d222af2e6152a886247ea1c6c8a1cc8c7820f1730f1010c5c2ea18a579365",
         "animationSha256": "bad8cc4eb4b8a01390bd05e6d595a08f56aeb32731723117153c36be376b5f12",
         "modelBytes": 5946,
-        "textureBytes": 2115,
+        "textureBytes": 35944,
         "cubeCount": 19,
         "boneCount": 2,
         "geometryHash": "c2a90350b1849393"
@@ -4030,10 +4030,10 @@
       },
       "integrity": {
         "modelSha256": "b17a271870ef4938ecff6cf0c22f1dbeb69ddd99524172c9861514b556fbfd12",
-        "textureSha256": "ebb5d7b358a80f3786597dcd53335792d1eba6064d140d3c5308b63d5f4d4fc0",
+        "textureSha256": "3e0d30d75e7ecc40ade0a0a7e7f1af48e66a8167310716294678d0f7ea3924b0",
         "animationSha256": "67cf65f9eabf041549f130593dc951c8e0c00f1ac00dd292f1ff81cbc4beaa9f",
         "modelBytes": 6580,
-        "textureBytes": 2119,
+        "textureBytes": 49447,
         "cubeCount": 20,
         "boneCount": 2,
         "geometryHash": "d55372aa993807ae"
@@ -4092,10 +4092,10 @@
       },
       "integrity": {
         "modelSha256": "ac7d84e5ab0551b5699ab5f4c8aa7abb0b8dd19756e577d23efbc05166841da1",
-        "textureSha256": "1ecf848b26793acddd2c2b4e12c1e188c178539ccaae1df1ddcecaf213bb78fb",
+        "textureSha256": "55465de00dcc22a30ce72ed9041b8bea28e117b414c6bef4fe115985ce92f197",
         "animationSha256": "a57a96ecca682e72ac33a86051efd82d6d47b1dd6de5e77ae12f96db34b3e436",
         "modelBytes": 4993,
-        "textureBytes": 2085,
+        "textureBytes": 55420,
         "cubeCount": 16,
         "boneCount": 2,
         "geometryHash": "cc87c4cd2e815f03"
@@ -4154,10 +4154,10 @@
       },
       "integrity": {
         "modelSha256": "7cbe30bcb0385c931cccfd0cd8c45455276574961648cf1026e4a029a21fc352",
-        "textureSha256": "a08e8fc381a848c0f3420f9804c35ec92df680b1ce0389c4516b3c99348b2a02",
+        "textureSha256": "4f3f06a4fd6947c892f96f645e866f887614a40cab33af3216a1ffb0de140dd9",
         "animationSha256": "75a1eaf4a310a10acd78bc294a5ba2edbcd6c27eaa85bf7eef8bda74e40171c6",
         "modelBytes": 6180,
-        "textureBytes": 2090,
+        "textureBytes": 50858,
         "cubeCount": 19,
         "boneCount": 2,
         "geometryHash": "0ebac6e25def86ca"
@@ -4216,10 +4216,10 @@
       },
       "integrity": {
         "modelSha256": "dd19fa9a8d2e035e7f265740dbf899888f5aabb0e1886090af3d65c35f378e50",
-        "textureSha256": "5eec7b990f3bc15fa1f4e201e3f112661a1e99346d9ac4bcdb86bf33cb8e437b",
+        "textureSha256": "3ae361d82187616a1892b4f9a53811c78b57da3c6b571564ce4cc8cbc3e07ce1",
         "animationSha256": "05056a73c98dc88823f6110dec754c6f1df130ea9f346509bef85279ee9b1150",
         "modelBytes": 5026,
-        "textureBytes": 2202,
+        "textureBytes": 52873,
         "cubeCount": 16,
         "boneCount": 2,
         "geometryHash": "904e7df2f5d975b4"
@@ -4277,10 +4277,10 @@
       },
       "integrity": {
         "modelSha256": "ef4d16a165c1c5287d7cf57692520c87ffc075b20698ac8b16a0e9e057e682c3",
-        "textureSha256": "f85033dcc36e90ba8648c8e9c0814a1aa9d56306908a085dacc984093493661e",
+        "textureSha256": "24861b35bf428c318d335ba9609625f75c45c19463f84c22f0cac24589fc59eb",
         "animationSha256": "0ca90375a7bbc120a593649fda8463757034dcaa1f92bdb76059feec465d15fc",
         "modelBytes": 8587,
-        "textureBytes": 3370,
+        "textureBytes": 53708,
         "cubeCount": 24,
         "boneCount": 1,
         "geometryHash": "8c6b5306b844a56e"
@@ -4338,10 +4338,10 @@
       },
       "integrity": {
         "modelSha256": "9cb6e5bfe5521cabeac97b862be6e74c8120282f547543fe3afa4ff1b537a9c7",
-        "textureSha256": "2e9a575d493f0c3f17630072a26975c76103a0cdbbdc294fa98dfa30f067e1a3",
+        "textureSha256": "55a1818f7c9ce0a4ab9dbcf88e01c141f1ff9042e5a9262065f23de1f74bc20b",
         "animationSha256": "c4768c0308e61721533104a8d7d890f38b3184923fb662c0216db89a203ccf49",
         "modelBytes": 6498,
-        "textureBytes": 2536,
+        "textureBytes": 40885,
         "cubeCount": 18,
         "boneCount": 1,
         "geometryHash": "a8bf7ce05bc317d9"
@@ -4399,10 +4399,10 @@
       },
       "integrity": {
         "modelSha256": "193a1534ea0d03d22120276f392a9df78ca01c89dcffeb3fe13f62149d614f6c",
-        "textureSha256": "746c180a1c653065c9bd26acda081c5d22755f884c3f2bd2a09cb911679c150b",
+        "textureSha256": "9d7015c2200c22de53bd24c56df0b9970a164cf0be552c5f8cb6a9d8ec2bf1e6",
         "animationSha256": "b0799973e8030b838d613e5af2599d04db508e231801f1843fff3ae1883920e4",
         "modelBytes": 10636,
-        "textureBytes": 3371,
+        "textureBytes": 75363,
         "cubeCount": 30,
         "boneCount": 1,
         "geometryHash": "e1fc1b23236402f9"
@@ -4460,10 +4460,10 @@
       },
       "integrity": {
         "modelSha256": "6b06b05e223dedd2c124f1d1da837673cc45704d1b2e9f47b225d189955ebf4d",
-        "textureSha256": "0545061ca1a94950f8b2bccd7bb8f9166374f6bf9c6d738844f2e446e0668bf5",
+        "textureSha256": "384dad68a03e0e0b2aa8a8e5e449a893a321a7f400e853acc44b5936f6fe0678",
         "animationSha256": "cabf7e14c153be0a9c0fecde7e156e92f0cea98440890f0bbc673a0d6428fcb8",
         "modelBytes": 8626,
-        "textureBytes": 3540,
+        "textureBytes": 77378,
         "cubeCount": 24,
         "boneCount": 1,
         "geometryHash": "7a4c3a8f06793c6a"
@@ -4521,10 +4521,10 @@
       },
       "integrity": {
         "modelSha256": "88395dc5f3b81732df4546eaa4857126a9d65e10da81a0883fa8491cc1e3b620",
-        "textureSha256": "c9845610edc82e9a113cd25deda3c905cfc2c9ed29aa76ebcba8e6f06d8e6d45",
+        "textureSha256": "8f51289a8659ea69aff89e54cd0593285bbbce47d22046701287106e72f6d539",
         "animationSha256": "600d56b7f1bf30550583b971896e3daff82ca9d635cbdf9496bc70bd1776346d",
         "modelBytes": 11823,
-        "textureBytes": 3614,
+        "textureBytes": 76639,
         "cubeCount": 33,
         "boneCount": 1,
         "geometryHash": "c9a3c5099a03f972"
@@ -4582,10 +4582,10 @@
       },
       "integrity": {
         "modelSha256": "b3a372eb6bf5b33dde05b388cfb1a10b08456ab1bb48de91d33065c5b5b9ec42",
-        "textureSha256": "abb5381cbd429fbbd76d64cb862bd8c2b4d18a162f0d62ff85bc05075d109bb0",
+        "textureSha256": "81221d0a9a1f61fe41c640f040c516115cf3f4aae8992afafd7fd41c8893134f",
         "animationSha256": "7f66a112274ee666875740d50c2d918c40c8596761ddf7066065fd85a86e5d17",
         "modelBytes": 6596,
-        "textureBytes": 3068,
+        "textureBytes": 77281,
         "cubeCount": 18,
         "boneCount": 1,
         "geometryHash": "d4b888c4107642da"
@@ -4643,10 +4643,10 @@
       },
       "integrity": {
         "modelSha256": "04668aa9341f86ba923c6bebfc445e313a504fc9fbcb47f1246e23d6a5dacf20",
-        "textureSha256": "e468e7e63557d6d7f7c6408d7490ca844c04358abd48951e09b434628ac52116",
+        "textureSha256": "1ca707f4c6de5aa66d7e8bf57e7ef555ad9500db2940477261bcf6b3479733b9",
         "animationSha256": "e44cd337c4f751e96f95093c26ce87e7577b857b673cb9607128d1326756fb4d",
         "modelBytes": 5184,
-        "textureBytes": 3196,
+        "textureBytes": 72621,
         "cubeCount": 14,
         "boneCount": 1,
         "geometryHash": "46cb15b95e0af1d9"
@@ -4704,10 +4704,10 @@
       },
       "integrity": {
         "modelSha256": "b3dd0c87eb64d9d61da5abe1b1bef552c5e3f599aecd52c882a3e0fde301747a",
-        "textureSha256": "529bb93a1dd1d950385bf85e7eba88cf79afa892428842966664eb46cb3292b0",
+        "textureSha256": "a402dfe7aa37232f6419c8abca423c209be9d0ffb41d5fbfc1f6f2ef8410f684",
         "animationSha256": "d6fb3be5f95f2e8677d5cbb54b3899bac7ec759a9e5daf714606d2c7bf8bde65",
         "modelBytes": 12853,
-        "textureBytes": 3398,
+        "textureBytes": 72435,
         "cubeCount": 36,
         "boneCount": 1,
         "geometryHash": "c07ef4226da46430"
@@ -4765,10 +4765,10 @@
       },
       "integrity": {
         "modelSha256": "85dc57f084656bf57ab6ebc2a581a8f2b6be2add1c0d818f2f7b44b3fbbbcc7c",
-        "textureSha256": "66dac2c561b82e7d03f69d76c329de6576c4d727727cf97e9648f63da08f064e",
+        "textureSha256": "776298a4dbe5ee63ee4594c3381f599bad40b76ae5460e16baf9cc3451293cf7",
         "animationSha256": "210109288c5832c854fc132ade5ccf88682367ff7f3359bd5607d15e0dee777f",
         "modelBytes": 6529,
-        "textureBytes": 3445,
+        "textureBytes": 79940,
         "cubeCount": 18,
         "boneCount": 1,
         "geometryHash": "40267fbb11ca81ce"
@@ -4826,10 +4826,10 @@
       },
       "integrity": {
         "modelSha256": "3d37ed142b2d78087ddb481bfb612ea222edc2de94d8dae1127bc33441fff6a7",
-        "textureSha256": "2e45b227dbf16e07c79db45d48e9c88112e4fdf79aed84af374728a79060c1d5",
+        "textureSha256": "3faf16019b9423a464fce11ea40161c7b2b0638275edd5835b2a3e5a67e4eb03",
         "animationSha256": "6d17e01308c3e95c0c2fac96f12d977cdc4ac904f10f09d1e7f77cdec40f9327",
         "modelBytes": 5870,
-        "textureBytes": 3263,
+        "textureBytes": 78311,
         "cubeCount": 16,
         "boneCount": 1,
         "geometryHash": "86b7a89fa33236c4"
@@ -4886,10 +4886,10 @@
       },
       "integrity": {
         "modelSha256": "923dcdc5d4b2651411d68c497f8a7a1cc70f1c119b2c1b3159ff3742939d07ce",
-        "textureSha256": "7e4b5b7f5cc6c17172344d8956be30a0e1219f782beae73f3723daecf3421c2d",
+        "textureSha256": "810656d17513f6e348ec42ad65a6f3c442b108f3e395e6bdf4a73c9986efd2ac",
         "animationSha256": "543dc602de52a973b77aafddb82653fbe828c3d28e9d07111ffad4289125618c",
         "modelBytes": 4736,
-        "textureBytes": 2937,
+        "textureBytes": 71133,
         "cubeCount": 15,
         "boneCount": 1,
         "geometryHash": "ad253d60d795e4e2"
@@ -4946,10 +4946,10 @@
       },
       "integrity": {
         "modelSha256": "6e344a2bd2f9239f9e60ec6ebf693e06be4c9113dd3ef4c5318851fe8e4fdf17",
-        "textureSha256": "414eb221de91c68b67a042dae5536484cd7b213ceb6e999da70fdd60c603f87f",
+        "textureSha256": "ba35b4b4a9e00bbd5e6cc840e8669d63262b8a643d0b8a0a799f1208461e9e24",
         "animationSha256": "ad029bf245776f3d237bad109a10f5436d52df1daa223e69b9e411ec79bad3e2",
         "modelBytes": 5001,
-        "textureBytes": 2982,
+        "textureBytes": 71631,
         "cubeCount": 15,
         "boneCount": 1,
         "geometryHash": "d193882179c9c960"
@@ -5006,10 +5006,10 @@
       },
       "integrity": {
         "modelSha256": "b0171a95d221d9819ac891144983e7ad6bf48e83bb2ddc586a1d86a3cbd2c72d",
-        "textureSha256": "26af8c30782f3235d66df462873ff9e431f4a3835925eba306a1e06e0376d11a",
+        "textureSha256": "b94f1b853e4fd091918673ae5055787785f4e13663dae928580bd3c7c54123fe",
         "animationSha256": "a1e1169f17b35049c95bdfe9b0310b612a5f7c22f45845d1846839093590ad0f",
         "modelBytes": 4988,
-        "textureBytes": 2893,
+        "textureBytes": 48782,
         "cubeCount": 15,
         "boneCount": 1,
         "geometryHash": "ceb8c10b5f9c1843"
@@ -5066,10 +5066,10 @@
       },
       "integrity": {
         "modelSha256": "323685a4333adde2da498a2b352af4ac96637a19029e436718e9afd9930de692",
-        "textureSha256": "ad2ee672450912d45c0a88fdad68c62d377b7753cacaff8b20c0c0210db898b1",
+        "textureSha256": "747208bd947b088611fc137af818b6391f8c6a9131516f87d8a71a92ea6835e2",
         "animationSha256": "fbd6eea5f3910440493c75fc9882c86d18a104b9c6d495e9771879dc5f77d7d2",
         "modelBytes": 4485,
-        "textureBytes": 2319,
+        "textureBytes": 69608,
         "cubeCount": 14,
         "boneCount": 1,
         "geometryHash": "55dd084820206e7a"
@@ -5127,10 +5127,10 @@
       },
       "integrity": {
         "modelSha256": "f9cd4bb149b039df2dcbbe4101972f5368b740fb89ec9477138d95ac6949f3aa",
-        "textureSha256": "e78f3fde687c17d84d699f858facf2db0b7ff6fcf55819c52c7041741bddcd82",
+        "textureSha256": "1c942a4629ee58087240dc102a4cf36a5529c97f00d6785b3f5c038c8b3deaee",
         "animationSha256": "2e820effb3c580a0c2a01d859cbcec6f1328d24f1ab8c4192339e7fc2ca0dc71",
         "modelBytes": 9844,
-        "textureBytes": 2591,
+        "textureBytes": 68070,
         "cubeCount": 28,
         "boneCount": 2,
         "geometryHash": "73068618089db477"
@@ -5187,10 +5187,10 @@
       },
       "integrity": {
         "modelSha256": "a14472f29513ffaaaef55c173603ccffc102f16e7248add9f80f317bf15c5835",
-        "textureSha256": "49fc542ec2b7a899cb6b7f5bad8752340c32add6dd21952ac7042fa286657422",
+        "textureSha256": "a69280ef100edabbee767f872c1cece4fc07522247befdda0dc6e4f3735d53b7",
         "animationSha256": "def95e21bc46b92fb493e82738700365346a6237f0c9a0e6acdb75cd08bb00cf",
         "modelBytes": 4979,
-        "textureBytes": 2437,
+        "textureBytes": 70883,
         "cubeCount": 15,
         "boneCount": 1,
         "geometryHash": "1b3630e9f06e945a"
@@ -5247,10 +5247,10 @@
       },
       "integrity": {
         "modelSha256": "dc2ac9696052bb4f2ad66e24daf8c8521ab096c9dad90fd460624bfd7969469f",
-        "textureSha256": "6e49b37897f33b8190c21445969dce3f1117328a49bc551498a4a038363271b2",
+        "textureSha256": "c58914aada4304ee6ef02c4ad54c4d3ac2a927b8dc892c28bc8df16ee46638f2",
         "animationSha256": "e691c618beaf85351be8c713d0370fd85327c59a31931ef40d5a41d1876682c4",
         "modelBytes": 4861,
-        "textureBytes": 2774,
+        "textureBytes": 68454,
         "cubeCount": 15,
         "boneCount": 1,
         "geometryHash": "7033655dcefc200a"
@@ -5307,10 +5307,10 @@
       },
       "integrity": {
         "modelSha256": "53c5a6f195b1e115a41c7ab052938a209bb4ba32d6dd642d0eeb3851996971af",
-        "textureSha256": "ff0496295976dacaf6c4b39dbcc8a084d8b6f06a05bad3c7e83000d41ef2f96f",
+        "textureSha256": "81b59ae2240c55b57e8e2bc266c8556016328ca9bf61bb1fbc356721099411e4",
         "animationSha256": "364f9bff882ef4101c433502b18d4e5681455a506f942a99120ad2d0c14dfa60",
         "modelBytes": 4703,
-        "textureBytes": 2922,
+        "textureBytes": 65578,
         "cubeCount": 14,
         "boneCount": 1,
         "geometryHash": "452b711102d608dd"
@@ -5369,10 +5369,10 @@
       },
       "integrity": {
         "modelSha256": "149965e149a652e7a2df5e759ffecff0114bfdd962f767628016837c12aa7033",
-        "textureSha256": "ad97b0bc2a9421cbcf3c9a947f049e2544043a222373b75399d6e4cf8b22f6db",
+        "textureSha256": "f101202241be882160eeec689ba6c09f510b6d139cc98e6eced5513565232578",
         "animationSha256": "68badb78d1fcc141e120730e5cb8d71fe7e95b093aff1041b43fc2048dd6d9cd",
         "modelBytes": 4144,
-        "textureBytes": 2288,
+        "textureBytes": 49425,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "862e706065be44af"
@@ -5431,10 +5431,10 @@
       },
       "integrity": {
         "modelSha256": "d2b193c8c68b71b55e9f110386f877a0688ad79ae8d11481b0b72ecd5b6e41dd",
-        "textureSha256": "cb8547e5a2c6c752155ec6c99b95461aa0a07e3a4e65f17340d4f098ff0f6d72",
+        "textureSha256": "b086e2a256c06adf8d0346dd55d03663249d955fbcc3b69d70b88fa7a88186eb",
         "animationSha256": "134951421ce6e693691ca06d703f856924e7df13488220e23456e75ba27defd2",
         "modelBytes": 3936,
-        "textureBytes": 2473,
+        "textureBytes": 47295,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "f2395bf0c0e7a8e3"
@@ -5493,10 +5493,10 @@
       },
       "integrity": {
         "modelSha256": "23e55d290bb1a84a8e236095dc4088eb591245ecb2bdbcca2994febe71400058",
-        "textureSha256": "d926de04026498cbf22bd35c30e19b8e796267da5eaa6cf2ee25b93f65a082dc",
+        "textureSha256": "27ef26747c7cb21dab1cd3cc2d455150fd61b564f6c0892f85670cb6dd843b7c",
         "animationSha256": "09014d18664d97b3cb18da9d3b4523ca772ea1606c9a9170c90b5077dbfcaf38",
         "modelBytes": 6238,
-        "textureBytes": 3566,
+        "textureBytes": 67364,
         "cubeCount": 17,
         "boneCount": 3,
         "geometryHash": "3660eadf3f5f7b7e"
@@ -5555,10 +5555,10 @@
       },
       "integrity": {
         "modelSha256": "ac45c1ec954cd079ba0f541d7ec282503362e0e11c72ea4b027201bac44539dc",
-        "textureSha256": "a867c5b5adfc0f7b5668bad43a94e2d7d6b3107361a7072bddc341b451b161da",
+        "textureSha256": "de06d93817ffe28cd67eff3c10ea7cf0bb283d493d73522a60f5758108fc210c",
         "animationSha256": "faec1d81427de03e6a2bb240c662cb7847780cbf3c5e243f4063563d3e226e31",
         "modelBytes": 4179,
-        "textureBytes": 2660,
+        "textureBytes": 72490,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "76ddaa631b49879d"
@@ -5616,10 +5616,10 @@
       },
       "integrity": {
         "modelSha256": "26bf43aa28340735835009e2a3dcccb514d826441783b2c98ba2accaacf9e6f9",
-        "textureSha256": "f73dd013ca91e935e3db85e4949a7bfc9a1ccad22b7c002505d032c53bafe1ae",
+        "textureSha256": "75d9ebcb5700f06296bcac0bfecc5ab77a320cb3a1646e16e4e6485b7a266e9d",
         "animationSha256": "7e862d41cf395995240d4fcf5a2a88c5c06ae28094fe14603cf21bf7f1af4d33",
         "modelBytes": 8294,
-        "textureBytes": 2763,
+        "textureBytes": 69031,
         "cubeCount": 23,
         "boneCount": 1,
         "geometryHash": "de927ec821526037"
@@ -5678,10 +5678,10 @@
       },
       "integrity": {
         "modelSha256": "5580bf80825252edc225b7f8495c850c277777b2fcbe24a6039dc96bb3b971a8",
-        "textureSha256": "e64115f0a4e0e7e4c6098d0a5af4378c79b45ffa41b723ef1ab604597050218f",
+        "textureSha256": "abe684cac3e92557fe329d869087145bb89e1dbc8bf8a5a7c67ee7fd614ffa43",
         "animationSha256": "ef185416c3e56a1a7c3d3cc6fe03bce22ee7b0950404d2e8c88cde46c1476771",
         "modelBytes": 3552,
-        "textureBytes": 3697,
+        "textureBytes": 65718,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "e8af9bfbac0f06bc"
@@ -5740,10 +5740,10 @@
       },
       "integrity": {
         "modelSha256": "2e293c420991acfc091ebc52f663cdbc803992b5f6582f38665eda2571298e8c",
-        "textureSha256": "f2d6447fdc92bc9661882d3461a7d40caae1c5c452ab0941607a2f646e04dcfc",
+        "textureSha256": "2e7ae2a1528ceba718cf4f3415170c5b90f3776720789d16ea4a0b430ebb9cef",
         "animationSha256": "c1816a1e9615a6abdbd475d66a436b38e39500bfdea42fe9a9cccbe5a35b8bae",
         "modelBytes": 5159,
-        "textureBytes": 2656,
+        "textureBytes": 68877,
         "cubeCount": 16,
         "boneCount": 3,
         "geometryHash": "ace6a83a8a9a4603"
@@ -5802,10 +5802,10 @@
       },
       "integrity": {
         "modelSha256": "3133d63bfa44bb0963521732809bb4e7afbc704640d7ed2d1977c592f618a765",
-        "textureSha256": "278a68df5f2a54b0cebeaa206b7f0563f5f902c16137d894003b3195c1ff8205",
+        "textureSha256": "a33aaea13d67d6fb6db713e58cd5ded5fd64c89ca05355d865f6cd0c77f06687",
         "animationSha256": "af248bf6484b45bc967477424c1deb32956914fbd39a99055692f80008556ab4",
         "modelBytes": 3996,
-        "textureBytes": 2588,
+        "textureBytes": 47041,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "268355f6db443a39"
@@ -5864,10 +5864,10 @@
       },
       "integrity": {
         "modelSha256": "63af06c9e175cea9b675a5bbe6fba0bc92223a2186724704ebf808f5e9810adb",
-        "textureSha256": "4e2f16bac34a974112186e0bae3086aed95e2af8f32bb455772aea493b0d8085",
+        "textureSha256": "c639af5efccc62dd6a5a2319bed26a4599c0c881ab6ce39967976cfe8ee11067",
         "animationSha256": "c3f7385728ea8383c5523ab711875f353ed545b4380588910705fca074fae0f3",
         "modelBytes": 2069,
-        "textureBytes": 3176,
+        "textureBytes": 53567,
         "cubeCount": 6,
         "boneCount": 1,
         "geometryHash": "d05fbc41d9fb22e8"
@@ -5925,10 +5925,10 @@
       },
       "integrity": {
         "modelSha256": "10c630422d121593db73ce67ef8685b8e2c3f6f053e92092fdaea9934b8de262",
-        "textureSha256": "e3b169e683df91812a3f7847a8ac3137c410fdcea915370e5711494c244a1c16",
+        "textureSha256": "06ebaef90fd2037e2aaa2b7c1f950f370936ffa56b20af06f85ddf5ceb1f669e",
         "animationSha256": "60f797a7cf61736d29aa4e98c815c737a7c2bdab364359b5cd6c2d21b7126480",
         "modelBytes": 5920,
-        "textureBytes": 3491,
+        "textureBytes": 76929,
         "cubeCount": 16,
         "boneCount": 1,
         "geometryHash": "1faf4b752814a65b"
@@ -5985,10 +5985,10 @@
       },
       "integrity": {
         "modelSha256": "3faa210ca056b34ffdd3814a26dc16a59f348b9c3f3e0e233045a4132722664c",
-        "textureSha256": "d63a6166b2818d7834d64ce3bec195c9a93b6ce319aad221bf221a710a1b1597",
+        "textureSha256": "2acdd745cf4822f28382b26379d560e8ae44f6495f547d55559f81937051f5de",
         "animationSha256": "7db7f5b53168981fab9ef69eba6087a6a8a6ccc52c18a0172e3c5cc2650c5ebb",
         "modelBytes": 3930,
-        "textureBytes": 2362,
+        "textureBytes": 68202,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "8914a3c9b717d203"
@@ -6045,10 +6045,10 @@
       },
       "integrity": {
         "modelSha256": "382a87d63b4fa36a5b8806c1beadbf6bb6c9bbb87b9c934d799e36f402f501a6",
-        "textureSha256": "6d58763c39474aedf34900c4e4bc7c44aa4fe54c88a6b6aca7a89c46901aa569",
+        "textureSha256": "59054a16947861bc24587fd6031822fea4d1f5b10b3f08a76f5aea18070956e0",
         "animationSha256": "c2acb973a3aabf58534bf77824bee247e35ca9a320e124ffc1748d379861be1e",
         "modelBytes": 3985,
-        "textureBytes": 2506,
+        "textureBytes": 51479,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "9cf5120056d1fe13"
@@ -6105,10 +6105,10 @@
       },
       "integrity": {
         "modelSha256": "98f4d448544888b7b9d56d227bf258fa7e6576c6bfeecf61a00947f8993d3c60",
-        "textureSha256": "6f1cacb6384c01eab05597442e3934480710a3c286e04273cf284236bd8fbfa1",
+        "textureSha256": "91c603140b679b3bb75d95f9972342b9f322bed1c2d4d832115f3e2128760e1b",
         "animationSha256": "873023e7adbf50a77a57614d96a2486616c0863a0c23d07b2570bc737bb1761d",
         "modelBytes": 5525,
-        "textureBytes": 2857,
+        "textureBytes": 68103,
         "cubeCount": 16,
         "boneCount": 1,
         "geometryHash": "0b4babe0e647a37d"
@@ -6166,10 +6166,10 @@
       },
       "integrity": {
         "modelSha256": "700000db55eca8abbafa3a8384fab1777c5ce6bcdace4035c1e7db511e43b992",
-        "textureSha256": "26cf27aeb05ad52acff0f2d4e3167c0833c1b3febb5f65b95aed7cae7fdc78c8",
+        "textureSha256": "e8999f593e005b695b78a27b53bcc2528acd6ea02e9ea0f217efb694e7efb87d",
         "animationSha256": "30e108cd52e6aae0bed709b50cf845ea770e036156ea45a2b464e58d1bd52540",
         "modelBytes": 8717,
-        "textureBytes": 3371,
+        "textureBytes": 77135,
         "cubeCount": 24,
         "boneCount": 1,
         "geometryHash": "39ae8aee44277c56"
@@ -6227,10 +6227,10 @@
       },
       "integrity": {
         "modelSha256": "4351d774feb2031bf7f2b8cbcb74025b41491c6e68c5fa4860f0c32e4d2f33dd",
-        "textureSha256": "ca07e42f70afc39258a165cd0506f1d689c72e4970cd3e8b02160406293c5640",
+        "textureSha256": "dfc0c8508302dc15edfcdf728144e48bbca98517359b05d566f24dfa12ff3f49",
         "animationSha256": "c49176da7b906d829ed07f6bb8055626d4f26d68d15a375b9650eaa02d519c76",
         "modelBytes": 3739,
-        "textureBytes": 2293,
+        "textureBytes": 36460,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "d9f572c4daaffa57"
@@ -6287,10 +6287,10 @@
       },
       "integrity": {
         "modelSha256": "acb0afefafee60a0975fd92eb7f6569adf01a528123dd0ceaddab6a5beb56c77",
-        "textureSha256": "4c4e8def45a3843aadec6b814d5d5ed5de061e94da52d70dba0d7579895fad8a",
+        "textureSha256": "f7a219f793cc1c4d2325629a17f16e8467e72d137ea17b073f6a6a584f72421d",
         "animationSha256": "cfcd7df0a24d23f15faa2189c95ceec6aada7f70981a09fed9df5f9d271101d7",
         "modelBytes": 6064,
-        "textureBytes": 3490,
+        "textureBytes": 67939,
         "cubeCount": 17,
         "boneCount": 1,
         "geometryHash": "b81d8fd75e50f362"
@@ -6348,10 +6348,10 @@
       },
       "integrity": {
         "modelSha256": "0e33e84da740bac89cb12bdd0175d318bdd18cf35db14f27cee666c7ade18f69",
-        "textureSha256": "b4dcccb9f0cf1807a12bf9de8deff0cec9cab2a9d44a725bbf8a0dbcbafd1f1b",
+        "textureSha256": "2074d89d6e63999ca695529a3ad06086175ce41217f1f37f92fc3b0513440d0c",
         "animationSha256": "d4c1bc0245444dccb6a5af2c8f329fe680bde035105b414bf7deaffa1a74a3bc",
         "modelBytes": 3863,
-        "textureBytes": 2705,
+        "textureBytes": 86228,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "76f63078c4e322b3"
@@ -6408,13 +6408,757 @@
       },
       "integrity": {
         "modelSha256": "61a80cf0e7309820c36092c6c10d3d070815c9745fc6bc71e07a742d0ff0df68",
-        "textureSha256": "bbebf2be3442be9f85b60ff5fcee1be3c211c6720d666106d2b08bfa75a47f15",
+        "textureSha256": "8602d14361cfc0cdf5b599fa874ac905d870e9af12fdbf7384c2b3b476876beb",
         "animationSha256": "8bd86c81cc374017c02192fab75ecd1342dd6efa88e47d66a1a2f01fe1656db3",
         "modelBytes": 4282,
-        "textureBytes": 2591,
+        "textureBytes": 69784,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "668c7c127678dfa1"
+      }
+    },
+    {
+      "id": "wings_archangel_seraph",
+      "name": "Archangel Seraph Wings",
+      "description": "Six-wing celestial seraphim plumes with golden clasps and radiant rune halo.",
+      "category": "wings",
+      "slot": "wings",
+      "rarity": "mythic",
+      "tag": "ANIM",
+      "free": true,
+      "priceCoins": 0,
+      "version": "5.0.0",
+      "defaultPrimary": "#F8FAFC",
+      "defaultAccent": "#FDE68A",
+      "defaultSecondary": "#D97706",
+      "supportsTint": true,
+      "supportedMaterials": [
+        "standard",
+        "metallic",
+        "emissive",
+        "matte"
+      ],
+      "supportedAnimations": [
+        "animation.abyss.wings_archangel_seraph.idle",
+        "animation.abyss.wings_archangel_seraph.walk",
+        "animation.abyss.wings_archangel_seraph.special"
+      ],
+      "animationType": "wings_flap",
+      "attachment": "body",
+      "pivot": [
+        0.0,
+        2.6,
+        2.5
+      ],
+      "previewCamera": {
+        "distance": 3.4,
+        "yaw": 152,
+        "pitch": 12,
+        "targetY": 1.15
+      },
+      "translucent": false,
+      "particleConfig": {
+        "enabled": false,
+        "maxCount": 0,
+        "style": "none"
+      },
+      "assets": {
+        "model": "assets/abyss/models/cosmetics/wings_archangel_seraph.geo.json",
+        "texture": "assets/abyss/textures/cosmetics/wings_archangel_seraph.png",
+        "animation": "assets/abyss/animations/cosmetics/wings_archangel_seraph.animation.json",
+        "material": "assets/abyss/materials/cosmetics/wings_archangel_seraph.material.json"
+      },
+      "integrity": {
+        "modelSha256": "32575f2ba8c0a9cd17d1e3c5bc6b5d7734008d498e63f765a4cbd933e3d94733",
+        "textureSha256": "f883714c3b00afc8348c3dea5fd27a74c777ec75bf98a5169e073b1a82623466",
+        "animationSha256": "6435856280cd4e528c5ff93fdf742dcad697d75d6ab0cbc0865c1336aee7f703",
+        "modelBytes": 27481,
+        "textureBytes": 173882,
+        "cubeCount": 78,
+        "boneCount": 3,
+        "geometryHash": "21d49f600041c39a"
+      }
+    },
+    {
+      "id": "wings_abyss_leviathan",
+      "name": "Abyssal Leviathan Wings",
+      "description": "Deep-trench bioluminescent fin membranes framed by spiked coral-bone spines.",
+      "category": "wings",
+      "slot": "wings",
+      "rarity": "mythic",
+      "tag": "ANIM",
+      "free": true,
+      "priceCoins": 0,
+      "version": "5.0.0",
+      "defaultPrimary": "#0F172A",
+      "defaultAccent": "#22D3EE",
+      "defaultSecondary": "#0369A1",
+      "supportsTint": true,
+      "supportedMaterials": [
+        "standard",
+        "metallic",
+        "emissive",
+        "matte"
+      ],
+      "supportedAnimations": [
+        "animation.abyss.wings_abyss_leviathan.idle",
+        "animation.abyss.wings_abyss_leviathan.walk",
+        "animation.abyss.wings_abyss_leviathan.special"
+      ],
+      "animationType": "wings_flap",
+      "attachment": "body",
+      "pivot": [
+        0.0,
+        2.6,
+        2.5
+      ],
+      "previewCamera": {
+        "distance": 3.4,
+        "yaw": 152,
+        "pitch": 12,
+        "targetY": 1.15
+      },
+      "translucent": false,
+      "particleConfig": {
+        "enabled": false,
+        "maxCount": 0,
+        "style": "none"
+      },
+      "assets": {
+        "model": "assets/abyss/models/cosmetics/wings_abyss_leviathan.geo.json",
+        "texture": "assets/abyss/textures/cosmetics/wings_abyss_leviathan.png",
+        "animation": "assets/abyss/animations/cosmetics/wings_abyss_leviathan.animation.json",
+        "material": "assets/abyss/materials/cosmetics/wings_abyss_leviathan.material.json"
+      },
+      "integrity": {
+        "modelSha256": "35f48c7ff03f108430fd70b41ebb2c08d03eea761aa524c57c4cb9d7d15771fc",
+        "textureSha256": "3ccd7074e0a7eadc59e1b8972aa09058daa18d59d37d74f0c39fc79b8fece9f3",
+        "animationSha256": "25fc2db205bdb4718a8f2c06a2189c2805df3f14356d3c45e376ab90a9f92059",
+        "modelBytes": 25357,
+        "textureBytes": 245103,
+        "cubeCount": 72,
+        "boneCount": 3,
+        "geometryHash": "30fc1221732dd104"
+      }
+    },
+    {
+      "id": "wings_crimson_valkyrie",
+      "name": "Crimson Valkyrie Wings",
+      "description": "Forged scarlet battle-blade feathers bound in ornate valkyrie gold armor.",
+      "category": "wings",
+      "slot": "wings",
+      "rarity": "mythic",
+      "tag": "ANIM",
+      "free": true,
+      "priceCoins": 0,
+      "version": "5.0.0",
+      "defaultPrimary": "#991B1B",
+      "defaultAccent": "#FCA5A5",
+      "defaultSecondary": "#D97706",
+      "supportsTint": true,
+      "supportedMaterials": [
+        "standard",
+        "metallic",
+        "emissive",
+        "matte"
+      ],
+      "supportedAnimations": [
+        "animation.abyss.wings_crimson_valkyrie.idle",
+        "animation.abyss.wings_crimson_valkyrie.walk",
+        "animation.abyss.wings_crimson_valkyrie.special"
+      ],
+      "animationType": "wings_flap",
+      "attachment": "body",
+      "pivot": [
+        0.0,
+        2.6,
+        2.5
+      ],
+      "previewCamera": {
+        "distance": 3.4,
+        "yaw": 152,
+        "pitch": 12,
+        "targetY": 1.15
+      },
+      "translucent": false,
+      "particleConfig": {
+        "enabled": false,
+        "maxCount": 0,
+        "style": "none"
+      },
+      "assets": {
+        "model": "assets/abyss/models/cosmetics/wings_crimson_valkyrie.geo.json",
+        "texture": "assets/abyss/textures/cosmetics/wings_crimson_valkyrie.png",
+        "animation": "assets/abyss/animations/cosmetics/wings_crimson_valkyrie.animation.json",
+        "material": "assets/abyss/materials/cosmetics/wings_crimson_valkyrie.material.json"
+      },
+      "integrity": {
+        "modelSha256": "9cd0af0c3fc6e8f0d857e9cdc9de89f0c89403465592e09c3ca796dcb2419b84",
+        "textureSha256": "a7aa946e2c102b1c1e7ee89c107a194db1d0dc1bbe60ba77a0b3960f41209162",
+        "animationSha256": "e6124200a6074d689e68e09d7302923952c6c19851378d5827d6ef2c25e8a9bf",
+        "modelBytes": 27435,
+        "textureBytes": 122548,
+        "cubeCount": 78,
+        "boneCount": 3,
+        "geometryHash": "43da6c5039fbac55"
+      }
+    },
+    {
+      "id": "wings_emerald_wyrm",
+      "name": "Emerald Wyrm Wings",
+      "description": "Articulated jade dragon wings with glowing emerald ley-line vein membranes.",
+      "category": "wings",
+      "slot": "wings",
+      "rarity": "legendary",
+      "tag": "ANIM",
+      "free": true,
+      "priceCoins": 0,
+      "version": "5.0.0",
+      "defaultPrimary": "#065F46",
+      "defaultAccent": "#34D399",
+      "defaultSecondary": "#064E3B",
+      "supportsTint": true,
+      "supportedMaterials": [
+        "standard",
+        "metallic",
+        "emissive",
+        "matte"
+      ],
+      "supportedAnimations": [
+        "animation.abyss.wings_emerald_wyrm.idle",
+        "animation.abyss.wings_emerald_wyrm.walk",
+        "animation.abyss.wings_emerald_wyrm.special"
+      ],
+      "animationType": "wings_flap",
+      "attachment": "body",
+      "pivot": [
+        0.0,
+        2.6,
+        2.5
+      ],
+      "previewCamera": {
+        "distance": 3.4,
+        "yaw": 152,
+        "pitch": 12,
+        "targetY": 1.15
+      },
+      "translucent": false,
+      "particleConfig": {
+        "enabled": false,
+        "maxCount": 0,
+        "style": "none"
+      },
+      "assets": {
+        "model": "assets/abyss/models/cosmetics/wings_emerald_wyrm.geo.json",
+        "texture": "assets/abyss/textures/cosmetics/wings_emerald_wyrm.png",
+        "animation": "assets/abyss/animations/cosmetics/wings_emerald_wyrm.animation.json",
+        "material": "assets/abyss/materials/cosmetics/wings_emerald_wyrm.material.json"
+      },
+      "integrity": {
+        "modelSha256": "8394b69698f9013d4db2cd2868561d0a0817512d992bea8c32b83c96c18ce5d6",
+        "textureSha256": "7146eace8c9f6f0b7507addf44a0d4d2119caf159799290d40284016e05015a5",
+        "animationSha256": "5c9116b4c2daaf6235e1f7f5b700cbbb926d6f2613446e963f7a3da675ebd6c8",
+        "modelBytes": 25324,
+        "textureBytes": 252058,
+        "cubeCount": 72,
+        "boneCount": 3,
+        "geometryHash": "d7a12020af63c9f7"
+      }
+    },
+    {
+      "id": "wings_frost_monarch",
+      "name": "Frost Monarch Wings",
+      "description": "Glacial prism ice-shard pinions with crystalline crown clasps and aurora shimmer.",
+      "category": "wings",
+      "slot": "wings",
+      "rarity": "mythic",
+      "tag": "ANIM",
+      "free": true,
+      "priceCoins": 0,
+      "version": "5.0.0",
+      "defaultPrimary": "#0284C7",
+      "defaultAccent": "#7DD3FC",
+      "defaultSecondary": "#E0F2FE",
+      "supportsTint": true,
+      "supportedMaterials": [
+        "standard",
+        "metallic",
+        "emissive",
+        "matte"
+      ],
+      "supportedAnimations": [
+        "animation.abyss.wings_frost_monarch.idle",
+        "animation.abyss.wings_frost_monarch.walk",
+        "animation.abyss.wings_frost_monarch.special"
+      ],
+      "animationType": "wings_flap",
+      "attachment": "body",
+      "pivot": [
+        0.0,
+        2.6,
+        2.5
+      ],
+      "previewCamera": {
+        "distance": 3.4,
+        "yaw": 152,
+        "pitch": 12,
+        "targetY": 1.15
+      },
+      "translucent": false,
+      "particleConfig": {
+        "enabled": false,
+        "maxCount": 0,
+        "style": "none"
+      },
+      "assets": {
+        "model": "assets/abyss/models/cosmetics/wings_frost_monarch.geo.json",
+        "texture": "assets/abyss/textures/cosmetics/wings_frost_monarch.png",
+        "animation": "assets/abyss/animations/cosmetics/wings_frost_monarch.animation.json",
+        "material": "assets/abyss/materials/cosmetics/wings_frost_monarch.material.json"
+      },
+      "integrity": {
+        "modelSha256": "8ccd3d754a899c08d25890678516c3141ff6d85e3d895be9f2a60f9d0885ae75",
+        "textureSha256": "de9ba8b97415133278330b7c6a6aa859a476cf10768c0a9e6f16fdc974c7aa1d",
+        "animationSha256": "ab197f97e77f481571ecf1fc9a7a05e40ccd8741a66c9f3fbcb5f0c11d52b82d",
+        "modelBytes": 27385,
+        "textureBytes": 141984,
+        "cubeCount": 78,
+        "boneCount": 3,
+        "geometryHash": "dab986b7f13a0350"
+      }
+    },
+    {
+      "id": "wings_obsidian_bone",
+      "name": "Obsidian Bone Wings",
+      "description": "Volcanic basalt rib cages laced with glowing magma-fissure ember sails.",
+      "category": "wings",
+      "slot": "wings",
+      "rarity": "legendary",
+      "tag": "ANIM",
+      "free": true,
+      "priceCoins": 0,
+      "version": "5.0.0",
+      "defaultPrimary": "#1C1917",
+      "defaultAccent": "#F97316",
+      "defaultSecondary": "#7C2D12",
+      "supportsTint": true,
+      "supportedMaterials": [
+        "standard",
+        "metallic",
+        "emissive",
+        "matte"
+      ],
+      "supportedAnimations": [
+        "animation.abyss.wings_obsidian_bone.idle",
+        "animation.abyss.wings_obsidian_bone.walk",
+        "animation.abyss.wings_obsidian_bone.special"
+      ],
+      "animationType": "wings_flap",
+      "attachment": "body",
+      "pivot": [
+        0.0,
+        2.6,
+        2.5
+      ],
+      "previewCamera": {
+        "distance": 3.4,
+        "yaw": 152,
+        "pitch": 12,
+        "targetY": 1.15
+      },
+      "translucent": false,
+      "particleConfig": {
+        "enabled": false,
+        "maxCount": 0,
+        "style": "none"
+      },
+      "assets": {
+        "model": "assets/abyss/models/cosmetics/wings_obsidian_bone.geo.json",
+        "texture": "assets/abyss/textures/cosmetics/wings_obsidian_bone.png",
+        "animation": "assets/abyss/animations/cosmetics/wings_obsidian_bone.animation.json",
+        "material": "assets/abyss/materials/cosmetics/wings_obsidian_bone.material.json"
+      },
+      "integrity": {
+        "modelSha256": "1b0b14259fff13c00f1e261cc31fcec752b42f47e4bfa1c6e735e1c3b8ea1ed8",
+        "textureSha256": "eebe42b645504943681933a913bd857e967da22bdbfb4a60102aea1d9b030b37",
+        "animationSha256": "5fc09ed6780cebe84580b25e3583e31e690e4968072c6df0bc589165bf760096",
+        "modelBytes": 25348,
+        "textureBytes": 261387,
+        "cubeCount": 72,
+        "boneCount": 3,
+        "geometryHash": "9f889066ddf2d981"
+      }
+    },
+    {
+      "id": "wings_tempest_storm",
+      "name": "Tempest Storm Wings",
+      "description": "Thunderhead cobalt feathers crackling with animated electric arc sigils.",
+      "category": "wings",
+      "slot": "wings",
+      "rarity": "mythic",
+      "tag": "ANIM",
+      "free": true,
+      "priceCoins": 0,
+      "version": "5.0.0",
+      "defaultPrimary": "#1E3A8A",
+      "defaultAccent": "#93C5FD",
+      "defaultSecondary": "#0EA5E9",
+      "supportsTint": true,
+      "supportedMaterials": [
+        "standard",
+        "metallic",
+        "emissive",
+        "matte"
+      ],
+      "supportedAnimations": [
+        "animation.abyss.wings_tempest_storm.idle",
+        "animation.abyss.wings_tempest_storm.walk",
+        "animation.abyss.wings_tempest_storm.special"
+      ],
+      "animationType": "wings_flap",
+      "attachment": "body",
+      "pivot": [
+        0.0,
+        2.6,
+        2.5
+      ],
+      "previewCamera": {
+        "distance": 3.4,
+        "yaw": 152,
+        "pitch": 12,
+        "targetY": 1.15
+      },
+      "translucent": false,
+      "particleConfig": {
+        "enabled": false,
+        "maxCount": 0,
+        "style": "none"
+      },
+      "assets": {
+        "model": "assets/abyss/models/cosmetics/wings_tempest_storm.geo.json",
+        "texture": "assets/abyss/textures/cosmetics/wings_tempest_storm.png",
+        "animation": "assets/abyss/animations/cosmetics/wings_tempest_storm.animation.json",
+        "material": "assets/abyss/materials/cosmetics/wings_tempest_storm.material.json"
+      },
+      "integrity": {
+        "modelSha256": "9baf48d21abb42f83d35204e8ad32cc4ef3642194aad7a121525e7e97e1f8bc3",
+        "textureSha256": "9e2fc65bf42656516b84c684b2bcb9c872601ea5f5037452c38923741cfccad3",
+        "animationSha256": "1f99bac52082e20e9d8a111a94e8741710d99be4027deaeedf8a4e26fddc4e8d",
+        "modelBytes": 25363,
+        "textureBytes": 129338,
+        "cubeCount": 72,
+        "boneCount": 3,
+        "geometryHash": "68ea0f36ca17560a"
+      }
+    },
+    {
+      "id": "wings_astral_butterfly",
+      "name": "Astral Butterfly Wings",
+      "description": "Iridescent cosmic swallowtail wings painted with glowing nebula constellations.",
+      "category": "wings",
+      "slot": "wings",
+      "rarity": "mythic",
+      "tag": "ANIM",
+      "free": true,
+      "priceCoins": 0,
+      "version": "5.0.0",
+      "defaultPrimary": "#581C87",
+      "defaultAccent": "#E879F9",
+      "defaultSecondary": "#0EA5E9",
+      "supportsTint": true,
+      "supportedMaterials": [
+        "standard",
+        "metallic",
+        "emissive",
+        "matte"
+      ],
+      "supportedAnimations": [
+        "animation.abyss.wings_astral_butterfly.idle",
+        "animation.abyss.wings_astral_butterfly.walk",
+        "animation.abyss.wings_astral_butterfly.special"
+      ],
+      "animationType": "wings_flap",
+      "attachment": "body",
+      "pivot": [
+        0.0,
+        2.6,
+        2.5
+      ],
+      "previewCamera": {
+        "distance": 3.4,
+        "yaw": 152,
+        "pitch": 12,
+        "targetY": 1.15
+      },
+      "translucent": false,
+      "particleConfig": {
+        "enabled": false,
+        "maxCount": 0,
+        "style": "none"
+      },
+      "assets": {
+        "model": "assets/abyss/models/cosmetics/wings_astral_butterfly.geo.json",
+        "texture": "assets/abyss/textures/cosmetics/wings_astral_butterfly.png",
+        "animation": "assets/abyss/animations/cosmetics/wings_astral_butterfly.animation.json",
+        "material": "assets/abyss/materials/cosmetics/wings_astral_butterfly.material.json"
+      },
+      "integrity": {
+        "modelSha256": "a241e67a516759dddcc62b58e224d28043dc06b23ce603c25ed304f291341da8",
+        "textureSha256": "7b83615540a7bc5ca72a063627df255d5018d5ffac3bb6eb89945d7c21aab821",
+        "animationSha256": "4d4eb5788bcfe5b8351fbff506b36dc07e31273e8905e8f74ab773557440be5a",
+        "modelBytes": 21175,
+        "textureBytes": 138905,
+        "cubeCount": 60,
+        "boneCount": 3,
+        "geometryHash": "e70b9d298ddcb44f"
+      }
+    },
+    {
+      "id": "wings_solar_emperor",
+      "name": "Solar Emperor Wings",
+      "description": "Imperial sunburst brass blades radiating golden corona energy plumes.",
+      "category": "wings",
+      "slot": "wings",
+      "rarity": "mythic",
+      "tag": "ANIM",
+      "free": true,
+      "priceCoins": 0,
+      "version": "5.0.0",
+      "defaultPrimary": "#B45309",
+      "defaultAccent": "#F59E0B",
+      "defaultSecondary": "#FEF08A",
+      "supportsTint": true,
+      "supportedMaterials": [
+        "standard",
+        "metallic",
+        "emissive",
+        "matte"
+      ],
+      "supportedAnimations": [
+        "animation.abyss.wings_solar_emperor.idle",
+        "animation.abyss.wings_solar_emperor.walk",
+        "animation.abyss.wings_solar_emperor.special"
+      ],
+      "animationType": "wings_flap",
+      "attachment": "body",
+      "pivot": [
+        0.0,
+        2.6,
+        2.5
+      ],
+      "previewCamera": {
+        "distance": 3.4,
+        "yaw": 152,
+        "pitch": 12,
+        "targetY": 1.15
+      },
+      "translucent": false,
+      "particleConfig": {
+        "enabled": false,
+        "maxCount": 0,
+        "style": "none"
+      },
+      "assets": {
+        "model": "assets/abyss/models/cosmetics/wings_solar_emperor.geo.json",
+        "texture": "assets/abyss/textures/cosmetics/wings_solar_emperor.png",
+        "animation": "assets/abyss/animations/cosmetics/wings_solar_emperor.animation.json",
+        "material": "assets/abyss/materials/cosmetics/wings_solar_emperor.material.json"
+      },
+      "integrity": {
+        "modelSha256": "96c5090ab20173b4528f1a556f100c6eb4045814af2618b505cba8344219d0dd",
+        "textureSha256": "3b7993da110cbcdaac62fcb454107af785fb250f01ae0a75e35eb0624c6f8a22",
+        "animationSha256": "2db5a9cced53e13d768eb17e6e9542edc28afb2e4a3da7a38be24f595cdaae1c",
+        "modelBytes": 27363,
+        "textureBytes": 136263,
+        "cubeCount": 78,
+        "boneCount": 3,
+        "geometryHash": "24ee986ee3acbd68"
+      }
+    },
+    {
+      "id": "wings_nebula_reaper",
+      "name": "Nebula Reaper Wings",
+      "description": "Curved void-scythe pinions swirling with magenta-violet starlight ribbons.",
+      "category": "wings",
+      "slot": "wings",
+      "rarity": "mythic",
+      "tag": "ANIM",
+      "free": true,
+      "priceCoins": 0,
+      "version": "5.0.0",
+      "defaultPrimary": "#3B0764",
+      "defaultAccent": "#C084FC",
+      "defaultSecondary": "#831843",
+      "supportsTint": true,
+      "supportedMaterials": [
+        "standard",
+        "metallic",
+        "emissive",
+        "matte"
+      ],
+      "supportedAnimations": [
+        "animation.abyss.wings_nebula_reaper.idle",
+        "animation.abyss.wings_nebula_reaper.walk",
+        "animation.abyss.wings_nebula_reaper.special"
+      ],
+      "animationType": "wings_flap",
+      "attachment": "body",
+      "pivot": [
+        0.0,
+        2.6,
+        2.5
+      ],
+      "previewCamera": {
+        "distance": 3.4,
+        "yaw": 152,
+        "pitch": 12,
+        "targetY": 1.15
+      },
+      "translucent": false,
+      "particleConfig": {
+        "enabled": false,
+        "maxCount": 0,
+        "style": "none"
+      },
+      "assets": {
+        "model": "assets/abyss/models/cosmetics/wings_nebula_reaper.geo.json",
+        "texture": "assets/abyss/textures/cosmetics/wings_nebula_reaper.png",
+        "animation": "assets/abyss/animations/cosmetics/wings_nebula_reaper.animation.json",
+        "material": "assets/abyss/materials/cosmetics/wings_nebula_reaper.material.json"
+      },
+      "integrity": {
+        "modelSha256": "45f4c8877916d10688b8ab7e0bb7304796ae75ea00becaf100ce776f68ab1560",
+        "textureSha256": "fc3561d2a9027bb29dbaef6d40fea0f379d1511583d219f5388b1bc292794be5",
+        "animationSha256": "29ad545a2b25b8d73f31dfffe434e2134d611bf1adf40d5ca5b442885cf5b0e5",
+        "modelBytes": 25383,
+        "textureBytes": 129623,
+        "cubeCount": 72,
+        "boneCount": 3,
+        "geometryHash": "57ebc1ae5a800387"
+      }
+    },
+    {
+      "id": "wings_phantom_wraith",
+      "name": "Phantom Wraith Wings",
+      "description": "Spectral jade-teal tattered shrouds pulsing with eerie soul-lantern runes.",
+      "category": "wings",
+      "slot": "wings",
+      "rarity": "legendary",
+      "tag": "ANIM",
+      "free": true,
+      "priceCoins": 0,
+      "version": "5.0.0",
+      "defaultPrimary": "#134E4A",
+      "defaultAccent": "#2DD4BF",
+      "defaultSecondary": "#115E59",
+      "supportsTint": true,
+      "supportedMaterials": [
+        "standard",
+        "metallic",
+        "emissive",
+        "matte"
+      ],
+      "supportedAnimations": [
+        "animation.abyss.wings_phantom_wraith.idle",
+        "animation.abyss.wings_phantom_wraith.walk",
+        "animation.abyss.wings_phantom_wraith.special"
+      ],
+      "animationType": "wings_flap",
+      "attachment": "body",
+      "pivot": [
+        0.0,
+        2.6,
+        2.5
+      ],
+      "previewCamera": {
+        "distance": 3.4,
+        "yaw": 152,
+        "pitch": 12,
+        "targetY": 1.15
+      },
+      "translucent": false,
+      "particleConfig": {
+        "enabled": false,
+        "maxCount": 0,
+        "style": "none"
+      },
+      "assets": {
+        "model": "assets/abyss/models/cosmetics/wings_phantom_wraith.geo.json",
+        "texture": "assets/abyss/textures/cosmetics/wings_phantom_wraith.png",
+        "animation": "assets/abyss/animations/cosmetics/wings_phantom_wraith.animation.json",
+        "material": "assets/abyss/materials/cosmetics/wings_phantom_wraith.material.json"
+      },
+      "integrity": {
+        "modelSha256": "9cdbcae8aeb83f6283bb9dde9aa07127de62ca5afcd27290751688569f8aee7f",
+        "textureSha256": "4a2bf4e0d3feb712e2ae9356580af3a8ab2013af05364a4acd007bbc90deb0a1",
+        "animationSha256": "fe8f869e65e6dd17e929fa44599f1ddb1e2f0b046480f5f5dccde9cc8117c80a",
+        "modelBytes": 25344,
+        "textureBytes": 100318,
+        "cubeCount": 72,
+        "boneCount": 3,
+        "geometryHash": "d5bbb08912a7b2fe"
+      }
+    },
+    {
+      "id": "wings_gilded_cherub",
+      "name": "Gilded Cherub Wings",
+      "description": "Pearl-ivory layered wings edged in rose-gold filigree and celestial pearls.",
+      "category": "wings",
+      "slot": "wings",
+      "rarity": "legendary",
+      "tag": "ANIM",
+      "free": true,
+      "priceCoins": 0,
+      "version": "5.0.0",
+      "defaultPrimary": "#FFF1F2",
+      "defaultAccent": "#FBCFE8",
+      "defaultSecondary": "#BE123C",
+      "supportsTint": true,
+      "supportedMaterials": [
+        "standard",
+        "metallic",
+        "emissive",
+        "matte"
+      ],
+      "supportedAnimations": [
+        "animation.abyss.wings_gilded_cherub.idle",
+        "animation.abyss.wings_gilded_cherub.walk",
+        "animation.abyss.wings_gilded_cherub.special"
+      ],
+      "animationType": "wings_flap",
+      "attachment": "body",
+      "pivot": [
+        0.0,
+        2.6,
+        2.5
+      ],
+      "previewCamera": {
+        "distance": 3.4,
+        "yaw": 152,
+        "pitch": 12,
+        "targetY": 1.15
+      },
+      "translucent": false,
+      "particleConfig": {
+        "enabled": false,
+        "maxCount": 0,
+        "style": "none"
+      },
+      "assets": {
+        "model": "assets/abyss/models/cosmetics/wings_gilded_cherub.geo.json",
+        "texture": "assets/abyss/textures/cosmetics/wings_gilded_cherub.png",
+        "animation": "assets/abyss/animations/cosmetics/wings_gilded_cherub.animation.json",
+        "material": "assets/abyss/materials/cosmetics/wings_gilded_cherub.material.json"
+      },
+      "integrity": {
+        "modelSha256": "eca5fc1572faf6f5f22d48bbba6df0c66e05c001b1c81ceedf6295f37ba26f45",
+        "textureSha256": "91190b96021bdbb5d5ddf832b3e19be90712660eb204fdc453584a201b77598b",
+        "animationSha256": "3555c64b5ee9518c1581f27e334e8c6e15916f8bea029640eb790db569e6534b",
+        "modelBytes": 25346,
+        "textureBytes": 171156,
+        "cubeCount": 72,
+        "boneCount": 3,
+        "geometryHash": "4b0b611939fc2dbb"
       }
     }
   ]

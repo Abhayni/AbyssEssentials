@@ -1,0 +1,1 @@
+{"format_version": "1.0.0", "id": "wings_tempest_storm", "shaderMode": "cutout_no_cull", "emissiveQuadrant": true, "roughness": 0.72, "metallic": 0.15, "pattern": "energy", "cullBackfaces": false, "variants": ["standard", "metallic", "emissive", "matte"]}

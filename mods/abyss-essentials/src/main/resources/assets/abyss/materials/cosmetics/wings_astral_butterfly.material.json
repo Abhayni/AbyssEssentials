@@ -1,0 +1,1 @@
+{"format_version": "1.0.0", "id": "wings_astral_butterfly", "shaderMode": "cutout_no_cull", "emissiveQuadrant": true, "roughness": 0.72, "metallic": 0.15, "pattern": "crystal", "cullBackfaces": false, "variants": ["standard", "metallic", "emissive", "matte"]}

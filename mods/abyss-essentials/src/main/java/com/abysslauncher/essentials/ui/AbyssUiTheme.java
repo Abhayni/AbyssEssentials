@@ -196,6 +196,11 @@ public final class AbyssUiTheme {
         if (client == null) return;
         if (client.player != null && client.world != null) {
             try {
+                // Remember player's real skin texture so Title Screen shows the exact same skin after leaving a world!
+                SkinTextures live = client.player.getSkinTextures();
+                if (live != null && live.texture() != null) {
+                    lastKnownPlayerSkin = live;
+                }
                 int boxW = scale * 2 + 28;
                 int boxH = scale * 3 + 22;
                 int x1 = centerX - boxW / 2;
@@ -223,21 +228,73 @@ public final class AbyssUiTheme {
             }
         }
         try {
-            drawStandalone3DPlayer(ctx, client.getSession(), centerX, bottomY, scale, mouseX, mouseY, overrideYawDeg);
+            drawStandalone3DPlayer(ctx, client, client.getSession(), centerX, bottomY, scale, mouseX, mouseY, overrideYawDeg);
         } catch (RuntimeException ignored) {
-            drawSkinStandee(ctx, client.getSession(), centerX, bottomY, Math.max(2, scale / 10));
+            drawSkinStandee(ctx, client, client.getSession(), centerX, bottomY, Math.max(2, scale / 10));
         }
     }
 
     private static net.minecraft.client.render.entity.model.PlayerEntityModel cachedWideModel;
     private static net.minecraft.client.render.entity.model.PlayerEntityModel cachedSlimModel;
+    private static volatile SkinTextures lastKnownPlayerSkin;
+    private static final java.util.Map<UUID, SkinTextures> FETCHED_SKIN_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<UUID> FETCH_REQUESTED_UUIDS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    private static void drawStandalone3DPlayer(DrawContext ctx, Session session, int centerX, int bottomY,
-                                               int scale, int mouseX, int mouseY, float overrideYawDeg) {
+    /**
+     * Resolves the player's REAL Minecraft skin on Title Screen / Studio / Emote Cards:
+     * 1. Live in-game player skin (client.player.getSkinTextures())
+     * 2. Cached async skin fetched from Mojang/launcher SkinProvider
+     * 3. Cached lastKnownPlayerSkin from the current play session
+     * 4. Triggers one-time async fetchSkinTextures(profile) so custom skins appear automatically on launch!
+     * 5. Falls back to DefaultSkinHelper only while loading or fully offline.
+     */
+    public static SkinTextures resolveRealPlayerSkin(MinecraftClient client, Session session) {
+        if (client != null && client.player != null) {
+            SkinTextures live = client.player.getSkinTextures();
+            if (live != null && live.texture() != null) {
+                lastKnownPlayerSkin = live;
+                return live;
+            }
+        }
         UUID uuid = (session != null && session.getUuidOrNull() != null)
                 ? session.getUuidOrNull()
                 : UUID.nameUUIDFromBytes("OfflinePlayer:Steve".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        SkinTextures skin = DefaultSkinHelper.getSkinTextures(uuid);
+        String name = (session != null && session.getUsername() != null && !session.getUsername().isBlank())
+                ? session.getUsername() : "Player";
+        SkinTextures cached = FETCHED_SKIN_CACHE.get(uuid);
+        if (cached != null) return cached;
+        if (client != null && client.getSkinProvider() != null) {
+            try {
+                com.mojang.authlib.GameProfile profile = (client.getGameProfile() != null
+                        && client.getGameProfile().getId() != null)
+                        ? client.getGameProfile()
+                        : new com.mojang.authlib.GameProfile(uuid, name);
+                if (FETCH_REQUESTED_UUIDS.add(profile.getId())) {
+                    client.getSkinProvider().fetchSkinTextures(profile).thenAccept(opt -> {
+                        if (opt != null && opt.isPresent()) {
+                            SkinTextures tex = opt.get();
+                            FETCHED_SKIN_CACHE.put(profile.getId(), tex);
+                            FETCHED_SKIN_CACHE.put(uuid, tex);
+                            lastKnownPlayerSkin = tex;
+                        }
+                    });
+                }
+                SkinTextures immediate = client.getSkinProvider().getSkinTextures(profile);
+                if (immediate != null && immediate.texture() != null
+                        && !immediate.texture().equals(DefaultSkinHelper.getSkinTextures(uuid).texture())) {
+                    FETCHED_SKIN_CACHE.put(uuid, immediate);
+                    lastKnownPlayerSkin = immediate;
+                    return immediate;
+                }
+            } catch (RuntimeException ignored) {}
+        }
+        if (lastKnownPlayerSkin != null) return lastKnownPlayerSkin;
+        return DefaultSkinHelper.getSkinTextures(uuid);
+    }
+
+    private static void drawStandalone3DPlayer(DrawContext ctx, MinecraftClient client, Session session, int centerX, int bottomY,
+                                               int scale, int mouseX, int mouseY, float overrideYawDeg) {
+        SkinTextures skin = resolveRealPlayerSkin(client, session);
         boolean slim = skin.model() == SkinTextures.Model.SLIM;
         var model = getStandaloneModel(slim);
 
@@ -382,10 +439,7 @@ public final class AbyssUiTheme {
         if (emoteId == null || emoteId.isBlank()) return;
         try {
             Session session = client != null ? client.getSession() : null;
-            UUID uuid = (session != null && session.getUuidOrNull() != null)
-                    ? session.getUuidOrNull()
-                    : UUID.nameUUIDFromBytes("OfflinePlayer:Steve".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            SkinTextures skin = DefaultSkinHelper.getSkinTextures(uuid);
+            SkinTextures skin = resolveRealPlayerSkin(client, session);
             var model = getStandaloneModel(skin.model() == SkinTextures.Model.SLIM);
 
             // Reset transforms cleanly
@@ -473,10 +527,8 @@ public final class AbyssUiTheme {
     }
 
     /** Fallback 2D skin sprite (only reached if 3D GUI pipeline throws on a restricted renderer). */
-    private static void drawSkinStandee(DrawContext ctx, Session session, int centerX, int bottomY, int px) {
-        UUID uuid = (session != null && session.getUuidOrNull() != null)
-                ? session.getUuidOrNull() : UUID.nameUUIDFromBytes("OfflinePlayer:Steve".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        SkinTextures skin = DefaultSkinHelper.getSkinTextures(uuid);
+    private static void drawSkinStandee(DrawContext ctx, MinecraftClient client, Session session, int centerX, int bottomY, int px) {
+        SkinTextures skin = resolveRealPlayerSkin(client, session);
         Identifier tex = skin.texture();
         boolean slim = skin.model() == SkinTextures.Model.SLIM;
         int armW = slim ? 3 : 4;
