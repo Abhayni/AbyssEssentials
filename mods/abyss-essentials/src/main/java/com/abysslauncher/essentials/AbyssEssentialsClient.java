@@ -91,28 +91,66 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
         NotificationService.registerHud();
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             AccountSwitcherScreen.captureInitialSession(client.getSession());
-            if (screen instanceof GameMenuScreen) {
+            if (screen instanceof net.minecraft.client.gui.screen.TitleScreen) {
+                boolean wardrobeLoaded = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("abysswardrobe");
+                int cardW = 136;
+                int x = wardrobeLoaded ? 10 : scaledWidth - cardW - 10;
+                int y = 10;
+                int btnW = (cardW - 14) / 2;
+                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Friends"),
+                                button -> open(client, "friends"), x + 5, y + 40, btnW, 18, false));
+                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("World"),
+                                button -> openWorldHost(client), x + 9 + btnW, y + 40, btnW, 18, true));
+                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Studio"),
+                                button -> openStudio(client), x + 5, y + 62, btnW, 18, false));
+                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Shots"),
+                                button -> openScreenshots(client), x + 9 + btnW, y + 62, btnW, 18, false));
+                ScreenEvents.afterRender(screen).register((s, context, mouseX, mouseY, tickDelta) -> {
+                    int cardH = 86;
+                    // Header band above buttons (never covers button labels!)
+                    context.fill(x - 2, y - 1, x + cardW + 2, y + 38, 0x77000000);
+                    context.fill(x, y, x + cardW, y + 38, 0xEE11090C);
+                    // Side & bottom Obsidian frame strips hugging the 4 buttons
+                    context.fill(x, y + 38, x + 5, y + cardH, 0xEE11090C);
+                    context.fill(x + cardW - 5, y + 38, x + cardW, y + cardH, 0xEE11090C);
+                    context.fill(x, y + 58, x + cardW, y + 62, 0xEE11090C);
+                    context.fill(x + 5 + btnW, y + 38, x + 9 + btnW, y + cardH, 0xEE11090C);
+                    context.fill(x, y + 80, x + cardW, y + cardH, 0xEE11090C);
+                    context.fillGradient(x, y, x + cardW, y + 2, 0xFFF43F5E, 0xFFFBBF24);
+                    com.abysslauncher.essentials.ui.widget.AbyssUiHelper.drawBorder(context, x, y, cardW, cardH, 0xFF3E1E1A);
+                    String user = (client.getSession() != null && client.getSession().getUsername() != null)
+                            ? client.getSession().getUsername() : "Player";
+                    String disp = user.length() > 14 ? user.substring(0, 13) + "…" : user;
+                    context.drawTextWithShadow(client.textRenderer, Text.literal("§6✦ §f" + disp), x + 8, y + 9, 0xFFFFF4EF);
+                    context.drawTextWithShadow(client.textRenderer, Text.literal("§7Abyss Essentials Hub"), x + 8, y + 21, 0xFF92817B);
+                    context.fill(x + 8, y + 34, x + cardW - 8, y + 35, 0xFF331B20);
+                });
+            } else if (screen instanceof GameMenuScreen) {
                 int buttonWidth = Math.min(234, scaledWidth - 24);
                 int x = (scaledWidth - buttonWidth) / 2;
                 int third = (buttonWidth - 8) / 3;
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        ButtonWidget.builder(pauseButtonLabel("Friends", openFriendsKey), button -> open(client, "friends"))
-                                .dimensions(x, scaledHeight - 36, third, 20).build());
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(pauseButtonLabel("Friends", openFriendsKey),
+                                button -> open(client, "friends"), x, scaledHeight - 36, third, 20, false));
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        ButtonWidget.builder(pauseButtonLabel("World", openWorldHostKey), button -> openWorldHost(client))
-                                .dimensions(x + third + 4, scaledHeight - 36, third, 20).build());
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(pauseButtonLabel("World", openWorldHostKey),
+                                button -> openWorldHost(client), x + third + 4, scaledHeight - 36, third, 20, true));
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        ButtonWidget.builder(Text.literal("Studio"), button -> openStudio(client))
-                                .dimensions(x + (third + 4) * 2, scaledHeight - 36, buttonWidth - (third + 4) * 2, 20).build());
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Studio"),
+                                button -> openStudio(client), x + (third + 4) * 2, scaledHeight - 36, buttonWidth - (third + 4) * 2, 20, false));
             } else if (screen instanceof MultiplayerScreen) {
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        ButtonWidget.builder(Text.literal("Accounts"), button -> openAccountSwitcher(client))
-                                .dimensions(8, 6, 78, 20).build());
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Accounts"),
+                                button -> openAccountSwitcher(client), 8, 6, 78, 20, false));
                 int count = WorldInviteInbox.totalCount();
                 String label = count > 0 ? "Friend Worlds (" + count + ")" : "Friend Worlds";
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        ButtonWidget.builder(Text.literal(label), button -> openFriendWorldsFromMenu(client, screen))
-                                .dimensions(scaledWidth - 118, 6, 110, 20).build());
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal(label),
+                                button -> openFriendWorldsFromMenu(client, screen), scaledWidth - 118, 6, 110, 20, count > 0));
             }
         });
         final int[] syncTickCounter = {0};

@@ -61,26 +61,26 @@ public final class CosmeticsScreen extends Screen {
     @Override
     protected void init() {
         int center = width / 2;
-        addDrawableChild(ButtonWidget.builder(Text.literal("Friends"), b -> {
+        addDrawableChild(com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Friends"), b -> {
             if (client != null) client.setScreen(new AbyssFriendsScreen(session, "friends"));
-        }).dimensions(center - 156, 34, 62, 20).build());
+        }, center - 156, 41, 62, 18));
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("World"), b -> {
+        addDrawableChild(com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("World"), b -> {
             if (client != null) client.setScreen(new WorldHostingScreen(session));
-        }).dimensions(center - 88, 34, 54, 20).build());
+        }, center - 88, 41, 54, 18));
 
-        modeToggleButton = ButtonWidget.builder(Text.literal(modeButtonLabel()), b -> {
+        modeToggleButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal(modeButtonLabel()), b -> {
             mode = "cosmetics".equals(mode) ? "emotes" : "cosmetics";
             scroll = 0;
             b.setMessage(Text.literal(modeButtonLabel()));
-        }).dimensions(center - 28, 34, 82, 20).build();
+        }, center - 28, 41, 82, 18, true);
         addDrawableChild(modeToggleButton);
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Refresh"), b -> refresh(true))
-                .dimensions(center + 60, 34, 54, 20).build());
+        addDrawableChild(com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Refresh"), b -> refresh(true),
+                center + 60, 41, 54, 18));
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Close"), b -> close())
-                .dimensions(center + 120, 34, 42, 20).build());
+        addDrawableChild(com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Close"), b -> close(),
+                center + 120, 41, 42, 18));
 
         refresh(false);
     }
@@ -108,14 +108,19 @@ public final class CosmeticsScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Drawn once explicitly at the top of render() to prevent MC 1.21.4 double-blur over custom UI.
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         ThemePalette p = ThemeRegistry.activePalette();
-        renderBackground(context, mouseX, mouseY, delta);
+        super.renderBackground(context, mouseX, mouseY, delta);
         context.fill(0, 0, width, height, p.bgOverlay());
         int left = Math.max(10, width / 2 - 190);
         int right = Math.min(width - 10, width / 2 + 190);
-        AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.accentAlt());
-        context.drawCenteredTextWithShadow(textRenderer, "Abyss Cosmetics & Emotes", width / 2, 16, p.textPrimary());
+        AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.accent());
+        context.drawCenteredTextWithShadow(textRenderer, "Abyss Cosmetics & Emotes", width / 2, 13, p.accent());
         context.drawCenteredTextWithShadow(textRenderer, "Portal Sync  •  100% Free Quick Emotes", width / 2, 24, p.textSecondary());
         AbyssUiHelper.drawPill(context, textRenderer, right - 64, 14, 52, 16,
                 p.cardActive(), p.accent(), "Studio", p.textPrimary());

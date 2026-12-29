@@ -66,7 +66,7 @@ public final class ScreenshotManagerScreen extends Screen {
         this.screenshotsDir = client != null ? client.runDirectory.toPath().resolve("screenshots") : Path.of("screenshots");
         int center = width / 2;
 
-        searchField = new TextFieldWidget(textRenderer, Math.max(18, center - 186), 34, 132, 18, Text.literal("Search screenshots"));
+        searchField = new TextFieldWidget(textRenderer, Math.max(18, center - 186), 42, 132, 18, Text.literal("Search screenshots"));
         searchField.setMaxLength(64);
         searchField.setPlaceholder(Text.literal("Search name..."));
         searchField.setText(searchQuery);
@@ -77,35 +77,35 @@ public final class ScreenshotManagerScreen extends Screen {
         });
         addDrawableChild(searchField);
 
-        sortButton = ButtonWidget.builder(Text.literal("Sort: " + sortMode.label), b -> {
+        sortButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Sort: " + sortMode.label), b -> {
             sortMode = sortMode.next();
             b.setMessage(Text.literal("Sort: " + sortMode.label));
             page = 0;
             reloadEntries();
-        }).dimensions(center - 50, 34, 78, 18).build();
+        }, center - 50, 42, 78, 18);
         addDrawableChild(sortButton);
 
-        filterButton = ButtonWidget.builder(Text.literal(filterLabel()), b -> {
+        filterButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal(filterLabel()), b -> {
             favoritesOnly = !favoritesOnly;
             b.setMessage(Text.literal(filterLabel()));
             page = 0;
             reloadEntries();
-        }).dimensions(center + 32, 34, 58, 18).build();
+        }, center + 32, 42, 58, 18);
         addDrawableChild(filterButton);
 
-        openFolderButton = ButtonWidget.builder(Text.literal("Folder"), b -> openDirectory())
-                .dimensions(center + 94, 34, 46, 18).build();
+        openFolderButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Folder"), b -> openDirectory(),
+                center + 94, 42, 46, 18);
         addDrawableChild(openFolderButton);
 
-        refreshButton = ButtonWidget.builder(Text.literal("Sync"), b -> {
+        refreshButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Sync"), b -> {
             reloadEntries();
             notice = "Refreshed " + entries.size() + " screenshot(s).";
             error = "";
-        }).dimensions(center + 144, 34, 42, 18).build();
+        }, center + 144, 42, 42, 18, true);
         addDrawableChild(refreshButton);
 
-        closeButton = ButtonWidget.builder(Text.literal("X"), b -> close())
-                .dimensions(Math.min(width - 28, center + 190), 34, 20, 18).build();
+        closeButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("X"), b -> close(),
+                Math.min(width - 28, center + 190), 42, 20, 18);
         addDrawableChild(closeButton);
 
         renameField = new TextFieldWidget(textRenderer, Math.max(18, center - 170), height - 56, 186, 18, Text.literal("Rename screenshot"));
@@ -170,14 +170,19 @@ public final class ScreenshotManagerScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Drawn once explicitly at the top of render() to prevent MC 1.21.4 double-blur over custom UI.
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         ThemePalette p = ThemeRegistry.activePalette();
-        renderBackground(context, mouseX, mouseY, delta);
+        super.renderBackground(context, mouseX, mouseY, delta);
         context.fill(0, 0, width, height, p.bgOverlay());
         int left = Math.max(10, width / 2 - 216);
         int right = Math.min(width - 10, width / 2 + 216);
         AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.accent());
-        context.drawCenteredTextWithShadow(textRenderer, "Screenshot Manager", width / 2, 16, p.accent());
+        context.drawCenteredTextWithShadow(textRenderer, "Screenshot Manager", width / 2, 13, p.accent());
 
         if (selectedIndex >= 0 && selectedIndex < entries.size()) {
             renderPreview(context, p, left, right, entries.get(selectedIndex));
@@ -208,7 +213,7 @@ public final class ScreenshotManagerScreen extends Screen {
             return;
         }
 
-        int gridTop = 60;
+        int gridTop = 66;
         int gridBottom = height - 56;
         int availW = Math.max(180, right - left - 24);
         int availH = Math.max(100, gridBottom - gridTop);

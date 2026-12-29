@@ -15,6 +15,7 @@ import com.abysslauncher.essentials.social.SocialRealtimeClient;
 import com.abysslauncher.essentials.social.SocialStateStore;
 import com.abysslauncher.essentials.ui.theme.ThemePalette;
 import com.abysslauncher.essentials.ui.theme.ThemeRegistry;
+import com.abysslauncher.essentials.ui.widget.AbyssButton;
 import com.abysslauncher.essentials.ui.widget.AbyssUiHelper;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -86,14 +87,14 @@ public final class AbyssFriendsScreen extends Screen {
         int buttonWidth = Math.min(88, Math.max(60, (width - 44) / 4));
         int gap = 6;
         int startX = center - (buttonWidth * 4 + gap * 3) / 2;
-        addDrawableChild(ButtonWidget.builder(Text.literal("Friends"), b -> selectTab("friends"))
-                .dimensions(startX, 34, buttonWidth, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Requests"), b -> selectTab("requests"))
-                .dimensions(startX + (buttonWidth + gap), 34, buttonWidth, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Party"), b -> selectTab("party"))
-                .dimensions(startX + (buttonWidth + gap) * 2, 34, buttonWidth, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Chat"), b -> selectTab("chat"))
-                .dimensions(startX + (buttonWidth + gap) * 3, 34, buttonWidth, 20).build());
+        addDrawableChild(AbyssButton.styled(Text.literal("Friends"), b -> selectTab("friends"),
+                startX, 41, buttonWidth, 18, "friends".equals(tab)));
+        addDrawableChild(AbyssButton.styled(Text.literal("Requests"), b -> selectTab("requests"),
+                startX + (buttonWidth + gap), 41, buttonWidth, 18, "requests".equals(tab)));
+        addDrawableChild(AbyssButton.styled(Text.literal("Party"), b -> selectTab("party"),
+                startX + (buttonWidth + gap) * 2, 41, buttonWidth, 18, "party".equals(tab)));
+        addDrawableChild(AbyssButton.styled(Text.literal("Chat"), b -> selectTab("chat"),
+                startX + (buttonWidth + gap) * 3, 41, buttonWidth, 18, "chat".equals(tab)));
 
         int alertX = center - 153;
         addPreferenceButton("DND", "doNotDisturb", alertX);
@@ -102,19 +103,19 @@ public final class AbyssFriendsScreen extends Screen {
         addPreferenceButton("Messages", "muteMessage", alertX + 186);
         addPreferenceButton("Party", "mutePartyInvite", alertX + 248);
 
-        searchField = new TextFieldWidget(textRenderer, Math.max(12, center - 145), 62, 220, 20, Text.literal("Search players"));
+        searchField = new TextFieldWidget(textRenderer, Math.max(12, center - 145), 62, 220, 18, Text.literal("Search players"));
         searchField.setMaxLength(80);
         searchField.setPlaceholder(Text.literal("Search players"));
         addDrawableChild(searchField);
-        addDrawableChild(ButtonWidget.builder(Text.literal("Search"), b -> search())
-                .dimensions(Math.min(width - 64, center + 81), 62, 60, 20).build());
+        addDrawableChild(AbyssButton.styled(Text.literal("Search"), b -> search(),
+                Math.min(width - 64, center + 81), 62, 60, 18, true));
 
         messageField = new TextFieldWidget(textRenderer, Math.max(12, center - 145), height - 44, 220, 20, Text.literal("Message"));
         messageField.setMaxLength(2000);
         messageField.setPlaceholder(Text.literal("Message"));
         addDrawableChild(messageField);
-        addDrawableChild(ButtonWidget.builder(Text.literal("Send"), b -> sendMessage())
-                .dimensions(Math.min(width - 64, center + 81), height - 44, 60, 20).build());
+        addDrawableChild(AbyssButton.styled(Text.literal("Send"), b -> sendMessage(),
+                Math.min(width - 64, center + 81), height - 44, 60, 20, true));
         refresh(true);
         if ("party".equals(tab)) refreshParty(false);
     }
@@ -367,9 +368,14 @@ public final class AbyssFriendsScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Drawn once explicitly at the top of render() to prevent MC 1.21.4 double-blur over custom UI.
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         ThemePalette p = ThemeRegistry.activePalette();
-        renderBackground(context, mouseX, mouseY, delta);
+        super.renderBackground(context, mouseX, mouseY, delta);
         context.fill(0, 0, width, height, p.bgOverlay());
         int left = Math.max(10, width / 2 - 190);
         int right = Math.min(width - 10, width / 2 + 190);
@@ -380,10 +386,10 @@ public final class AbyssFriendsScreen extends Screen {
             case CONNECTING, BACKOFF_WAIT -> "SYNC";
             default -> "POLL";
         };
-        context.drawCenteredTextWithShadow(textRenderer, "Abyss Essentials • " + sseTag, width / 2, 16, p.accent());
+        context.drawCenteredTextWithShadow(textRenderer, "Abyss Essentials • " + sseTag, width / 2, 14, p.accent());
         context.drawCenteredTextWithShadow(textRenderer,
                 "Friends  •  Requests" + (pendingReq > 0 ? " (" + pendingReq + ")" : "") + "  •  Party  •  Chat",
-                width / 2, 24, p.textSecondary());
+                width / 2, 25, p.textSecondary());
         drawPill(context, left + 12, 14, 68, 16, p.surfaceAlt(), p.accent(), "Screenshots", p.textPrimary());
         drawPill(context, right - 74, 14, 62, 16, p.surfaceAlt(), p.info(), "Host World", p.info());
 
@@ -1047,7 +1053,7 @@ public final class AbyssFriendsScreen extends Screen {
             default -> settings.muteMessage;
         };
         String message = label + (enabled ? " ✓" : "");
-        ButtonWidget widget = ButtonWidget.builder(Text.literal(message), button -> {
+        ButtonWidget widget = AbyssButton.styled(Text.literal(message), button -> {
             var prefs = EssentialsConfig.get();
             boolean next = switch (key) {
                 case "doNotDisturb" -> prefs.doNotDisturb = !prefs.doNotDisturb;
@@ -1058,7 +1064,7 @@ public final class AbyssFriendsScreen extends Screen {
             };
             EssentialsConfig.save();
             button.setMessage(Text.literal(label + (next ? " ✓" : "")));
-        }).dimensions(x, 84, 58, 18).build();
+        }, x, 84, 58, 18, enabled);
         if ("doNotDisturb".equals(key)) dndButton = widget;
         addDrawableChild(widget);
     }

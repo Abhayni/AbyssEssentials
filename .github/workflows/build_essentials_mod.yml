@@ -69,14 +69,12 @@ jobs:
           body: |
             ## Abyss Essentials Fabric Mod (${{ steps.meta.outputs.tag }})
 
-            - **Minecraft:** 1.21.4 (`~1.21.4`)
-            - **Loader:** Fabric Loader `>=0.20.1` + Fabric API (`0.119.4+1.21.4`)
-            - **Java:** 21+
-            - **Includes:**
-              - RFC 5389 STUN discovery & dual-server NAT diagnostics (`StunClient.java`)
-              - Coordinated UDP hole punching + AES-256-GCM encryption + 64-bit replay protection + reliable TCP-over-UDP bridge (`NatTraversalEngine.java`)
-              - Bounded automatic fallback `Direct P2P → Abyss Relay` (`AbyssConnectionManager.java`, `DirectConnectionProvider.java`, `WorldHostingSignalTransport.java`)
-              - Party API (all 8 live endpoints) + Free Direct P2P & STUN Host World API
+            - **UI Restored (Obsidian + Magma + Zero Double-Blur):**
+              - Fixed MC 1.21.4 double-`renderBackground()` blur bug across all 6 screens (Friends, World Hosting, Screenshots, Cosmetics, Studio, Accounts)
+              - Replaced all vanilla grey buttons with sleek Obsidian + Magma `AbyssButton` styling (including Pause Menu & Multiplayer buttons)
+              - Added Obsidian + Magma `Abyss Essentials Hub` card on `TitleScreen` (auto-avoids `AbyssWardrobeMod` if installed)
+              - Fixed header spacing and panel drop-shadow/gradient chrome (`AbyssUiHelper`)
+            - **All Networking & Backend Features Preserved:** RFC 5389 STUN, UDP hole punching, AES-256-GCM P2P bridge, auto relay fallback, Party API, Host World API
             - **Asset:** `${{ steps.meta.outputs.name }}`
 
             Put the `.jar` file inside your Minecraft `mods/` folder alongside Fabric API.

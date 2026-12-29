@@ -76,8 +76,8 @@ public final class CustomizationStudioScreen extends Screen {
 
         int closeW = 46;
         int btnH = Math.max(18, AbyssUiHelper.minTapHeight() - 2);
-        addDrawableChild(ButtonWidget.builder(Text.literal("Close"), b -> close())
-                .dimensions(right - closeW - 8, 12, closeW, btnH).build());
+        addDrawableChild(com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Close"), b -> close(),
+                right - closeW - 8, 12, closeW, btnH));
 
         loadoutNameField = new TextFieldWidget(textRenderer, left + 12, height - 48, Math.max(100, panelW - 140), 18,
                 Text.literal("Loadout name"));
@@ -104,10 +104,15 @@ public final class CustomizationStudioScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Drawn once explicitly at the top of render() to prevent MC 1.21.4 double-blur over custom UI.
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         ThemePalette p = ThemeRegistry.activePalette();
         PerformanceProfile profile = PerformanceProfile.active();
-        renderBackground(context, mouseX, mouseY, delta);
+        super.renderBackground(context, mouseX, mouseY, delta);
         context.fill(0, 0, width, height, p.bgOverlay());
 
         int panelW = AbyssUiHelper.responsivePanelWidth(width, 460, 8);

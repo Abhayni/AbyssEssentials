@@ -70,11 +70,11 @@ public final class AccountSwitcherScreen extends Screen {
         usernameField.setPlaceholder(Text.literal("Offline / local username (3–16 chars)"));
         addDrawableChild(usernameField);
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Add"), b -> addProfile())
-                .dimensions(center + 44, 146, 52, 18).build());
+        addDrawableChild(com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Add"), b -> addProfile(),
+                center + 44, 146, 52, 18, true));
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Close"), b -> close())
-                .dimensions(center + 102, 146, 62, 18).build());
+        addDrawableChild(com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Close"), b -> close(),
+                center + 102, 146, 62, 18));
     }
 
     @Override
@@ -87,14 +87,19 @@ public final class AccountSwitcherScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Drawn once explicitly at the top of render() to prevent MC 1.21.4 double-blur over custom UI.
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         ThemePalette p = ThemeRegistry.activePalette();
-        renderBackground(context, mouseX, mouseY, delta);
+        super.renderBackground(context, mouseX, mouseY, delta);
         context.fill(0, 0, width, height, p.bgOverlay());
         int left = Math.max(10, width / 2 - 190);
         int right = Math.min(width - 10, width / 2 + 190);
-        AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.info());
-        context.drawCenteredTextWithShadow(textRenderer, "Account Switcher", width / 2, 16, p.info());
+        AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.accent());
+        context.drawCenteredTextWithShadow(textRenderer, "Account Switcher", width / 2, 13, p.accent());
         context.drawCenteredTextWithShadow(textRenderer,
                 "Safe local profile switcher  •  Key: [" + AbyssEssentialsClient.accountSwitcherKeyLabel() + "]",
                 width / 2, 24, p.textSecondary());

@@ -110,27 +110,27 @@ public final class WorldHostingScreen extends Screen {
     @Override
     protected void init() {
         int center = width / 2;
-        addDrawableChild(ButtonWidget.builder(Text.literal("Friends"), b -> {
+        addDrawableChild(com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Friends"), b -> {
             if (client != null) client.setScreen(new AbyssFriendsScreen(session, "friends"));
-        }).dimensions(center - 150, 34, 70, 20).build());
+        }, center - 150, 41, 70, 18));
 
-        alertsButton = ButtonWidget.builder(Text.literal(alertsLabel()), b -> {
+        alertsButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal(alertsLabel()), b -> {
             var prefs = EssentialsConfig.get();
             prefs.muteWorldInvite = !prefs.muteWorldInvite;
             EssentialsConfig.save();
             b.setMessage(Text.literal(alertsLabel()));
-        }).dimensions(center - 74, 34, 102, 20).build();
+        }, center - 74, 41, 102, 18);
         addDrawableChild(alertsButton);
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Refresh"), b -> {
+        addDrawableChild(com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Refresh"), b -> {
             PortalApi.clearAuthExpired();
             refreshFriends();
             refreshParty(false);
             refreshRelay(true);
-        }).dimensions(center + 34, 34, 62, 20).build());
+        }, center + 34, 41, 62, 18, true));
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Close"), b -> close())
-                .dimensions(center + 102, 34, 48, 20).build());
+        addDrawableChild(com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Close"), b -> close(),
+                center + 102, 41, 48, 18));
 
         WorldHostingHelper.LocalWorldSnapshot local = WorldHostingHelper.inspect(client);
         if (local.inSingleplayer()) {
@@ -139,22 +139,22 @@ public final class WorldHostingScreen extends Screen {
             }
         }
 
-        modeButton = ButtonWidget.builder(Text.literal("Mode: " + modeLabel()), b -> {
+        modeButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Mode: " + modeLabel()), b -> {
             modeIndex = (modeIndex + 1) % MODES.length;
             b.setMessage(Text.literal("Mode: " + modeLabel()));
-        }).dimensions(center - 166, 128, 102, 18).build();
+        }, center - 166, 128, 102, 18);
 
-        cheatsButton = ButtonWidget.builder(Text.literal("Cheats: " + (allowCheats ? "ON" : "OFF")), b -> {
+        cheatsButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Cheats: " + (allowCheats ? "ON" : "OFF")), b -> {
             allowCheats = !allowCheats;
             b.setMessage(Text.literal("Cheats: " + (allowCheats ? "ON" : "OFF")));
-        }).dimensions(center - 60, 128, 86, 18).build();
+        }, center - 60, 128, 86, 18);
 
-        privacyButton = ButtonWidget.builder(Text.literal("Perm: " + permission.displayLabel), b -> {
+        privacyButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Perm: " + permission.displayLabel), b -> {
             permission = permission.next();
             EssentialsConfig.get().worldPermission = permission.apiValue;
             EssentialsConfig.save();
             b.setMessage(Text.literal("Perm: " + permission.displayLabel));
-        }).dimensions(center + 30, 128, 136, 18).build();
+        }, center + 30, 128, 136, 18);
 
         shareAddrField = new TextFieldWidget(textRenderer, center - 168, 124, 240, 18, Text.literal("Shareable address"));
         shareAddrField.setMaxLength(AddressValidator.MAX_ADDRESS_LENGTH);
@@ -285,14 +285,19 @@ public final class WorldHostingScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Drawn once explicitly at the top of render() to prevent MC 1.21.4 double-blur over custom UI.
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         ThemePalette p = ThemeRegistry.activePalette();
-        renderBackground(context, mouseX, mouseY, delta);
+        super.renderBackground(context, mouseX, mouseY, delta);
         context.fill(0, 0, width, height, p.bgOverlay());
         int left = Math.max(10, width / 2 - 190);
         int right = Math.min(width - 10, width / 2 + 190);
-        AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.info());
-        context.drawCenteredTextWithShadow(textRenderer, "Friends' Worlds & Hosting", width / 2, 16, p.info());
+        AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.accent());
+        context.drawCenteredTextWithShadow(textRenderer, "Friends' Worlds & Hosting", width / 2, 13, p.accent());
         context.drawCenteredTextWithShadow(textRenderer,
                 "Perm: " + permission.displayLabel + "  •  Max " + WorldHostingHelper.getMaxPlayers() + " Players",
                 width / 2, 24, p.textSecondary());
