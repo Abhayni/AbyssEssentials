@@ -69,12 +69,14 @@ jobs:
           body: |
             ## Abyss Essentials Fabric Mod (${{ steps.meta.outputs.tag }})
 
-            - **UI Restored (Obsidian + Magma + Zero Double-Blur):**
-              - Fixed MC 1.21.4 double-`renderBackground()` blur bug across all 6 screens (Friends, World Hosting, Screenshots, Cosmetics, Studio, Accounts)
-              - Replaced all vanilla grey buttons with sleek Obsidian + Magma `AbyssButton` styling (including Pause Menu & Multiplayer buttons)
-              - Added Obsidian + Magma `Abyss Essentials Hub` card on `TitleScreen` (auto-avoids `AbyssWardrobeMod` if installed)
-              - Fixed header spacing and panel drop-shadow/gradient chrome (`AbyssUiHelper`)
-            - **All Networking & Backend Features Preserved:** RFC 5389 STUN, UDP hole punching, AES-256-GCM P2P bridge, auto relay fallback, Party API, Host World API
+            - **Refined Essential-Style Dark Slate + Electric Blue UI (Matching Reference Screenshots):**
+              - **New Default Theme (`Essential Slate`):** Matte charcoal (`#111317` / `#191C21`), crisp 1px beveled buttons (Dark, Electric Blue primary, Green FREE), pixel-art icons (`EssentialUi.java`).
+              - **TitleScreen:** Top-left account dropdown pill, top-right `Abyss ◆` pill, left character preview, right vertical icon stack (`Host World`, `Social`, `Pictures`, `Emotes`, `Wardrobe`) — cleanly spaced with **zero overlap**.
+              - **3-Column Wardrobe Studio (`CustomizationStudioScreen`):** Left sidebar (`Outfits`, `Loadouts`, `Emotes`, `Cosmetics`, `Pets`, `Themes`, `Perf` + slot filters + LOD button), center 3-col rarity-bordered grid with bottom-pinned labels & Outfits `Wear` buttons, right 3D `PreviewViewport3D` panel with color swatches & 3×2 controls.
+              - **New 8-Slot Radial Emote Wheel (`EmoteWheelScreen`):** `< Wheel #1 >`, numbered rarity-bordered slots, center hover info box, `Stop` / `Edit Wheels` / `Close`.
+              - **Floating Right 5-Icon Dock** on Friend Worlds, Social, Wardrobe, and Screenshots.
+              - **Zero double-blur** across all screens; all existing themes (`Obsidian Magma`, `Void Amethyst`, etc.) preserved under `Themes`.
+            - **All Networking & Backend Features Preserved:** RFC 5389 STUN, UDP hole punching, AES-256-GCM P2P bridge, auto relay fallback, Party API, Host World API.
             - **Asset:** `${{ steps.meta.outputs.name }}`
 
             Put the `.jar` file inside your Minecraft `mods/` folder alongside Fabric API.

@@ -182,6 +182,9 @@ public final class ScreenshotManagerScreen extends Screen {
         int left = Math.max(10, width / 2 - 216);
         int right = Math.min(width - 10, width / 2 + 216);
         AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.accent());
+        if (right + 28 <= width) {
+            com.abysslauncher.essentials.ui.widget.EssentialUi.drawRightDock(context, right + 6, Math.max(40, height / 2 - 58), mouseX, mouseY, "pictures");
+        }
         context.drawCenteredTextWithShadow(textRenderer, "Screenshot Manager", width / 2, 13, p.accent());
 
         if (selectedIndex >= 0 && selectedIndex < entries.size()) {
@@ -323,6 +326,10 @@ public final class ScreenshotManagerScreen extends Screen {
         if (super.mouseClicked(x, y, button)) return true;
         int left = Math.max(10, width / 2 - 216);
         int right = Math.min(width - 10, width / 2 + 216);
+        if (right + 28 <= width && com.abysslauncher.essentials.ui.widget.EssentialUi.clickRightDock(
+                client, this, right + 6, Math.max(40, height / 2 - 58), x, y, "pictures")) {
+            return true;
+        }
 
         if (selectedIndex >= 0 && selectedIndex < entries.size()) {
             return handlePreviewClick(x, y, left, right, entries.get(selectedIndex));

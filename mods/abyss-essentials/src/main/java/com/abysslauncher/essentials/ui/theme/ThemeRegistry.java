@@ -11,13 +11,25 @@ import java.util.Map;
  * Registry of 100% free built-in Abyss Essentials themes and validated custom user themes.
  */
 public final class ThemeRegistry {
-    public static final String DEFAULT_THEME_ID = "obsidian_magma";
+    public static final String DEFAULT_THEME_ID = "essential_slate";
 
     private static final Map<String, AbyssTheme> THEMES = new LinkedHashMap<>();
 
     static {
         registerBuiltIn(new AbyssTheme(
                 DEFAULT_THEME_ID,
+                "Essential Slate",
+                "Refined matte charcoal with crisp electric blue accents.",
+                new ThemePalette(
+                        0xB8080A0D, 0xF5111317, 0xFF191C21, 0xFF171A1F, 0xFF182A3C,
+                        0xFF1D7FE0, 0xFF38BDF8, 0xFF2B3038,
+                        0xFFF5F7FA, 0xFFC5CCD6, 0xFF838B97,
+                        0xFF1E9B52, 0xFFFACC15, 0xFFD93F52, 0xFF38BDF8
+                ),
+                true
+        ));
+        registerBuiltIn(new AbyssTheme(
+                "obsidian_magma",
                 "Obsidian Magma",
                 "Signature dark obsidian with molten ember accents.",
                 new ThemePalette(

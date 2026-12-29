@@ -92,56 +92,101 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             AccountSwitcherScreen.captureInitialSession(client.getSession());
             if (screen instanceof net.minecraft.client.gui.screen.TitleScreen) {
-                boolean wardrobeLoaded = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("abysswardrobe");
-                int cardW = 136;
-                int x = wardrobeLoaded ? 10 : scaledWidth - cardW - 10;
-                int y = 10;
-                int btnW = (cardW - 14) / 2;
+                String rawUser = (client.getSession() != null && client.getSession().getUsername() != null)
+                        ? client.getSession().getUsername() : "Player";
+                String shortUser = rawUser.length() > 11 ? rawUser.substring(0, 10) + "…" : rawUser;
+                int btnW = 92;
+                int btnH = 20;
+                int rx = scaledWidth - btnW - 10;
+
+                // Top-left account dropdown pill (matching 18.27.27.png)
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Friends"),
-                                button -> open(client, "friends"), x + 5, y + 40, btnW, 18, false));
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("  " + shortUser + " ▾"),
+                                button -> openAccountSwitcher(client), 10, 10, 96, 20, false));
+
+                // Top-right Abyss status pill
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("World"),
-                                button -> openWorldHost(client), x + 9 + btnW, y + 40, btnW, 18, true));
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Abyss ◆"),
+                                button -> open(client, "friends"), rx, 10, btnW, 20, false));
+
+                // Right vertical icon button stack (cleanly spaced ABOVE copyright — zero overlap!)
+                int stackY = Math.max(58, scaledHeight / 2 - 44);
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Studio"),
-                                button -> openStudio(client), x + 5, y + 62, btnW, 18, false));
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Host World  "),
+                                button -> openWorldHost(client), rx, stackY, btnW, btnH, true));
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Shots"),
-                                button -> openScreenshots(client), x + 9 + btnW, y + 62, btnW, 18, false));
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Social      "),
+                                button -> open(client, "friends"), rx, stackY + 24, btnW, btnH, false));
+                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Pictures    "),
+                                button -> openScreenshots(client), rx, stackY + 48, btnW, btnH, false));
+                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Emotes      "),
+                                button -> openEmoteWheel(client), rx, stackY + 72, btnW, btnH, false));
+
+                // Bottom-right Settings button cleanly above "Copyright Mojang AB"
+                int settingsY = scaledHeight - 36;
+                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Wardrobe    "),
+                                button -> openStudio(client), rx, settingsY, btnW, btnH, false));
+
                 ScreenEvents.afterRender(screen).register((s, context, mouseX, mouseY, tickDelta) -> {
-                    int cardH = 86;
-                    // Header band above buttons (never covers button labels!)
-                    context.fill(x - 2, y - 1, x + cardW + 2, y + 38, 0x77000000);
-                    context.fill(x, y, x + cardW, y + 38, 0xEE11090C);
-                    // Side & bottom Obsidian frame strips hugging the 4 buttons
-                    context.fill(x, y + 38, x + 5, y + cardH, 0xEE11090C);
-                    context.fill(x + cardW - 5, y + 38, x + cardW, y + cardH, 0xEE11090C);
-                    context.fill(x, y + 58, x + cardW, y + 62, 0xEE11090C);
-                    context.fill(x + 5 + btnW, y + 38, x + 9 + btnW, y + cardH, 0xEE11090C);
-                    context.fill(x, y + 80, x + cardW, y + cardH, 0xEE11090C);
-                    context.fillGradient(x, y, x + cardW, y + 2, 0xFFF43F5E, 0xFFFBBF24);
-                    com.abysslauncher.essentials.ui.widget.AbyssUiHelper.drawBorder(context, x, y, cardW, cardH, 0xFF3E1E1A);
-                    String user = (client.getSession() != null && client.getSession().getUsername() != null)
-                            ? client.getSession().getUsername() : "Player";
-                    String disp = user.length() > 14 ? user.substring(0, 13) + "…" : user;
-                    context.drawTextWithShadow(client.textRenderer, Text.literal("§6✦ §f" + disp), x + 8, y + 9, 0xFFFFF4EF);
-                    context.drawTextWithShadow(client.textRenderer, Text.literal("§7Abyss Essentials Hub"), x + 8, y + 21, 0xFF92817B);
-                    context.fill(x + 8, y + 34, x + cardW - 8, y + 35, 0xFF331B20);
+                    // Orange/cyan accent bar under top-left profile pill & initial badge
+                    context.fill(14, 27, 28, 28, com.abysslauncher.essentials.ui.widget.EssentialUi.ORANGE);
+                    context.fill(14, 14, 24, 25, com.abysslauncher.essentials.ui.widget.EssentialUi.BG_CARD_ACTIVE);
+                    com.abysslauncher.essentials.ui.widget.AbyssUiHelper.drawBorder(context, 14, 14, 10, 11,
+                            com.abysslauncher.essentials.ui.widget.EssentialUi.CYAN);
+                    String init = rawUser.isEmpty() ? "A" : String.valueOf(Character.toUpperCase(rawUser.charAt(0)));
+                    context.drawCenteredTextWithShadow(client.textRenderer, init, 19, 16,
+                            com.abysslauncher.essentials.ui.widget.EssentialUi.TEXT_WHITE);
+
+                    // Glowing cyan diamond dot on top-right Abyss pill
+                    context.fill(rx + btnW - 12, 18, rx + btnW - 7, 22,
+                            com.abysslauncher.essentials.ui.widget.EssentialUi.CYAN);
+
+                    // Crisp right-aligned pixel icons inside the vertical stack
+                    int ix = rx + btnW - 11;
+                    com.abysslauncher.essentials.ui.widget.EssentialUi.drawIcon(context,
+                            com.abysslauncher.essentials.ui.widget.EssentialUi.Icon.HOST, ix, stackY + 10, 0xFFFFFFFF);
+                    com.abysslauncher.essentials.ui.widget.EssentialUi.drawIcon(context,
+                            com.abysslauncher.essentials.ui.widget.EssentialUi.Icon.SOCIAL, ix, stackY + 34,
+                            com.abysslauncher.essentials.ui.widget.EssentialUi.TEXT_WHITE);
+                    com.abysslauncher.essentials.ui.widget.EssentialUi.drawIcon(context,
+                            com.abysslauncher.essentials.ui.widget.EssentialUi.Icon.PICTURES, ix, stackY + 58,
+                            com.abysslauncher.essentials.ui.widget.EssentialUi.TEXT_WHITE);
+                    com.abysslauncher.essentials.ui.widget.EssentialUi.drawIcon(context,
+                            com.abysslauncher.essentials.ui.widget.EssentialUi.Icon.EMOTES, ix, stackY + 82,
+                            com.abysslauncher.essentials.ui.widget.EssentialUi.TEXT_WHITE);
+                    com.abysslauncher.essentials.ui.widget.EssentialUi.drawIcon(context,
+                            com.abysslauncher.essentials.ui.widget.EssentialUi.Icon.WARDROBE, ix, settingsY + 10,
+                            com.abysslauncher.essentials.ui.widget.EssentialUi.CYAN);
+
+                    // Clean player character preview standing on left side (above bottom mod-count text!)
+                    if (scaledWidth >= 340) {
+                        int avatarX = Math.max(20, (scaledWidth / 2 - 100) / 2 - 22);
+                        int avatarY = Math.max(54, scaledHeight / 2 - 20);
+                        if (avatarY + 80 < scaledHeight - 16) {
+                            com.abysslauncher.essentials.ui.widget.EssentialUi.drawTitleAvatarBadge(
+                                    context, client.textRenderer, avatarX, avatarY, rawUser);
+                        }
+                    }
                 });
             } else if (screen instanceof GameMenuScreen) {
-                int buttonWidth = Math.min(234, scaledWidth - 24);
+                int buttonWidth = Math.min(276, scaledWidth - 24);
                 int x = (scaledWidth - buttonWidth) / 2;
-                int third = (buttonWidth - 8) / 3;
+                int w = (buttonWidth - 12) / 4;
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
                         com.abysslauncher.essentials.ui.widget.AbyssButton.styled(pauseButtonLabel("Friends", openFriendsKey),
-                                button -> open(client, "friends"), x, scaledHeight - 36, third, 20, false));
+                                button -> open(client, "friends"), x, scaledHeight - 36, w, 20, false));
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
                         com.abysslauncher.essentials.ui.widget.AbyssButton.styled(pauseButtonLabel("World", openWorldHostKey),
-                                button -> openWorldHost(client), x + third + 4, scaledHeight - 36, third, 20, true));
+                                button -> openWorldHost(client), x + (w + 4), scaledHeight - 36, w, 20, true));
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
-                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Studio"),
-                                button -> openStudio(client), x + (third + 4) * 2, scaledHeight - 36, buttonWidth - (third + 4) * 2, 20, false));
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Wardrobe"),
+                                button -> openStudio(client), x + (w + 4) * 2, scaledHeight - 36, w, 20, false));
+                ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
+                        com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Emotes"),
+                                button -> openEmoteWheel(client), x + (w + 4) * 3, scaledHeight - 36, buttonWidth - (w + 4) * 3, 20, false));
             } else if (screen instanceof MultiplayerScreen) {
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
                         com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Accounts"),
@@ -340,18 +385,30 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
     }
 
     private static void open(net.minecraft.client.MinecraftClient client, String tab) {
-        if (client.player == null) return;
+        if (client == null) return;
         PortalSession.read().ifPresentOrElse(
                 session -> client.setScreen(new AbyssFriendsScreen(session, tab)),
-                () -> client.player.sendMessage(Text.literal("Sign in through Abyss Launcher to use Friends."), true)
+                () -> {
+                    if (client.player != null) {
+                        client.player.sendMessage(Text.literal("Sign in through Abyss Launcher to use Friends."), true);
+                    }
+                }
         );
     }
 
+    public static void openFriendsFromAnywhere(net.minecraft.client.MinecraftClient client) {
+        open(client, "friends");
+    }
+
     public static void openWorldHost(net.minecraft.client.MinecraftClient client) {
-        if (client.player == null) return;
+        if (client == null) return;
         PortalSession.read().ifPresentOrElse(
-                session -> client.setScreen(new WorldHostingScreen(session)),
-                () -> client.player.sendMessage(Text.literal("Sign in through Abyss Launcher to use World Hosting."), true)
+                session -> client.setScreen(new WorldHostingScreen(session, "invites", client.currentScreen)),
+                () -> {
+                    if (client.player != null) {
+                        client.player.sendMessage(Text.literal("Sign in through Abyss Launcher to use World Hosting."), true);
+                    }
+                }
         );
     }
 
@@ -365,7 +422,7 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
     }
 
     public static void openCosmetics(net.minecraft.client.MinecraftClient client) {
-        if (client.player == null) return;
+        if (client == null) return;
         PortalSession.read().ifPresentOrElse(
                 session -> client.setScreen(new CosmeticsScreen(session)),
                 () -> client.setScreen(new com.abysslauncher.essentials.ui.studio.CustomizationStudioScreen(client.currentScreen))
@@ -375,6 +432,11 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
     public static void openStudio(net.minecraft.client.MinecraftClient client) {
         if (client == null) return;
         client.setScreen(new com.abysslauncher.essentials.ui.studio.CustomizationStudioScreen(client.currentScreen));
+    }
+
+    public static void openEmoteWheel(net.minecraft.client.MinecraftClient client) {
+        if (client == null) return;
+        client.setScreen(new com.abysslauncher.essentials.ui.EmoteWheelScreen(client.currentScreen));
     }
 
     public static void openScreenshots(net.minecraft.client.MinecraftClient client) {

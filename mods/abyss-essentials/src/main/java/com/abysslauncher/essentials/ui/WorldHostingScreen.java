@@ -297,6 +297,9 @@ public final class WorldHostingScreen extends Screen {
         int left = Math.max(10, width / 2 - 190);
         int right = Math.min(width - 10, width / 2 + 190);
         AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.accent());
+        if (right + 28 <= width) {
+            com.abysslauncher.essentials.ui.widget.EssentialUi.drawRightDock(context, right + 6, Math.max(40, height / 2 - 58), mouseX, mouseY, "worlds");
+        }
         context.drawCenteredTextWithShadow(textRenderer, "Friends' Worlds & Hosting", width / 2, 13, p.accent());
         context.drawCenteredTextWithShadow(textRenderer,
                 "Perm: " + permission.displayLabel + "  •  Max " + WorldHostingHelper.getMaxPlayers() + " Players",
@@ -642,6 +645,10 @@ public final class WorldHostingScreen extends Screen {
         if (super.mouseClicked(x, y, button)) return true;
         int left = Math.max(10, width / 2 - 190);
         int right = Math.min(width - 10, width / 2 + 190);
+        if (right + 28 <= width && com.abysslauncher.essentials.ui.widget.EssentialUi.clickRightDock(
+                client, this, right + 6, Math.max(40, height / 2 - 58), x, y, "worlds")) {
+            return true;
+        }
         WorldHostingHelper.LocalWorldSnapshot local = WorldHostingHelper.inspect(client);
 
         // Reconnect pill when not in singleplayer

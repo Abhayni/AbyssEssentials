@@ -380,6 +380,9 @@ public final class AbyssFriendsScreen extends Screen {
         int left = Math.max(10, width / 2 - 190);
         int right = Math.min(width - 10, width / 2 + 190);
         AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.accent());
+        if (right + 28 <= width) {
+            com.abysslauncher.essentials.ui.widget.EssentialUi.drawRightDock(context, right + 6, Math.max(40, height / 2 - 58), mouseX, mouseY, "social");
+        }
         int pendingReq = objects(snapshot.get("incoming")).size();
         String sseTag = switch (SocialRealtimeClient.shared().state()) {
             case CONNECTED -> "LIVE";
@@ -612,6 +615,10 @@ public final class AbyssFriendsScreen extends Screen {
         int right = Math.min(width - 10, width / 2 + 190);
         boolean handled = super.mouseClicked(x, y, button);
         if (handled) return true;
+        if (right + 28 <= width && com.abysslauncher.essentials.ui.widget.EssentialUi.clickRightDock(
+                client, this, right + 6, Math.max(40, height / 2 - 58), x, y, "social")) {
+            return true;
+        }
         if (y >= 14 && y <= 30 && x >= left + 12 && x <= left + 80 && client != null) {
             client.setScreen(new ScreenshotManagerScreen(this));
             return true;
