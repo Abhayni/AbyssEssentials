@@ -1,0 +1,1441 @@
+{
+  "schemaVersion": 1,
+  "packCount": 4,
+  "totalItems": 54,
+  "totalArmorSets": 3,
+  "allFree": true,
+  "items": [
+    {
+      "id": "dw_cape",
+      "name": "Dark Wither Cape",
+      "pack": "darkwitherset",
+      "slot": "cape",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 37,
+      "textureCount": 4,
+      "model": "models/darkwitherset/dw_cape.json",
+      "offset": [
+        0.0,
+        2.0,
+        2.4
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 1.15
+    },
+    {
+      "id": "dw_helmet",
+      "name": "Dark Wither Helm",
+      "pack": "darkwitherset",
+      "slot": "helmet",
+      "attachment": "head",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 16,
+      "textureCount": 2,
+      "model": "models/darkwitherset/dw_helmet.json",
+      "offset": [
+        0.0,
+        -4.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.02
+    },
+    {
+      "id": "dw_sword",
+      "name": "Dark Wither Sword",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 41,
+      "textureCount": 3,
+      "model": "models/darkwitherset/dw_sword.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -40.0
+      ],
+      "scale": 1.05
+    },
+    {
+      "id": "dw_greatsword",
+      "name": "Dark Wither Greatsword",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 41,
+      "textureCount": 3,
+      "model": "models/darkwitherset/dw_greatsword.json",
+      "offset": [
+        0.0,
+        5.5,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -38.0
+      ],
+      "scale": 1.12
+    },
+    {
+      "id": "dw_scythe",
+      "name": "Dark Wither Scythe",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 52,
+      "textureCount": 4,
+      "model": "models/darkwitherset/dw_scythe.json",
+      "offset": [
+        0.0,
+        5.5,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -34.0
+      ],
+      "scale": 1.08
+    },
+    {
+      "id": "dw_staff",
+      "name": "Dark Wither Staff",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 52,
+      "textureCount": 4,
+      "model": "models/darkwitherset/dw_staff.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -32.0
+      ],
+      "scale": 1.05
+    },
+    {
+      "id": "dw_hammer",
+      "name": "Dark Wither Hammer",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 82,
+      "textureCount": 3,
+      "model": "models/darkwitherset/dw_hammer.json",
+      "offset": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -36.0
+      ],
+      "scale": 1.02
+    },
+    {
+      "id": "dw_shield",
+      "name": "Dark Wither Shield",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 72,
+      "textureCount": 3,
+      "model": "models/darkwitherset/dw_shield.json",
+      "offset": [
+        0.0,
+        5.5,
+        3.2
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 0.92
+    },
+    {
+      "id": "dw_axe",
+      "name": "Dark Wither Axe",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 41,
+      "textureCount": 4,
+      "model": "models/darkwitherset/dw_axe.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -36.0
+      ],
+      "scale": 1.02
+    },
+    {
+      "id": "dw_spear",
+      "name": "Dark Wither Spear",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 40,
+      "textureCount": 3,
+      "model": "models/darkwitherset/dw_spear.json",
+      "offset": [
+        0.0,
+        5.5,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.08
+    },
+    {
+      "id": "dw_trident",
+      "name": "Dark Wither Trident",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 40,
+      "textureCount": 3,
+      "model": "models/darkwitherset/dw_trident.json",
+      "offset": [
+        0.0,
+        5.5,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.06
+    },
+    {
+      "id": "dw_bow",
+      "name": "Dark Wither Bow",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 46,
+      "textureCount": 2,
+      "model": "models/darkwitherset/dw_bow.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 0.95
+    },
+    {
+      "id": "dw_crossbow",
+      "name": "Dark Wither Crossbow",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 75,
+      "textureCount": 2,
+      "model": "models/darkwitherset/dw_crossbow.json",
+      "offset": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 0.85
+    },
+    {
+      "id": "dw_key",
+      "name": "Dark Wither Relic Key",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": true,
+      "elementCount": 18,
+      "textureCount": 2,
+      "model": "models/darkwitherset/dw_key.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 0.88
+    },
+    {
+      "id": "dw_chest",
+      "name": "Dark Wither Pack",
+      "pack": "darkwitherset",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 79,
+      "textureCount": 2,
+      "model": "models/darkwitherset/dw_chest.json",
+      "offset": [
+        0.0,
+        6.2,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 0.65
+    },
+    {
+      "id": "cp_wings",
+      "name": "Cosmo Wings",
+      "pack": "cosmo_pack",
+      "slot": "wings",
+      "attachment": "body",
+      "rarity": "mythic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 20,
+      "textureCount": 8,
+      "model": "models/cosmo_pack/cp_wings.json",
+      "offset": [
+        0.0,
+        2.5,
+        2.6
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 1.38
+    },
+    {
+      "id": "cp_sword",
+      "name": "Cosmo Sword",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 35,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_sword.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -40.0
+      ],
+      "scale": 1.06
+    },
+    {
+      "id": "cp_blade",
+      "name": "Cosmo Blade",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 35,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_blade.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -40.0
+      ],
+      "scale": 1.06
+    },
+    {
+      "id": "cp_battle_axe",
+      "name": "Cosmo Battle Axe",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 41,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_battle_axe.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -36.0
+      ],
+      "scale": 1.04
+    },
+    {
+      "id": "cp_halberd",
+      "name": "Cosmo Halberd",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 38,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_halberd.json",
+      "offset": [
+        0.0,
+        5.5,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -34.0
+      ],
+      "scale": 1.08
+    },
+    {
+      "id": "cp_sickle",
+      "name": "Cosmo Sickle",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 40,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_sickle.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -36.0
+      ],
+      "scale": 1.05
+    },
+    {
+      "id": "cp_spear",
+      "name": "Cosmo Spear",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 38,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_spear.json",
+      "offset": [
+        0.0,
+        5.5,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.08
+    },
+    {
+      "id": "cp_staff",
+      "name": "Cosmo Staff",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 43,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_staff.json",
+      "offset": [
+        0.0,
+        5.4,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -32.0
+      ],
+      "scale": 1.06
+    },
+    {
+      "id": "cp_dagger",
+      "name": "Cosmo Dagger",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 29,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_dagger.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -40.0
+      ],
+      "scale": 0.9
+    },
+    {
+      "id": "cp_shield",
+      "name": "Cosmo Shield",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 32,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_shield.json",
+      "offset": [
+        0.0,
+        5.5,
+        3.2
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 0.92
+    },
+    {
+      "id": "cp_bow",
+      "name": "Cosmo Bow",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 44,
+      "textureCount": 3,
+      "model": "models/cosmo_pack/cp_bow.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 0.96
+    },
+    {
+      "id": "cp_axe",
+      "name": "Cosmo Axe",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 34,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_axe.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -36.0
+      ],
+      "scale": 1.02
+    },
+    {
+      "id": "cp_chest",
+      "name": "Cosmo Relic Pack",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 62,
+      "textureCount": 5,
+      "model": "models/cosmo_pack/cp_chest.json",
+      "offset": [
+        0.0,
+        6.2,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 0.65
+    },
+    {
+      "id": "cp_key",
+      "name": "Cosmo Relic Key",
+      "pack": "cosmo_pack",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 13,
+      "textureCount": 1,
+      "model": "models/cosmo_pack/cp_key.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 0.88
+    },
+    {
+      "id": "ds_wings",
+      "name": "Dragonstone Wings",
+      "pack": "dragonstone_guardians",
+      "slot": "wings",
+      "attachment": "body",
+      "rarity": "mythic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 57,
+      "textureCount": 5,
+      "model": "models/dragonstone_guardians/ds_wings.json",
+      "offset": [
+        0.0,
+        2.2,
+        2.7
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 1.32
+    },
+    {
+      "id": "ds_sword",
+      "name": "Dragonstone Sword",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 73,
+      "textureCount": 2,
+      "model": "models/dragonstone_guardians/ds_sword.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -40.0
+      ],
+      "scale": 1.06
+    },
+    {
+      "id": "ds_blade",
+      "name": "Dragonstone Blade",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 64,
+      "textureCount": 2,
+      "model": "models/dragonstone_guardians/ds_blade.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -40.0
+      ],
+      "scale": 1.06
+    },
+    {
+      "id": "ds_battle_axe",
+      "name": "Dragonstone Battle Axe",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 80,
+      "textureCount": 2,
+      "model": "models/dragonstone_guardians/ds_battle_axe.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -36.0
+      ],
+      "scale": 1.04
+    },
+    {
+      "id": "ds_halberd",
+      "name": "Dragonstone Halberd",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 79,
+      "textureCount": 2,
+      "model": "models/dragonstone_guardians/ds_halberd.json",
+      "offset": [
+        0.0,
+        5.5,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -34.0
+      ],
+      "scale": 1.08
+    },
+    {
+      "id": "ds_spear",
+      "name": "Dragonstone Spear",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 87,
+      "textureCount": 2,
+      "model": "models/dragonstone_guardians/ds_spear.json",
+      "offset": [
+        0.0,
+        5.5,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 1.08
+    },
+    {
+      "id": "ds_staff",
+      "name": "Dragonstone Staff",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 83,
+      "textureCount": 3,
+      "model": "models/dragonstone_guardians/ds_staff.json",
+      "offset": [
+        0.0,
+        5.4,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -32.0
+      ],
+      "scale": 1.06
+    },
+    {
+      "id": "ds_dagger",
+      "name": "Dragonstone Dagger",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 59,
+      "textureCount": 3,
+      "model": "models/dragonstone_guardians/ds_dagger.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -40.0
+      ],
+      "scale": 0.9
+    },
+    {
+      "id": "ds_shield",
+      "name": "Dragonstone Shield",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 46,
+      "textureCount": 3,
+      "model": "models/dragonstone_guardians/ds_shield.json",
+      "offset": [
+        0.0,
+        5.5,
+        3.2
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 0.92
+    },
+    {
+      "id": "ds_bow",
+      "name": "Dragonstone Bow",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 67,
+      "textureCount": 3,
+      "model": "models/dragonstone_guardians/ds_bow.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 0.96
+    },
+    {
+      "id": "ds_axe",
+      "name": "Dragonstone Axe",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 74,
+      "textureCount": 2,
+      "model": "models/dragonstone_guardians/ds_axe.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -36.0
+      ],
+      "scale": 1.02
+    },
+    {
+      "id": "ds_chest",
+      "name": "Dragonstone Relic Pack",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 51,
+      "textureCount": 5,
+      "model": "models/dragonstone_guardians/ds_chest.json",
+      "offset": [
+        0.0,
+        6.2,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 0.65
+    },
+    {
+      "id": "ds_key",
+      "name": "Dragonstone Relic Key",
+      "pack": "dragonstone_guardians",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 31,
+      "textureCount": 1,
+      "model": "models/dragonstone_guardians/ds_key.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 0.88
+    },
+    {
+      "id": "gx_wings",
+      "name": "Galaxy Wings",
+      "pack": "galaxy_set",
+      "slot": "wings",
+      "attachment": "body",
+      "rarity": "mythic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 19,
+      "textureCount": 2,
+      "model": "models/galaxy_set/gx_wings.json",
+      "offset": [
+        0.0,
+        2.8,
+        3.2
+      ],
+      "rotation": [
+        0.0,
+        90.0,
+        0.0
+      ],
+      "scale": 1.15
+    },
+    {
+      "id": "gx_helmet",
+      "name": "Galaxy Helm",
+      "pack": "galaxy_set",
+      "slot": "helmet",
+      "attachment": "head",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 13,
+      "textureCount": 2,
+      "model": "models/galaxy_set/gx_helmet.json",
+      "offset": [
+        0.0,
+        -4.6,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.04
+    },
+    {
+      "id": "gx_quiver",
+      "name": "Galaxy Quiver",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 10,
+      "textureCount": 1,
+      "model": "models/galaxy_set/gx_quiver.json",
+      "offset": [
+        0.0,
+        5.5,
+        3.1
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        -20.0
+      ],
+      "scale": 1.05
+    },
+    {
+      "id": "gx_sword",
+      "name": "Galaxy Sword",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 14,
+      "textureCount": 3,
+      "model": "models/galaxy_set/gx_sword.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -40.0
+      ],
+      "scale": 1.06
+    },
+    {
+      "id": "gx_hammer",
+      "name": "Galaxy Hammer",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 26,
+      "textureCount": 4,
+      "model": "models/galaxy_set/gx_hammer.json",
+      "offset": [
+        0.0,
+        5.2,
+        3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -36.0
+      ],
+      "scale": 1.04
+    },
+    {
+      "id": "gx_mace",
+      "name": "Galaxy Mace",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 13,
+      "textureCount": 2,
+      "model": "models/galaxy_set/gx_mace.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -36.0
+      ],
+      "scale": 1.04
+    },
+    {
+      "id": "gx_sickle",
+      "name": "Galaxy Sickle",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 22,
+      "textureCount": 4,
+      "model": "models/galaxy_set/gx_sickle.json",
+      "offset": [
+        0.0,
+        5.2,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -36.0
+      ],
+      "scale": 1.04
+    },
+    {
+      "id": "gx_wand",
+      "name": "Galaxy Wand",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 27,
+      "textureCount": 3,
+      "model": "models/galaxy_set/gx_wand.json",
+      "offset": [
+        0.0,
+        5.4,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -32.0
+      ],
+      "scale": 1.04
+    },
+    {
+      "id": "gx_claws",
+      "name": "Galaxy Claws",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 8,
+      "textureCount": 3,
+      "model": "models/galaxy_set/gx_claws.json",
+      "offset": [
+        0.0,
+        5.4,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -25.0
+      ],
+      "scale": 0.96
+    },
+    {
+      "id": "gx_bow",
+      "name": "Galaxy Bow",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 23,
+      "textureCount": 2,
+      "model": "models/galaxy_set/gx_bow.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.9
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -35.0
+      ],
+      "scale": 0.96
+    },
+    {
+      "id": "gx_axe",
+      "name": "Galaxy Axe",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 22,
+      "textureCount": 5,
+      "model": "models/galaxy_set/gx_axe.json",
+      "offset": [
+        0.0,
+        5.0,
+        2.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -36.0
+      ],
+      "scale": 1.02
+    },
+    {
+      "id": "gx_chest",
+      "name": "Galaxy Relic Pack",
+      "pack": "galaxy_set",
+      "slot": "back",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": true,
+      "emissive": false,
+      "elementCount": 25,
+      "textureCount": 4,
+      "model": "models/galaxy_set/gx_chest.json",
+      "offset": [
+        0.0,
+        6.2,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 0.65
+    }
+  ],
+  "armorSets": [
+    {
+      "id": "dw_armor_set",
+      "name": "Dark Wither Armor",
+      "pack": "darkwitherset",
+      "free": true,
+      "layer1": "textures/darkwitherset/armor/dark_wither_armor_layer_1.png",
+      "layer2": "textures/darkwitherset/armor/dark_wither_armor_layer_2.png",
+      "layer1Emissive": "textures/darkwitherset/armor/dark_wither_armor_layer_1_e.png",
+      "layer2Emissive": "textures/darkwitherset/armor/dark_wither_armor_layer_2_e.png"
+    },
+    {
+      "id": "cp_armor_set",
+      "name": "Cosmo Armor",
+      "pack": "cosmo_pack",
+      "free": true,
+      "layer1": "textures/cosmo_pack/armor/cosmo_pack_armor_layer_1.png",
+      "layer2": "textures/cosmo_pack/armor/cosmo_pack_armor_layer_2.png"
+    },
+    {
+      "id": "ds_armor_set",
+      "name": "Dragonstone Armor",
+      "pack": "dragonstone_guardians",
+      "free": true,
+      "layer1": "textures/dragonstone_guardians/armor/dragonstone_armor_layer_1.png",
+      "layer2": "textures/dragonstone_guardians/armor/dragonstone_armor_layer_2.png"
+    }
+  ]
+}

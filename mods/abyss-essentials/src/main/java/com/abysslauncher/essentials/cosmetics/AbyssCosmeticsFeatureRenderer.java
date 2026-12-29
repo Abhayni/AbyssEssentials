@@ -68,6 +68,12 @@ public final class AbyssCosmeticsFeatureRenderer
 
     /** Live equipped slot -> cosmeticId map (mirrored to cosmetics_manifest.json). */
     public static final Map<String, String> ACTIVE_EQUIPPED = new ConcurrentHashMap<>();
+    /** Live equipped Deluxe Pack slot -> packItemId map (Dark Wither, Cosmo, Dragonstone, Galaxy). */
+    public static final Map<String, String> ACTIVE_PACK_EQUIPPED = new ConcurrentHashMap<>();
+    /** Live equipped full-body Pack Armor Set ID (e.g. dw_armor_set, cp_armor_set, ds_armor_set). */
+    public static volatile String ACTIVE_ARMOR_SET = null;
+    public static volatile String PREVIEW_PACK_SLOT = null;
+    public static volatile String PREVIEW_PACK_ID = null;
     /** Live cosmeticId -> color tintId map. */
     public static final Map<String, String> ACTIVE_TINTS = new ConcurrentHashMap<>();
     /** Live cosmeticId -> full customization settings. */
@@ -156,6 +162,19 @@ public final class AbyssCosmeticsFeatureRenderer
             if (root.has("lowDetail") && root.get("lowDetail").isJsonPrimitive()) {
                 LOW_DETAIL_MODE = root.get("lowDetail").getAsBoolean();
             }
+            if (root.has("packEquipped") && root.get("packEquipped").isJsonObject()) {
+                ACTIVE_PACK_EQUIPPED.clear();
+                for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("packEquipped").entrySet()) {
+                    if (e.getValue().isJsonPrimitive()) {
+                        String val = e.getValue().getAsString().trim();
+                        if (!val.isBlank()) ACTIVE_PACK_EQUIPPED.put(e.getKey(), val);
+                    }
+                }
+            }
+            if (root.has("armorSet") && root.get("armorSet").isJsonPrimitive()) {
+                String a = root.get("armorSet").getAsString().trim();
+                ACTIVE_ARMOR_SET = a.isBlank() ? null : a;
+            }
         } catch (IOException | RuntimeException ignored) {}
     }
 
@@ -172,6 +191,8 @@ public final class AbyssCosmeticsFeatureRenderer
             }
             JsonObject eq = new JsonObject();
             for (var e : new HashMap<>(ACTIVE_EQUIPPED).entrySet()) eq.addProperty(e.getKey(), e.getValue());
+            JsonObject peq = new JsonObject();
+            for (var e : new HashMap<>(ACTIVE_PACK_EQUIPPED).entrySet()) peq.addProperty(e.getKey(), e.getValue());
             JsonObject tints = new JsonObject();
             for (var e : new HashMap<>(ACTIVE_TINTS).entrySet()) tints.addProperty(e.getKey(), e.getValue());
             JsonObject cust = new JsonObject();
@@ -181,6 +202,8 @@ public final class AbyssCosmeticsFeatureRenderer
                 for (String f : ACTIVE_FAVORITES) favs.add(f);
             }
             root.add("equipped", eq);
+            root.add("packEquipped", peq);
+            root.addProperty("armorSet", ACTIVE_ARMOR_SET == null ? "" : ACTIVE_ARMOR_SET);
             root.add("tints", tints);
             root.add("customizations", cust);
             root.add("favorites", favs);
@@ -240,10 +263,32 @@ public final class AbyssCosmeticsFeatureRenderer
         saveLocalState();
     }
 
+    public static void togglePackEquip(PackCosmeticData.PackItemDef def) {
+        if (def == null) return;
+        String current = ACTIVE_PACK_EQUIPPED.get(def.slot());
+        if (def.id().equals(current)) {
+            ACTIVE_PACK_EQUIPPED.remove(def.slot());
+        } else {
+            ACTIVE_PACK_EQUIPPED.put(def.slot(), def.id());
+        }
+        saveLocalState();
+    }
+
+    public static void toggleArmorSet(String armorSetId) {
+        if (armorSetId == null || armorSetId.equals(ACTIVE_ARMOR_SET)) {
+            ACTIVE_ARMOR_SET = null;
+        } else {
+            ACTIVE_ARMOR_SET = armorSetId;
+        }
+        saveLocalState();
+    }
+
     public static void clearPreviewOverride() {
         PREVIEW_OVERRIDE_SLOT = null;
         PREVIEW_OVERRIDE_ID = null;
         PREVIEW_ANIM_PRESET = null;
+        PREVIEW_PACK_SLOT = null;
+        PREVIEW_PACK_ID = null;
     }
 
     /** Encodes local player's current equipped cosmetics for multiplayer sync broadcast. */
@@ -269,6 +314,7 @@ public final class AbyssCosmeticsFeatureRenderer
         MODEL_CACHE.clear();
         TEXTURE_IDS.clear();
         MISSING_TEX.clear();
+        PackCosmeticRenderer.releaseCaches();
     }
 
     private static void ensureWhiteTexture() {
@@ -349,20 +395,42 @@ public final class AbyssCosmeticsFeatureRenderer
             custMap = remote.customizations();
         }
 
-        if (equipped.isEmpty()) return;
-        float t = (System.currentTimeMillis() % 100_000L) / 1000.0f;
+        long nowMs = System.currentTimeMillis();
+        float t = (nowMs % 100_000L) / 1000.0f;
         float moveSpeed = Math.max(0f, Math.min(1.5f, state.limbAmplitudeMultiplier));
         if (isLocalPlayer && PREVIEW_WALK_MODE) moveSpeed = Math.max(moveSpeed, 0.85f);
         PlayerEntityModel model = getContextModel();
 
-        // Render every equipped slot attached to its correct PlayerEntityModel bone
-        renderEquippedMap(matrices, vertexConsumers, light, model, equipped, custMap, isLocalPlayer, t, moveSpeed);
+        if (isLocalPlayer && ACTIVE_ARMOR_SET != null) {
+            PackCosmeticRenderer.renderArmorSetOnPlayer(matrices, vertexConsumers, light, model, ACTIVE_ARMOR_SET);
+        }
+        // Render every equipped Abyss slot attached to its correct PlayerEntityModel bone
+        if (!equipped.isEmpty()) {
+            renderEquippedMap(matrices, vertexConsumers, light, model, equipped, custMap, isLocalPlayer, t, moveSpeed);
+        }
+        if (isLocalPlayer) {
+            renderLocalPacks(matrices, vertexConsumers, light, model, nowMs);
+        }
+    }
+
+    private static void renderLocalPacks(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light,
+                                         PlayerEntityModel model, long nowMs) {
+        Map<String, String> packMap = new HashMap<>(ACTIVE_PACK_EQUIPPED);
+        String pvSlot = PREVIEW_PACK_SLOT;
+        String pvId = PREVIEW_PACK_ID;
+        if (pvSlot != null && pvId != null) {
+            packMap.put(pvSlot, pvId);
+        }
+        for (String pid : packMap.values()) {
+            if (pid != null && !pid.isBlank()) {
+                PackCosmeticRenderer.renderOnPlayer(matrices, vertexConsumers, light, model, pid, nowMs);
+            }
+        }
     }
 
     /**
-     * Renders all locally equipped 3D .geo.json cosmetics directly onto a standalone
-     * PlayerEntityModel (used on Title Screen, Settings, World Hosting, and offline Studio
-     * whenever client.player == null).
+     * Renders all locally equipped 3D .geo.json cosmetics AND animated Deluxe Pack cosmetics/armor
+     * directly onto a standalone PlayerEntityModel (Title Screen, Settings, World Hosting, Studio).
      */
     public static void renderStandalonePreview(MatrixStack matrices, VertexConsumerProvider vertexConsumers,
                                                PlayerEntityModel model, int light) {
@@ -373,10 +441,16 @@ public final class AbyssCosmeticsFeatureRenderer
         if (ovSlot != null && ovId != null) {
             equipped.put(ovSlot, ovId);
         }
-        if (equipped.isEmpty()) return;
-        float t = (System.currentTimeMillis() % 100_000L) / 1000.0f;
+        long nowMs = System.currentTimeMillis();
+        float t = (nowMs % 100_000L) / 1000.0f;
         float moveSpeed = PREVIEW_WALK_MODE ? 0.85f : 0f;
-        renderEquippedMap(matrices, vertexConsumers, light, model, equipped, ACTIVE_CUSTOMIZATIONS, true, t, moveSpeed);
+        if (ACTIVE_ARMOR_SET != null) {
+            PackCosmeticRenderer.renderArmorSetOnPlayer(matrices, vertexConsumers, light, model, ACTIVE_ARMOR_SET);
+        }
+        if (!equipped.isEmpty()) {
+            renderEquippedMap(matrices, vertexConsumers, light, model, equipped, ACTIVE_CUSTOMIZATIONS, true, t, moveSpeed);
+        }
+        renderLocalPacks(matrices, vertexConsumers, light, model, nowMs);
     }
 
     /** Renders a sleek matte dark-grey Minecraft player mannequin silhouette for Wardrobe Studio cards. */

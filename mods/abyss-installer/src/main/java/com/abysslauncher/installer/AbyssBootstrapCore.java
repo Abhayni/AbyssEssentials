@@ -39,7 +39,7 @@ public final class AbyssBootstrapCore {
     public static final String MOD_VERSION = "0.1.0";
     public static final String MOD_FILENAME = "abyss-essentials-1.21.4-0.1.0.jar";
     public static final String PAYLOAD_RESOURCE = "/payload/" + MOD_FILENAME;
-    public static final String MOD_SHA256 = "ccdd1794311dae9587bb51ad9e2a3015deb98d3d425bdaed432e280270d9283b";
+    public static final String MOD_SHA256 = "67b2759182bd5c3c90810cc06071d460047b63b019c29c23c818291b4093142b";
 
     private static final String FABRIC_LOADER_META = "https://meta.fabricmc.net/v2/versions/loader/" + MC_VERSION;
     private static final String FABRIC_INSTALLER_META = "https://meta.fabricmc.net/v2/versions/installer";

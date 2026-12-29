@@ -110,6 +110,53 @@ public final class CosmeticThumbnailRenderer {
         }
     }
 
+    /** Renders a live animated multi-texture Blockbench Java Item pack model inside a Studio card. */
+    public static void drawPackCardPreview(DrawContext ctx, com.abysslauncher.essentials.cosmetics.PackCosmeticData.PackItemDef def,
+                                           int cx, int cy, float yawDeg, float targetPx) {
+        if (def == null) return;
+        int rarCol = def.rarityColor();
+        ctx.fill(cx - 18, cy - 14, cx + 18, cy + 12, (rarCol & 0x00FFFFFF) | 0x1A000000);
+        ctx.fill(cx - 18, cy + 10, cx + 18, cy + 15, 0x66000000);
+        ctx.fill(cx - 12, cy + 9, cx + 12, cy + 12, (rarCol & 0x00FFFFFF) | 0x44000000);
+
+        var pm = com.abysslauncher.essentials.cosmetics.PackCosmeticCatalog.getOrLoadModel(def.id());
+        if (pm == null || pm.elements().isEmpty()) return;
+        float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
+        float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+        float minZ = Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
+        for (var el : pm.elements()) {
+            minX = Math.min(minX, Math.min(el.x1(), el.x2()));
+            maxX = Math.max(maxX, Math.max(el.x1(), el.x2()));
+            minY = Math.min(minY, Math.min(el.y1(), el.y2()));
+            maxY = Math.max(maxY, Math.max(el.y1(), el.y2()));
+            minZ = Math.min(minZ, Math.min(el.z1(), el.z2()));
+            maxZ = Math.max(maxZ, Math.max(el.z1(), el.z2()));
+        }
+        float midX = (minX + maxX) * 0.5f / 16f - 0.5f;
+        float midY = -((minY + maxY) * 0.5f / 16f - 0.5f);
+        float midZ = (minZ + maxZ) * 0.5f / 16f - 0.5f;
+        float span = Math.max(6f, Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ)));
+        float scale = (targetPx * 1.15f * 16f) / span;
+        long nowMs = System.currentTimeMillis();
+        float bob = (float) Math.sin(nowMs * 0.0028 + def.id().hashCode() * 0.4) * 1.1f;
+
+        try {
+            ctx.draw();
+            DiffuseLighting.method_34742();
+            var ms = ctx.getMatrices();
+            ms.push();
+            ms.translate(cx, cy + bob, 115f);
+            ms.scale(scale, scale, scale);
+            ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-12f));
+            ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(("wings".equals(def.slot()) || "cape".equals(def.slot()) ? 162f : 24f) + yawDeg));
+            ms.translate(-midX, -midY, -midZ);
+            ctx.draw(vc -> com.abysslauncher.essentials.cosmetics.PackCosmeticRenderer.renderCardPreview(ms, vc, def.id(), nowMs));
+            ctx.draw();
+            ms.pop();
+            DiffuseLighting.enableGuiDepthLighting();
+        } catch (RuntimeException ignored) {}
+    }
+
     public static void clearCache() {
         AbyssCosmeticsFeatureRenderer.releaseCaches();
     }

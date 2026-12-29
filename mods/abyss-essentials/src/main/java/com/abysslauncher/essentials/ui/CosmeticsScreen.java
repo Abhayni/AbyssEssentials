@@ -66,6 +66,7 @@ public final class CosmeticsScreen extends Screen {
     private int scrollRow = 0;
     private int emoteScrollY = 0;
     private String emoteCategory = "All";
+    private String packFilter = "all";
     private String selectedEmoteId = "emote_cosmic_wave";
     private boolean emoteWheelEditorMode = true;
     private String notice = "";
@@ -167,6 +168,7 @@ public final class CosmeticsScreen extends Screen {
             case "outfits" -> "Outfits";
             case "emotes" -> "Emotes";
             case "loadouts" -> "Saved";
+            case "packs" -> "Packs";
             default -> "Studio";
         };
         ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, headerTitle, 40),
@@ -186,6 +188,7 @@ public final class CosmeticsScreen extends Screen {
             case "outfits" -> renderOutfitsGrid(ctx, centerX + 6, bodyTop, centerW - 12, bodyBot, mouseX, mouseY);
             case "emotes" -> renderEmotesGrid(ctx, centerX + 6, bodyTop, centerW - 12, bodyBot, mouseX, mouseY);
             case "loadouts" -> renderLoadoutsGrid(ctx, centerX + 6, bodyTop, centerW - 12, bodyBot, mouseX, mouseY);
+            case "packs" -> renderPacksGrid(ctx, centerX + 6, bodyTop, centerW - 12, bodyBot, mouseX, mouseY);
             default -> renderCosmeticsGrid(ctx, centerX + 6, bodyTop, centerW - 12, bodyBot, mouseX, mouseY);
         }
 
@@ -198,8 +201,11 @@ public final class CosmeticsScreen extends Screen {
         String footer = !notice.isBlank() ? notice
                 : ("emotes".equals(topSection)
                 ? ("Click emote → click Wheel slot • 12 Free Emotes • Press [B] for Circular Wheel")
+                : ("packs".equals(topSection)
+                ? (com.abysslauncher.essentials.cosmetics.PackCosmeticCatalog.ITEMS.size() + " Animated Pack Items + "
+                + com.abysslauncher.essentials.cosmetics.PackCosmeticCatalog.ARMOR_SETS.size() + " Armor Sets • FREE")
                 : (filteredItems().size() + "/" + CosmeticsCatalog.ITEMS.size() + " 3D Free • "
-                + AbyssCosmeticsFeatureRenderer.ACTIVE_EQUIPPED.size() + " Equipped"));
+                + AbyssCosmeticsFeatureRenderer.ACTIVE_EQUIPPED.size() + " Equipped")));
         ctx.drawCenteredTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, footer, centerW - 12),
                 centerX + centerW / 2, pad + panelH - 12, notice.isBlank() ? AbyssUiTheme.TEXT_DIM : AbyssUiTheme.STATUS_GREEN);
 
@@ -209,10 +215,11 @@ public final class CosmeticsScreen extends Screen {
     private void renderLeftSidebar(DrawContext ctx, int x, int y, int w, int h) {
         ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, "Wardrobe", w - 12), x + 7, y + 8, AbyssUiTheme.TEXT);
         int ty = y + 27;
-        drawSidebarItem(ctx, x, ty, w, "Outfits", "outfits".equals(topSection), AbyssUiTheme.STATUS_GREEN); ty += 12;
-        drawSidebarItem(ctx, x, ty, w, "Loadouts", "loadouts".equals(topSection), AbyssUiTheme.ACCENT_CYAN); ty += 12;
-        drawSidebarItem(ctx, x, ty, w, "Emotes", "emotes".equals(topSection), 0xFFF5A623); ty += 12;
-        drawSidebarItem(ctx, x, ty, w, "Cosmetics", "cosmetics".equals(topSection), 0xFFFACC15); ty += 13;
+        drawSidebarItem(ctx, x, ty, w, "Outfits", "outfits".equals(topSection), AbyssUiTheme.STATUS_GREEN); ty += 11;
+        drawSidebarItem(ctx, x, ty, w, "Loadouts", "loadouts".equals(topSection), AbyssUiTheme.ACCENT_CYAN); ty += 11;
+        drawSidebarItem(ctx, x, ty, w, "Emotes", "emotes".equals(topSection), 0xFFF5A623); ty += 11;
+        drawSidebarItem(ctx, x, ty, w, "Cosmetics", "cosmetics".equals(topSection), 0xFFFACC15); ty += 11;
+        drawSidebarItem(ctx, x, ty, w, "Packs+", "packs".equals(topSection), 0xFFF43F5E); ty += 12;
 
         ctx.fill(x + 6, ty - 1, x + w - 6, ty, 0xFF2B2B2E);
         ty += 2;
@@ -226,6 +233,17 @@ public final class CosmeticsScreen extends Screen {
                         x + 10, ty, active ? AbyssUiTheme.TEXT : AbyssUiTheme.TEXT_MUTED);
                 if (active) ctx.fill(x + 4, ty, x + 6, ty + 8, AbyssUiTheme.ACCENT_BLUE);
                 ty += rowPitch;
+            }
+        } else if ("packs".equals(topSection)) {
+            String[][] pFilters = {{"all", "All (57)"}, {"darkwitherset", "Wither"}, {"cosmo_pack", "Cosmo"},
+                    {"dragonstone_guardians", "Dragon"}, {"galaxy_set", "Galaxy"}, {"armor", "Armor"}};
+            for (String[] pf : pFilters) {
+                if (ty + 10 > bottomLimit) break;
+                boolean active = packFilter.equals(pf[0]);
+                ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, pf[1], w - 14),
+                        x + 10, ty + 1, active ? AbyssUiTheme.TEXT : AbyssUiTheme.TEXT_MUTED);
+                if (active) ctx.fill(x + 4, ty + 1, x + 6, ty + 9, 0xFFF43F5E);
+                ty += 12;
             }
         } else if ("emotes".equals(topSection)) {
             for (String ec : com.abysslauncher.essentials.cosmetics.EmoteCatalog.CATEGORIES) {
@@ -305,6 +323,64 @@ public final class CosmeticsScreen extends Screen {
                     cx + 3, cy + cardH - 10, isEquipped ? AbyssUiTheme.STATUS_GREEN : AbyssUiTheme.TEXT);
         }
         ctx.disableScissor();
+    }
+
+    private void renderPacksGrid(DrawContext ctx, int x, int y, int w, int botY, int mx, int my) {
+        if ("armor".equals(packFilter)) {
+            var armors = com.abysslauncher.essentials.cosmetics.PackCosmeticCatalog.ARMOR_SETS;
+            int ry = y;
+            for (var a : armors) {
+                boolean eq = a.id().equals(AbyssCosmeticsFeatureRenderer.ACTIVE_ARMOR_SET);
+                boolean hov = hit(mx, my, x, ry, w, 38);
+                AbyssUiTheme.drawBeveledBox(ctx, x, ry, w, 38, eq ? 0xFF1F2B28 : (hov ? 0xFF23232A : 0xFF1A1A20),
+                        eq ? 0xFF34D399 : 0xFF383842, 0xFF0A0A0D, eq ? 0xFF10B981 : 0xFF0B0B0E);
+                ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer, a.name(), w - 70),
+                        x + 10, ry + 8, eq ? 0xFF6EE7B7 : AbyssUiTheme.TEXT);
+                ctx.drawTextWithShadow(textRenderer, AbyssUiTheme.trimToWidth(textRenderer,
+                        a.packDisplayName() + " Full Body Armor Skin" + (a.layer1Emissive() != null ? " • GLOW" : ""), w - 70),
+                        x + 10, ry + 21, AbyssUiTheme.TEXT_DIM);
+                AbyssUiTheme.drawButton(ctx, textRenderer, x + w - 58, ry + 10, 50, 18,
+                        eq ? "Remove" : "Wear", hov, eq, true);
+                ry += 44;
+            }
+            return;
+        }
+        var items = com.abysslauncher.essentials.cosmetics.PackCosmeticCatalog.filter(packFilter, searchQuery);
+        int cols = 3, gap = 5;
+        int cardW = (w - gap * (cols - 1)) / cols;
+        int cardH = Math.max(54, Math.min(68, (botY - y) / 3 - 4));
+        int visRows = Math.max(1, (botY - y) / (cardH + gap));
+        int totalRows = (items.size() + cols - 1) / cols;
+        scrollRow = Math.max(0, Math.min(scrollRow, Math.max(0, totalRows - visRows)));
+        float spinYaw = spinCards ? ((System.currentTimeMillis() % 8000L) * 0.045f) : 0f;
+
+        int startIdx = scrollRow * cols;
+        for (int idx = startIdx; idx < items.size(); idx++) {
+            int relRow = (idx - startIdx) / cols;
+            int col = (idx - startIdx) % cols;
+            int cx = x + col * (cardW + gap);
+            int cy = y + relRow * (cardH + gap);
+            if (cy + cardH > botY) break;
+            var def = items.get(idx);
+            boolean eq = def.id().equals(AbyssCosmeticsFeatureRenderer.ACTIVE_PACK_EQUIPPED.get(def.slot()));
+            boolean hov = hit(mx, my, cx, cy, cardW, cardH);
+            int rarCol = def.rarityColor();
+            AbyssUiTheme.drawBeveledBox(ctx, cx, cy, cardW, cardH,
+                    eq ? 0xFF1A2825 : (hov ? 0xFF23232A : 0xFF18181E),
+                    eq ? 0xFF34D399 : (hov ? rarCol : 0xFF2F2F38),
+                    0xFF0A0A0D, 0xFF0B0B0E);
+            ctx.fill(cx + 1, cy + cardH - 2, cx + cardW - 1, cy + cardH - 1, rarCol);
+
+            CosmeticThumbnailRenderer.drawPackCardPreview(ctx, def, cx + cardW / 2, cy + (cardH - 16) / 2 + 2, spinYaw, Math.min(28f, cardH * 0.44f));
+
+            String badge = def.animated() ? (def.emissive() ? "ANIM+GLOW" : "ANIM") : (def.elementCount() + "EL");
+            ctx.drawTextWithShadow(textRenderer, badge, cx + 4, cy + 3, def.animated() ? 0xFF38BDF8 : 0xFFFACC15);
+            if (eq) {
+                ctx.drawTextWithShadow(textRenderer, "✓", cx + cardW - 10, cy + 3, 0xFF4ADE80);
+            }
+            String lbl = AbyssUiTheme.trimToWidth(textRenderer, def.name(), cardW - 8);
+            ctx.drawCenteredTextWithShadow(textRenderer, lbl, cx + cardW / 2, cy + cardH - 12, AbyssUiTheme.TEXT);
+        }
     }
 
     private void renderOutfitsGrid(DrawContext ctx, int x, int y, int w, int botY, int mx, int my) {
@@ -723,10 +799,11 @@ public final class CosmeticsScreen extends Screen {
                 return true;
             }
             int ty = pad + 27;
-            if (my >= ty && my <= ty + 11) { topSection = "outfits"; scrollRow = 0; return true; } ty += 12;
-            if (my >= ty && my <= ty + 11) { topSection = "loadouts"; scrollRow = 0; return true; } ty += 12;
-            if (my >= ty && my <= ty + 11) { topSection = "emotes"; emoteScrollY = 0; return true; } ty += 12;
-            if (my >= ty && my <= ty + 11) { topSection = "cosmetics"; scrollRow = 0; return true; } ty += 13;
+            if (my >= ty && my <= ty + 10) { topSection = "outfits"; scrollRow = 0; return true; } ty += 11;
+            if (my >= ty && my <= ty + 10) { topSection = "loadouts"; scrollRow = 0; return true; } ty += 11;
+            if (my >= ty && my <= ty + 10) { topSection = "emotes"; emoteScrollY = 0; return true; } ty += 11;
+            if (my >= ty && my <= ty + 10) { topSection = "cosmetics"; scrollRow = 0; return true; } ty += 11;
+            if (my >= ty && my <= ty + 10) { topSection = "packs"; scrollRow = 0; return true; } ty += 12;
             ty += 2;
             int bottomLimit = pad + panelH - 20;
             if ("cosmetics".equals(topSection)) {
@@ -735,6 +812,13 @@ public final class CosmeticsScreen extends Screen {
                     if (ty + 8 > bottomLimit) break;
                     if (my >= ty && my < ty + rowPitch) { category = c[0]; scrollRow = 0; return true; }
                     ty += rowPitch;
+                }
+            } else if ("packs".equals(topSection)) {
+                String[] pKeys = {"all", "darkwitherset", "cosmo_pack", "dragonstone_guardians", "galaxy_set", "armor"};
+                for (String pk : pKeys) {
+                    if (ty + 10 > bottomLimit) break;
+                    if (my >= ty && my < ty + 12) { packFilter = pk; scrollRow = 0; return true; }
+                    ty += 12;
                 }
             } else if ("emotes".equals(topSection)) {
                 for (String ec : com.abysslauncher.essentials.cosmetics.EmoteCatalog.CATEGORIES) {
@@ -936,6 +1020,49 @@ public final class CosmeticsScreen extends Screen {
             }
             return false;
         }
+        if ("packs".equals(topSection)) {
+            if ("armor".equals(packFilter)) {
+                var armors = com.abysslauncher.essentials.cosmetics.PackCosmeticCatalog.ARMOR_SETS;
+                for (int i = 0; i < armors.size(); i++) {
+                    if (hit(mx, my, x, y + i * 44, w, 38)) {
+                        var a = armors.get(i);
+                        AbyssCosmeticsFeatureRenderer.toggleArmorSet(a.id());
+                        boolean worn = a.id().equals(AbyssCosmeticsFeatureRenderer.ACTIVE_ARMOR_SET);
+                        notice = (worn ? "Wearing " : "Removed ") + a.name();
+                        return true;
+                    }
+                }
+                return false;
+            }
+            var pItems = com.abysslauncher.essentials.cosmetics.PackCosmeticCatalog.filter(packFilter, searchQuery);
+            int cols = 3, gap = 5;
+            int cardW = (w - gap * (cols - 1)) / cols;
+            int cardH = Math.max(54, Math.min(68, (botY - y) / 3 - 4));
+            int startIdx = scrollRow * cols;
+            for (int idx = startIdx; idx < pItems.size(); idx++) {
+                int relRow = (idx - startIdx) / cols;
+                int col = (idx - startIdx) % cols;
+                int cx = x + col * (cardW + gap);
+                int cy = y + relRow * (cardH + gap);
+                if (cy + cardH > botY) break;
+                if (hit(mx, my, cx, cy, cardW, cardH)) {
+                    var def = pItems.get(idx);
+                    if (previewOnly) {
+                        AbyssCosmeticsFeatureRenderer.PREVIEW_PACK_SLOT = def.slot();
+                        AbyssCosmeticsFeatureRenderer.PREVIEW_PACK_ID = def.id();
+                        notice = "Previewing " + def.name();
+                    } else {
+                        AbyssCosmeticsFeatureRenderer.PREVIEW_PACK_SLOT = null;
+                        AbyssCosmeticsFeatureRenderer.PREVIEW_PACK_ID = null;
+                        AbyssCosmeticsFeatureRenderer.togglePackEquip(def);
+                        boolean eq = def.id().equals(AbyssCosmeticsFeatureRenderer.ACTIVE_PACK_EQUIPPED.get(def.slot()));
+                        notice = (eq ? "Equipped " : "Removed ") + def.name();
+                    }
+                    return true;
+                }
+            }
+            return false;
+        }
 
         List<CosmeticsCatalog.CosmeticDef> items = filteredItems();
         int cols = 3, gap = 5;
@@ -1008,6 +1135,11 @@ public final class CosmeticsScreen extends Screen {
         }
         if ("cosmetics".equals(topSection)) {
             int totalRows = (filteredItems().size() + 2) / 3;
+            scrollRow = Math.max(0, Math.min(Math.max(0, totalRows - 2), scrollRow - (int) Math.signum(vAmount)));
+            return true;
+        }
+        if ("packs".equals(topSection) && !"armor".equals(packFilter)) {
+            int totalRows = (com.abysslauncher.essentials.cosmetics.PackCosmeticCatalog.filter(packFilter, searchQuery).size() + 2) / 3;
             scrollRow = Math.max(0, Math.min(Math.max(0, totalRows - 2), scrollRow - (int) Math.signum(vAmount)));
             return true;
         }
