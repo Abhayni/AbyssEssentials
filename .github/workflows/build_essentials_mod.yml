@@ -72,7 +72,11 @@ jobs:
             - **Minecraft:** 1.21.4 (`~1.21.4`)
             - **Loader:** Fabric Loader `>=0.20.1` + Fabric API (`0.119.4+1.21.4`)
             - **Java:** 21+
-            - **Includes:** Party API (all 8 live endpoints) + Free Direct P2P & STUN Host World API (`joinSession`, `getTickets`, `ackTicket`, `postSignalCandidates`, `getSignal`, `postSignalState`, `P2pTicket` parser).
+            - **Includes:**
+              - RFC 5389 STUN discovery & dual-server NAT diagnostics (`StunClient.java`)
+              - Coordinated UDP hole punching + AES-256-GCM encryption + 64-bit replay protection + reliable TCP-over-UDP bridge (`NatTraversalEngine.java`)
+              - Bounded automatic fallback `Direct P2P → Abyss Relay` (`AbyssConnectionManager.java`, `DirectConnectionProvider.java`, `WorldHostingSignalTransport.java`)
+              - Party API (all 8 live endpoints) + Free Direct P2P & STUN Host World API
             - **Asset:** `${{ steps.meta.outputs.name }}`
 
             Put the `.jar` file inside your Minecraft `mods/` folder alongside Fabric API.
