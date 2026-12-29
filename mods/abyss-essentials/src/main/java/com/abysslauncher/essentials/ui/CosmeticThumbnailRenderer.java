@@ -64,15 +64,25 @@ public final class CosmeticThumbnailRenderer {
                 maxZ = Math.max(maxZ, c.origin().z() + c.size().z());
             }
         }
+        final boolean showMannequin = !"pets".equals(def.slot()) && !"companion".equals(def.slot());
+        if (showMannequin) {
+            if ("hat".equals(def.slot()) || "helmet".equals(def.slot()) || "face".equals(def.slot()) || "head".equals(def.slot())) {
+                minX = Math.min(minX, -4.5f); maxX = Math.max(maxX, 4.5f);
+                minY = Math.min(minY, -13.5f); maxY = Math.max(maxY, 2.5f);
+            } else {
+                minX = Math.min(minX, -6.0f); maxX = Math.max(maxX, 6.0f);
+                minY = Math.min(minY, -8.0f); maxY = Math.max(maxY, 12.0f);
+            }
+        }
         float midX = (minX + maxX) * 0.5f / 16f;
         float midY = (minY + maxY) * 0.5f / 16f;
         float midZ = (minZ + maxZ) * 0.5f / 16f;
         float span = Math.max(6.5f, Math.max(maxX - minX, Math.max(maxY - minY, maxZ - minZ)));
-        float scale = (targetPx * 1.12f * 16f) / span;
+        float scale = (targetPx * 1.15f * 16f) / span;
         float baseYaw = ("wings".equals(def.slot()) || "back".equals(def.slot()) || "cape".equals(def.slot()))
                 ? 24f : 154f;
         float t = (System.currentTimeMillis() % 100_000L) / 1000.0f;
-        float floatBob = (float) Math.sin(t * 2.4f + def.id().hashCode() * 0.3f) * 1.4f;
+        float floatBob = (float) Math.sin(t * 2.4f + def.id().hashCode() * 0.3f) * 1.2f;
 
         try {
             ctx.draw();
@@ -81,12 +91,17 @@ public final class CosmeticThumbnailRenderer {
             ms.push();
             ms.translate(cx, cy + floatBob, 115f);
             ms.scale(scale, scale, scale);
-            ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-16f));
+            ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-14f));
             ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(baseYaw + yawDeg));
             ms.translate(-midX, -midY, -midZ);
             final CosmeticCustomization previewCc = (cc != null ? cc : CosmeticCustomization.DEFAULT).withScale(1.0f);
-            ctx.draw(vertexConsumers -> AbyssCosmeticsFeatureRenderer.renderSingleCosmeticPreview(
-                    ms, vertexConsumers, def.id(), previewCc, FULL_LIGHT, t));
+            ctx.draw(vertexConsumers -> {
+                if (showMannequin) {
+                    AbyssCosmeticsFeatureRenderer.renderMannequinSilhouette(ms, vertexConsumers, FULL_LIGHT);
+                }
+                AbyssCosmeticsFeatureRenderer.renderSingleCosmeticPreview(
+                        ms, vertexConsumers, def.id(), previewCc, FULL_LIGHT, t);
+            });
             ctx.draw();
             ms.pop();
             DiffuseLighting.enableGuiDepthLighting();

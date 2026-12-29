@@ -254,8 +254,18 @@ public final class AbyssCosmeticsFeatureRenderer
         );
     }
 
+    private static final double MAX_REMOTE_RENDER_DIST_SQ = 64.0 * 64.0;
+
     /** Releases cached GPU textures & parsed models cleanly on resource reload or shutdown. */
     public static void releaseCaches() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc != null && !TEXTURE_IDS.isEmpty()) {
+            for (Identifier id : TEXTURE_IDS.values()) {
+                try {
+                    mc.getTextureManager().destroyTexture(id);
+                } catch (RuntimeException ignored) {}
+            }
+        }
         MODEL_CACHE.clear();
         TEXTURE_IDS.clear();
         MISSING_TEX.clear();
@@ -326,6 +336,10 @@ public final class AbyssCosmeticsFeatureRenderer
             if (mc != null && mc.world != null) {
                 Entity ent = mc.world.getEntityById(state.id);
                 if (ent != null) {
+                    // Distance-based culling for crowded multiplayer servers (keeps full quality <= 64 blocks)
+                    if (mc.player != null && ent.squaredDistanceTo(mc.player) > MAX_REMOTE_RENDER_DIST_SQ) {
+                        return;
+                    }
                     UUID uuid = ent.getUuid();
                     remote = SYNC.getRemoteState(uuid);
                 }
@@ -363,6 +377,32 @@ public final class AbyssCosmeticsFeatureRenderer
         float t = (System.currentTimeMillis() % 100_000L) / 1000.0f;
         float moveSpeed = PREVIEW_WALK_MODE ? 0.85f : 0f;
         renderEquippedMap(matrices, vertexConsumers, light, model, equipped, ACTIVE_CUSTOMIZATIONS, true, t, moveSpeed);
+    }
+
+    /** Renders a sleek matte dark-grey Minecraft player mannequin silhouette for Wardrobe Studio cards. */
+    public static void renderMannequinSilhouette(MatrixStack ms, VertexConsumerProvider vcProvider, int light) {
+        ensureWhiteTexture();
+        if (!whiteTexRegistered) return;
+        VertexConsumer vc = vcProvider.getBuffer(RenderLayer.getEntityCutoutNoCull(WHITE_TEX));
+        MatrixStack.Entry entry = ms.peek();
+        drawMannequinBox(vc, entry, light, -4f, -8f, -4f, 4f, 0f, 4f);    // head
+        drawMannequinBox(vc, entry, light, -4f, 0f, -2f, 4f, 12f, 2f);    // torso
+        drawMannequinBox(vc, entry, light, -8f, 0f, -2f, -4f, 12f, 2f);   // left arm
+        drawMannequinBox(vc, entry, light, 4f, 0f, -2f, 8f, 12f, 2f);     // right arm
+    }
+
+    private static void drawMannequinBox(VertexConsumer vc, MatrixStack.Entry entry, int light,
+                                         float x1p, float y1p, float z1p, float x2p, float y2p, float z2p) {
+        float x1 = x1p / 16f, y1 = y1p / 16f, z1 = z1p / 16f;
+        float x2 = x2p / 16f, y2 = y2p / 16f, z2 = z2p / 16f;
+        // Soft matte charcoal (#46464F base) with subtle directional face shading
+        FaceUv u = new FaceUv(0, 0, 1, 1);
+        quadUv(vc, entry, light, u, 1, 1, x1, y1, z2, x2, y1, z2, x2, y1, z1, x1, y1, z1, 78, 78, 88, 255, 0, -1, 0);
+        quadUv(vc, entry, light, u, 1, 1, x1, y2, z1, x2, y2, z1, x2, y2, z2, x1, y2, z2, 42, 42, 48, 255, 0, 1, 0);
+        quadUv(vc, entry, light, u, 1, 1, x1, y2, z1, x2, y2, z1, x2, y1, z1, x1, y1, z1, 68, 68, 76, 255, 0, 0, -1);
+        quadUv(vc, entry, light, u, 1, 1, x2, y2, z2, x1, y2, z2, x1, y1, z2, x2, y1, z2, 58, 58, 66, 255, 0, 0, 1);
+        quadUv(vc, entry, light, u, 1, 1, x1, y2, z2, x1, y2, z1, x1, y1, z1, x1, y1, z2, 52, 52, 60, 255, -1, 0, 0);
+        quadUv(vc, entry, light, u, 1, 1, x2, y2, z1, x2, y2, z2, x2, y1, z2, x2, y1, z1, 62, 62, 70, 255, 1, 0, 0);
     }
 
     /** Renders a single cosmetic's real textured 3D .geo.json model for Wardrobe Studio cards. */
@@ -443,6 +483,8 @@ public final class AbyssCosmeticsFeatureRenderer
                 case "head" -> playerModel.head.rotate(ms);
                 case "body", "body_orbit" -> playerModel.body.rotate(ms);
                 case "shoulder_right", "shoulder_left" -> {
+                    // Follow player body pitch/yaw/crouch so pets & companions never detach when sneaking or turning
+                    playerModel.body.rotate(ms);
                     PetMotionController.PetOffset motion = PetMotionController.sample(t, moveSpeed, isLeftSide, cardPreview);
                     animTime = t * motion.animSpeedMultiplier();
                     float baseX = (isLeftSide ? -11.0f : 10.5f) / 16f;
@@ -468,9 +510,8 @@ public final class AbyssCosmeticsFeatureRenderer
             ms.scale(sc, sc, sc);
         }
 
-        // Map bones by name so parent->child bone hierarchies resolve accurately
-        Map<String, BoneDef> boneByName = new HashMap<>();
-        for (BoneDef b : loaded.geometry().bones()) boneByName.put(b.name(), b);
+        // Reuse precomputed immutable bone index (zero per-frame HashMap allocations!)
+        Map<String, BoneDef> boneByName = loaded.geometry().boneIndex();
 
         for (BoneDef bone : loaded.geometry().bones()) {
             ms.push();

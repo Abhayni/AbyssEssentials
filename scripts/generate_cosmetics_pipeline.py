@@ -23,20 +23,7 @@ import zlib
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-from cosmetics_v2_part1 import (
-    build_back_v2,
-    build_face_v2,
-    build_hat_v2,
-    build_pet_v2,
-    build_wings_v2,
-)
-from cosmetics_v2_part2 import (
-    build_aura_v2,
-    build_cape_v2,
-    build_companion_v2,
-    build_helmet_v2,
-    build_special_v2,
-)
+from cosmetics_v4_true3d import build_v4_cosmetic
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSET_BASE = ROOT / "mods" / "abyss-essentials" / "src" / "main" / "resources" / "assets" / "abyss"
@@ -2002,7 +1989,11 @@ def main() -> None:
         seen_ids.add(cid)
         counts[cat_key] = counts.get(cat_key, 0) + 1
 
-        bones = build_bones(cat_key, cid)
+        # 1+2) v4.0.0 genuine volumetric 3D .geo.json + smooth noise-free native 128x128 PNG
+        tex_path = TEX_DIR / f"{cid}.png"
+        bones, tex_sha, tex_size = build_v4_cosmetic(
+            cid, cat_key, slot, p, a, s, pattern, translucent, tex_path, bone
+        )
         geo_hash = geometry_fingerprint(bones)
         if geo_hash in seen_geo:
             raise AssertionError(f"Duplicate 3D geometry detected: {cid} matches {seen_geo[geo_hash]} ({geo_hash})")
@@ -2010,7 +2001,6 @@ def main() -> None:
 
         cube_count = sum(len(b["cubes"]) for b in bones)
 
-        # 1) Bedrock / Blockbench compatible .geo.json
         model_doc = {
             "format_version": "1.12.0",
             "minecraft:geometry": [
@@ -2031,10 +2021,6 @@ def main() -> None:
         model_bytes = json.dumps(model_doc, separators=(",", ":")).encode("utf-8")
         model_path.write_bytes(model_bytes)
         model_sha = hashlib.sha256(model_bytes).hexdigest()
-
-        # 2) Procedural 64x64 RGBA PNG texture
-        tex_path = TEX_DIR / f"{cid}.png"
-        tex_sha, tex_size = paint_cosmetic_texture(tex_path, cid, p, a, s, pattern, translucent)
 
         # 3) Keyframe animation JSON
         anim_doc = build_animation(cid, anim_type)
@@ -2073,7 +2059,7 @@ def main() -> None:
             "tag": tag,
             "free": True,
             "priceCoins": 0,
-            "version": "2.0.0",
+            "version": "4.0.0",
             "defaultPrimary": f"#{p:06X}",
             "defaultAccent": f"#{a:06X}",
             "defaultSecondary": f"#{s:06X}",
@@ -2110,7 +2096,7 @@ def main() -> None:
 
     catalog_doc = {
         "schemaVersion": 1,
-        "catalogVersion": "2.0.0",
+        "catalogVersion": "4.0.0",
         "brand": "Abyss Essentials",
         "totalCount": len(catalog_entries),
         "allFree": True,

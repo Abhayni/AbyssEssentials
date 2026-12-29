@@ -58,7 +58,7 @@ def avg_region_color(img: Image.Image, uv: List[float], uv_size: List[float]) ->
     crop = img.crop((x0, y0, x1, y1))
     # Sample center cluster for rich fast color
     small = crop.resize((4, 4), Image.Resampling.BILINEAR)
-    px = list(small.getdata())
+    px = list(small.get_flattened_data() if hasattr(small, "get_flattened_data") else small.getdata())
     r = sum(c[0] for c in px) // len(px)
     g = sum(c[1] for c in px) // len(px)
     b = sum(c[2] for c in px) // len(px)

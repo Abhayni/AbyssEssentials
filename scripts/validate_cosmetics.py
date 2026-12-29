@@ -125,6 +125,12 @@ def main() -> int:
         max_cubes = max(max_cubes, cubes)
         if cubes < 5:
             errors.append(f"{cid}: only {cubes} cubes (minimum 5 for detailed 3D geometry)")
+        for b in bones:
+            for c in b.get("cubes", []):
+                sx, sy, sz = c.get("size", [0, 0, 0])
+                if min(sx, sy, sz) < 0.25:
+                    errors.append(f"{cid}: flat billboard/2D plane detected in bone {b.get('name')} size={[sx, sy, sz]} (must be >= 0.25 on all 3 axes)")
+                    break
         ghash = geometry_hash(bones)
         if ghash in seen_geo:
             errors.append(f"{cid}: duplicate geometry matches {seen_geo[ghash]} (hash={ghash})")

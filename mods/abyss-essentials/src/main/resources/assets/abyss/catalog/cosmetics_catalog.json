@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": "2.0.0",
+  "catalogVersion": "4.0.0",
   "brand": "Abyss Essentials",
   "totalCount": 105,
   "allFree": true,
@@ -27,7 +27,7 @@
       "tag": "FREE",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#1E78D8",
       "defaultAccent": "#38BDF8",
       "defaultSecondary": "#0F172A",
@@ -67,14 +67,14 @@
         "material": "assets/abyss/materials/cosmetics/hat_abyss_cap.material.json"
       },
       "integrity": {
-        "modelSha256": "01cc80da55e1971338e5fad61d641a01b461f98260e5be78b7fba726fec49b6d",
-        "textureSha256": "0a58f23a922ffe56da2b6acface9c12dd0281f489d0c77e8bd0c5ea860158afb",
+        "modelSha256": "097d98861264dc06134a0ecd03f8e93031cae67af7071c758fe7e03703861049",
+        "textureSha256": "3bb7a67e2de2293d8f1f0b2e30501fa86e0be07399d207a90870164b7862d144",
         "animationSha256": "cbc54fcb8c2e5865e92ebfeeb2d0847f70ac0ee2b50ff8617a0223215bcfea1a",
-        "modelBytes": 6190,
-        "textureBytes": 25431,
-        "cubeCount": 20,
+        "modelBytes": 3318,
+        "textureBytes": 2369,
+        "cubeCount": 10,
         "boneCount": 1,
-        "geometryHash": "dbb3c7b0a5493cae"
+        "geometryHash": "1de32f2daae96e15"
       }
     },
     {
@@ -87,7 +87,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#2196F3",
       "defaultAccent": "#FACC15",
       "defaultSecondary": "#475569",
@@ -128,11 +128,11 @@
         "material": "assets/abyss/materials/cosmetics/hat_propeller.material.json"
       },
       "integrity": {
-        "modelSha256": "ebea5d33135e294ef12271b0158e1bf67c86196417aacd65290336f284a57ed4",
-        "textureSha256": "0310942954f1aeb42cf4ffb35fae9744a38678e8aa837c9ac37986e845439ff9",
+        "modelSha256": "3cf97e679980281adfda334fc8f683ffc4e5d1a4adece955b27d53e106fb6a43",
+        "textureSha256": "3ddd8d59d15cd518b66b043c9f25963abf96a021245ac9e29c48f96b6f0bb551",
         "animationSha256": "fb805a1ae26ce688e0496a043cfdb4a4d02e3d27f171ca1905c0ce05097fbe04",
-        "modelBytes": 7023,
-        "textureBytes": 27144,
+        "modelBytes": 6983,
+        "textureBytes": 2439,
         "cubeCount": 22,
         "boneCount": 2,
         "geometryHash": "ba8c78ea86e1d2f7"
@@ -148,7 +148,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#F59E0B",
       "defaultAccent": "#EF4444",
       "defaultSecondary": "#78350F",
@@ -188,14 +188,14 @@
         "material": "assets/abyss/materials/cosmetics/hat_royal_crown.material.json"
       },
       "integrity": {
-        "modelSha256": "66e34ede22d9af84091f7de160b6b3cf7b25214d5cb9db85e42b97ac602df5cf",
-        "textureSha256": "dc3e2fe0e12e4dafd77fb532a26d0295fc480c84c4aec602a292f984dc792fec",
+        "modelSha256": "165ef0e906956930563bde65328c8add1c2f625d3f814d242b6ee9adaae212ad",
+        "textureSha256": "c37e723ed17200d93104ee3992158fd36c55e617892216d515627b1fa4fd7d17",
         "animationSha256": "ffc54ea215e9632c41f7be899db22cbc718ad0125076cd91f1537873359c9ee8",
-        "modelBytes": 9599,
-        "textureBytes": 28637,
-        "cubeCount": 30,
+        "modelBytes": 9702,
+        "textureBytes": 2723,
+        "cubeCount": 32,
         "boneCount": 1,
-        "geometryHash": "a08fab1d99c0df3f"
+        "geometryHash": "86b768e11a46b5fd"
       }
     },
     {
@@ -208,7 +208,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#D97706",
       "defaultAccent": "#FDE047",
       "defaultSecondary": "#7F1D1D",
@@ -248,14 +248,14 @@
         "material": "assets/abyss/materials/cosmetics/hat_grand_crown.material.json"
       },
       "integrity": {
-        "modelSha256": "80c5988e912deb24a765abf07d39ce611a4b2e066694d7fb7a40c0fb46534d4c",
-        "textureSha256": "d94adf793a5242a76caecdaeec27cf5a03a3e9efacffc4c73e8fc5141413a03c",
+        "modelSha256": "f744b3d628c1de7ec059eafae5294d9b1b95753afbe817f1da882b5a9602db12",
+        "textureSha256": "761e50ce5cbb95fce92c728be66b526c50b00d3d983f7d301dcf79173900cbab",
         "animationSha256": "54046cc9ec45c37af84eb3474ed1abf1cfd394898507af37491ae2a5fe37f802",
-        "modelBytes": 9270,
-        "textureBytes": 29838,
-        "cubeCount": 30,
+        "modelBytes": 8381,
+        "textureBytes": 2871,
+        "cubeCount": 27,
         "boneCount": 1,
-        "geometryHash": "2109b71b3561c17c"
+        "geometryHash": "41edada4846812cf"
       }
     },
     {
@@ -268,7 +268,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#22C55E",
       "defaultAccent": "#86EFAC",
       "defaultSecondary": "#14532D",
@@ -309,14 +309,14 @@
         "material": "assets/abyss/materials/cosmetics/hat_plant_sprout.material.json"
       },
       "integrity": {
-        "modelSha256": "c5dfbaa2ae5d847b5b2ab86c256761bc2e2123f0a53124c403097ad00726f674",
-        "textureSha256": "7ec3146804450854fdd561359ce1e67ccd415bda23c5f10a94ec3c68318b9092",
+        "modelSha256": "24f8f9ab841ac4b5b66c282ed39d867685875fb0817fbeab902e522bfb0fdc70",
+        "textureSha256": "7ade110af683cf1f7cf840bd3eaf95ceb3cb5af4cc773d18e4c50c8aa88a53f2",
         "animationSha256": "ea0e5b4184c40532256cadabc7f30dc4485a6613d573cb2483351e90587219bf",
-        "modelBytes": 5174,
-        "textureBytes": 26044,
-        "cubeCount": 15,
+        "modelBytes": 3216,
+        "textureBytes": 2401,
+        "cubeCount": 9,
         "boneCount": 1,
-        "geometryHash": "cb166e5aa4f315c4"
+        "geometryHash": "c99d8d390a375e31"
       }
     },
     {
@@ -329,7 +329,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#4ADE80",
       "defaultAccent": "#FEF08A",
       "defaultSecondary": "#166534",
@@ -369,14 +369,14 @@
         "material": "assets/abyss/materials/cosmetics/hat_frog_hood.material.json"
       },
       "integrity": {
-        "modelSha256": "93a877169bc64b77786dc375e03e647ca9396cc3d4d3678b090b0bcb497d9351",
-        "textureSha256": "5108224947a08ec69d52a3fce4ba87b340fe909ec6af7cec9526aa090a80031c",
+        "modelSha256": "3339d2d27c29913c007d42db1901d2914d4d785c858a172c9c88703b9d6377ad",
+        "textureSha256": "defd61ead8a3840bbe28bc67a5ac335c67dda507111bc3d2cfdc96b2f5859f79",
         "animationSha256": "9e4f9c369baa4652c100291b2d68e0cc9dfdd1ec85e3b092c0a453d679737aa9",
-        "modelBytes": 7064,
-        "textureBytes": 25319,
-        "cubeCount": 23,
+        "modelBytes": 4090,
+        "textureBytes": 2451,
+        "cubeCount": 13,
         "boneCount": 1,
-        "geometryHash": "02d5315a97039715"
+        "geometryHash": "6904eb87ec6588c4"
       }
     },
     {
@@ -389,7 +389,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#4F46E5",
       "defaultAccent": "#FACC15",
       "defaultSecondary": "#1E1B4B",
@@ -429,11 +429,11 @@
         "material": "assets/abyss/materials/cosmetics/hat_wizard.material.json"
       },
       "integrity": {
-        "modelSha256": "a98ef6eee1628b6f68bc64d8f0a66675158e6ce330c3b5d64a79ef7355c429b8",
-        "textureSha256": "f2394a7a17ea2a78ff287dde7cc197e2fd3b6e60de245ce4300a4d8593d7f8aa",
+        "modelSha256": "b428224449bb3505dbe9481570338588fb7b39e66066be7a2779eda35d6e4a6a",
+        "textureSha256": "fcd7d468de40c7dea83a40ceb03179a4f2f5bbb9f2a090c047f9d90dd22d1d19",
         "animationSha256": "0e66f6cc6e5d212e5015c69b00875344d227fe38f0949d943db7235c8ad447a2",
-        "modelBytes": 5981,
-        "textureBytes": 25969,
+        "modelBytes": 5957,
+        "textureBytes": 2372,
         "cubeCount": 18,
         "boneCount": 1,
         "geometryHash": "abf2da75b4e7be04"
@@ -449,7 +449,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#1F2937",
       "defaultAccent": "#F59E0B",
       "defaultSecondary": "#090D16",
@@ -489,11 +489,11 @@
         "material": "assets/abyss/materials/cosmetics/hat_top_hat.material.json"
       },
       "integrity": {
-        "modelSha256": "5f91d3b1df0c3c14b26b52e74fbb10734ae19f507fa8ac0a7e5a087ea9727b61",
-        "textureSha256": "c7cfc4d93f34619d109a35ec061bb18675d59ce5a2478183becddb1090397e0a",
+        "modelSha256": "dfc53b151b114988d2d1d3c0d71c7192ef356a05122f4b58fca6917afc7a8890",
+        "textureSha256": "9981b0be47666d2f9ef5f1471715840ce08dce330ec7ba362eeeeed2a60d8f3a",
         "animationSha256": "a4f0a19064f4d71f4e2a2aa9170f15a667aa7ded97e74ab054f3444c969412ef",
-        "modelBytes": 4361,
-        "textureBytes": 22336,
+        "modelBytes": 4353,
+        "textureBytes": 1960,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "14541f31b8a14b5d"
@@ -509,7 +509,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#2C1E18",
       "defaultAccent": "#F59E0B",
       "defaultSecondary": "#160F0B",
@@ -549,11 +549,11 @@
         "material": "assets/abyss/materials/cosmetics/hat_pirate_tricorn.material.json"
       },
       "integrity": {
-        "modelSha256": "fea57a4dc9bd901b63718ae61ca56203624f06b3e82fff8930305684b21b2582",
-        "textureSha256": "bb2fbf077779065da6f20b45cdc3286e246efacceb2f1687824a7129b2db517e",
+        "modelSha256": "2b3dee722b71102de5f249f0709589dc2da1bfbd06772b7bc75a1526d7a388ca",
+        "textureSha256": "9cea196c57ebbff8069d6f9992498f9b037cf5cd28366ba0f254e683194d8fcb",
         "animationSha256": "5233da3fe9d1bf54f02c1500ed50a7bc5bd9733f8b8c14eabe9369c474187a44",
-        "modelBytes": 5870,
-        "textureBytes": 21846,
+        "modelBytes": 5862,
+        "textureBytes": 1964,
         "cubeCount": 17,
         "boneCount": 1,
         "geometryHash": "181186c1eaf5cec4"
@@ -569,7 +569,7 @@
       "tag": "FREE",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#BE123C",
       "defaultAccent": "#FDA4AF",
       "defaultSecondary": "#4C0519",
@@ -609,11 +609,11 @@
         "material": "assets/abyss/materials/cosmetics/hat_painter_beret.material.json"
       },
       "integrity": {
-        "modelSha256": "2a73d8626bcdb5f1fa38668cbd9becb3a3ab58381574770d3eb168595661fb72",
-        "textureSha256": "07dc6d4be4d2445320714dd5e4fe39c33e7d8adf9a07dce48146bfe0b4046f89",
+        "modelSha256": "de85f21822e9b2fa29d93ea47629026c02353bcb6052f598a4dd1d2c39d2083c",
+        "textureSha256": "e5e0fdd6b863a3d9a7b9eb3e1f4c675aff408eb72bb009daf9cfa82183925e14",
         "animationSha256": "6774ece65c37dfd1737896db567debdb8fcf782dfdcb2b461eb62b19bc6d1606",
-        "modelBytes": 4504,
-        "textureBytes": 23882,
+        "modelBytes": 4493,
+        "textureBytes": 2317,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "e4d8aef90455d2dc"
@@ -629,7 +629,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#DC2626",
       "defaultAccent": "#FEF3C7",
       "defaultSecondary": "#7F1D1D",
@@ -669,14 +669,14 @@
         "material": "assets/abyss/materials/cosmetics/hat_mushroom_cap.material.json"
       },
       "integrity": {
-        "modelSha256": "e3d0e3fc7345f0de4cebc427fd1a56bf616f3d1a5910cbeec9a0c5120017d6d8",
-        "textureSha256": "26da434dd7442aefb774eef56d8a8f5e3837973ee5f1a4d7da10776c48103f69",
+        "modelSha256": "8f45d65698125d02a3cb7ae84a285ede07b1caae16d5c0fb47a4009493b0c52e",
+        "textureSha256": "a05fc6d5e0c8ebda88e755d883b0deed6685e8f7d9f5945ea11e868f4e91d17c",
         "animationSha256": "f73353db4ec7a142f10def4f905ed9ade7111b0ee185e5ad620d3676cbc847e3",
-        "modelBytes": 5578,
-        "textureBytes": 22821,
-        "cubeCount": 18,
+        "modelBytes": 3499,
+        "textureBytes": 2419,
+        "cubeCount": 11,
         "boneCount": 1,
-        "geometryHash": "d7045047ce40fa12"
+        "geometryHash": "ba0ea33c820beb14"
       }
     },
     {
@@ -689,7 +689,7 @@
       "tag": "FREE",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#0D9488",
       "defaultAccent": "#5EEAD4",
       "defaultSecondary": "#134E4A",
@@ -729,14 +729,14 @@
         "material": "assets/abyss/materials/cosmetics/hat_knit_beanie.material.json"
       },
       "integrity": {
-        "modelSha256": "97627b931566477259ac965a55dc5d48cd8dadab7bb1253704778a08f297a21f",
-        "textureSha256": "c8d88a6ed228e600f31d4b9a74345105bf7bffc48b20a30d037b849bcc650b94",
+        "modelSha256": "695d18ce16eab662722a171f45d71d26be57213213209188c2e5371ad9b2b246",
+        "textureSha256": "e6428e8f7d6fb04a2e2e421de6dd3cf91447511a1acbc700933a2a382611c006",
         "animationSha256": "9aac8467b0d7c0e937ca1c87a8f7e119d9dd7a2ecd5b1095f2e931b05f2a0fb8",
-        "modelBytes": 5859,
-        "textureBytes": 26041,
+        "modelBytes": 5835,
+        "textureBytes": 2474,
         "cubeCount": 19,
         "boneCount": 1,
-        "geometryHash": "ffc9a9fd825b03f7"
+        "geometryHash": "62d5158092c6c025"
       }
     },
     {
@@ -749,7 +749,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#D6C39A",
       "defaultAccent": "#92400E",
       "defaultSecondary": "#5C4033",
@@ -789,11 +789,11 @@
         "material": "assets/abyss/materials/cosmetics/hat_explorer_pith.material.json"
       },
       "integrity": {
-        "modelSha256": "779e20d9c782783fe86021ae686f2c548b0df88a02a22df55b489f1b72192c9b",
-        "textureSha256": "74105e9b8e545765a4f4565a5c2f495af41cb36bf20e13b1019cea5e5338463e",
+        "modelSha256": "7265f576c136b37943930c3dd0168dd8240465a4ebd7fbdb3432233127e1906d",
+        "textureSha256": "7360602b809e6495c9f1b447086491315b5e3a87bd5cc06672bd4afd4c26d7ed",
         "animationSha256": "db28c11f808d241451fee241a111f2181c3d9c0f7f50513676dadcc402833942",
-        "modelBytes": 5305,
-        "textureBytes": 26234,
+        "modelBytes": 5285,
+        "textureBytes": 2232,
         "cubeCount": 17,
         "boneCount": 1,
         "geometryHash": "3d94e01f1022bca2"
@@ -809,7 +809,7 @@
       "tag": "FREE",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#EAB308",
       "defaultAccent": "#DC2626",
       "defaultSecondary": "#854D0E",
@@ -849,14 +849,14 @@
         "material": "assets/abyss/materials/cosmetics/hat_straw_sunhat.material.json"
       },
       "integrity": {
-        "modelSha256": "bb2a6034f3ee89d84daf8b68c8feec04add357f3aa75addea7bb548d06627a32",
-        "textureSha256": "e74107cebffb2199ae16411266f78b246dde625421d65dc5864d27e29d2fd64c",
+        "modelSha256": "7935b35a3c1529baf1d4472a31e96c53e3f41e84d13925621f07f721dad33721",
+        "textureSha256": "7889ef7dd704ea6afb7fe1154a7e4b7970513514645776d3fbd50d7cc79dd9b8",
         "animationSha256": "fb2295fea0ea94fa771ac1ad4e297098776d7a05ade95b3a1abcc5bde08dae74",
-        "modelBytes": 4584,
-        "textureBytes": 24206,
+        "modelBytes": 4565,
+        "textureBytes": 2167,
         "cubeCount": 14,
         "boneCount": 1,
-        "geometryHash": "d95e363167c46901"
+        "geometryHash": "f49a1dfe6099ed26"
       }
     },
     {
@@ -869,7 +869,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#9333EA",
       "defaultAccent": "#22D3EE",
       "defaultSecondary": "#F8FAFC",
@@ -909,11 +909,11 @@
         "material": "assets/abyss/materials/cosmetics/hat_festive_cone.material.json"
       },
       "integrity": {
-        "modelSha256": "cb429e427c64ba8e7cc63a05146f15233e31b6e5c90a213f907cdfb8efa6713f",
-        "textureSha256": "879ae2cd43c1e524dab9928d991769ebf51ded44627a5b21302ef701b99a0cfd",
+        "modelSha256": "1bb395943bcd62e9033908ff5e82eaa89956a87b49cd8d253fc33d70442cc7e1",
+        "textureSha256": "16b4f3f5b6dc74fe881e8f54604802af28fdfeccdad16b938222afc3511f7180",
         "animationSha256": "d2470ef59c3097982f0ad27e1e1f4e1dd866f6d16a1884d28a835846ec714d5a",
-        "modelBytes": 5303,
-        "textureBytes": 28498,
+        "modelBytes": 5300,
+        "textureBytes": 2659,
         "cubeCount": 17,
         "boneCount": 1,
         "geometryHash": "5496bf395f57f398"
@@ -929,7 +929,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#38BDF8",
       "defaultAccent": "#E0F2FE",
       "defaultSecondary": "#0C4A6E",
@@ -949,7 +949,7 @@
       "attachment": "body",
       "pivot": [
         0.0,
-        2.4,
+        2.6,
         2.5
       ],
       "previewCamera": {
@@ -971,14 +971,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_celestial.material.json"
       },
       "integrity": {
-        "modelSha256": "93b0275d6329b8631007580cdd2375c9e83356454e720bc5bf7b81b47046a952",
-        "textureSha256": "39dd71d26630a08e4bc6c4a52409a4b719c35e4d3d457227a49da00b99564763",
+        "modelSha256": "bca0a4c807375cd1e9fecacb78607e0bf6cf9d09ba2e8767ba1bfa0ba5105564",
+        "textureSha256": "14582c685925747d2eb00b665cb74e97a9a21e5b636efa3a43ca5b9cc4923478",
         "animationSha256": "61769c2c2d4d06b0e71f867b3ec94c2c97b7dcbc461b12183c0e9da635cc6a0e",
-        "modelBytes": 11006,
-        "textureBytes": 27659,
-        "cubeCount": 32,
+        "modelBytes": 14587,
+        "textureBytes": 2826,
+        "cubeCount": 42,
         "boneCount": 3,
-        "geometryHash": "fb125434962fb32c"
+        "geometryHash": "a959b03ac90159d6"
       }
     },
     {
@@ -991,7 +991,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#334155",
       "defaultAccent": "#22D3EE",
       "defaultSecondary": "#0F172A",
@@ -1011,7 +1011,7 @@
       "attachment": "body",
       "pivot": [
         0.0,
-        2.4,
+        2.6,
         2.5
       ],
       "previewCamera": {
@@ -1033,14 +1033,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_cyber.material.json"
       },
       "integrity": {
-        "modelSha256": "881f7ae33d2b37d877995edbf20078d0da3c0da681b4e3628a20fdf63579941a",
-        "textureSha256": "4efba7179368976fba9b7ebe4626110cc3a29149939044a25782b6caa5f31cb6",
+        "modelSha256": "b0dfa58e94aac34fbe401f234f1a12da0c9d215d9844bdb3c599894c4fc849dd",
+        "textureSha256": "bbebf2be3442be9f85b60ff5fcee1be3c211c6720d666106d2b08bfa75a47f15",
         "animationSha256": "878ed3a9e1b9283a99a495aff2c67dbd58992fa9a2cdc932e1568f6a69024f31",
-        "modelBytes": 9846,
-        "textureBytes": 27081,
-        "cubeCount": 30,
+        "modelBytes": 8594,
+        "textureBytes": 2591,
+        "cubeCount": 24,
         "boneCount": 3,
-        "geometryHash": "5cd9bfefdae2b3d3"
+        "geometryHash": "7bc5a7c0a1532e24"
       }
     },
     {
@@ -1053,7 +1053,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#1E1B2E",
       "defaultAccent": "#A855F7",
       "defaultSecondary": "#09070F",
@@ -1073,7 +1073,7 @@
       "attachment": "body",
       "pivot": [
         0.0,
-        2.4,
+        2.6,
         2.5
       ],
       "previewCamera": {
@@ -1095,14 +1095,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_dragon.material.json"
       },
       "integrity": {
-        "modelSha256": "cdc155ce6f5d4f50567c8614141dee7ddd0409f3558af8abbd581773b4eedeb0",
-        "textureSha256": "87fdd0fd448f4cb1b74cea9f7c8573365b2c60a6b8189f3f3d5e930fc44fa120",
+        "modelSha256": "9fd75bb4b37c2fc99fa5cf73aafcd57c17ed656f2d5c664a99be1d3befc3cb9e",
+        "textureSha256": "ba0683e4ddb899bc5e3fe3fc4c70c27660f861323021197d4cbf8b7cc494746d",
         "animationSha256": "8d94d7bc3d68a02a6fe6d610a74f136cdd3754a1b3a71025e9b859e799596cbe",
-        "modelBytes": 11650,
-        "textureBytes": 23576,
-        "cubeCount": 34,
+        "modelBytes": 14396,
+        "textureBytes": 2168,
+        "cubeCount": 42,
         "boneCount": 3,
-        "geometryHash": "24d4bf87b07bfe4d"
+        "geometryHash": "287264f91036b942"
       }
     },
     {
@@ -1115,7 +1115,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#F472B6",
       "defaultAccent": "#BAE6FD",
       "defaultSecondary": "#831843",
@@ -1135,7 +1135,7 @@
       "attachment": "body",
       "pivot": [
         0.0,
-        2.4,
+        2.6,
         2.5
       ],
       "previewCamera": {
@@ -1157,14 +1157,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_fairy.material.json"
       },
       "integrity": {
-        "modelSha256": "c7014ebcb6ad120cba8716f1539bc8d37a029574335d510ef5f1316c1cd9ea40",
-        "textureSha256": "fb223bd98db81ded39549cf7c8132cc1308ef3fbf6f6cce19b18792fb76b4f1e",
+        "modelSha256": "c46d7971aa9e9f4b74cbbb69e8dd94708c0f3ae17207cc555a87b80275c96c28",
+        "textureSha256": "e09253cd1ba915b99ef89ce785fde90fabb1fa4d5556fc1825de9284c0083718",
         "animationSha256": "450fca917b2907eb78230cc0260e60e4d9485f7352a34da1ad72cd7c8db70a56",
-        "modelBytes": 9345,
-        "textureBytes": 26092,
-        "cubeCount": 28,
+        "modelBytes": 8421,
+        "textureBytes": 3859,
+        "cubeCount": 24,
         "boneCount": 3,
-        "geometryHash": "f0554a6a23410cc9"
+        "geometryHash": "716482a44b3c67eb"
       }
     },
     {
@@ -1177,7 +1177,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#EA580C",
       "defaultAccent": "#FDE047",
       "defaultSecondary": "#7C2D12",
@@ -1197,7 +1197,7 @@
       "attachment": "body",
       "pivot": [
         0.0,
-        2.4,
+        2.6,
         2.5
       ],
       "previewCamera": {
@@ -1219,14 +1219,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_phoenix_plume.material.json"
       },
       "integrity": {
-        "modelSha256": "eb4b210c8c65e0b6788c01635e8abf397e9b2c6508de3c5039a0583cc43e7331",
-        "textureSha256": "69becf4bb265c904bbea7076f2dc4d701010a904da5c15a8755062fb338d792a",
+        "modelSha256": "4d20e1a06f9a346b300290bb00790ff3417e6212df03cb9e76ff06833798b916",
+        "textureSha256": "b4dcccb9f0cf1807a12bf9de8deff0cec9cab2a9d44a725bbf8a0dbcbafd1f1b",
         "animationSha256": "7a1a30734617b95bf7935ce47d42b8295ffa45b57934bedebdc8f0f0e3b6bef4",
-        "modelBytes": 10397,
-        "textureBytes": 29414,
-        "cubeCount": 30,
+        "modelBytes": 14774,
+        "textureBytes": 2705,
+        "cubeCount": 42,
         "boneCount": 3,
-        "geometryHash": "c560598add889230"
+        "geometryHash": "4b735a53d207dcff"
       }
     },
     {
@@ -1239,7 +1239,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#06B6D4",
       "defaultAccent": "#C4B5FD",
       "defaultSecondary": "#1E293B",
@@ -1259,7 +1259,7 @@
       "attachment": "body",
       "pivot": [
         0.0,
-        2.4,
+        2.6,
         2.5
       ],
       "previewCamera": {
@@ -1281,14 +1281,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_crystal_seraph.material.json"
       },
       "integrity": {
-        "modelSha256": "eed0cc61304b1bffcb0b939b0b403d62fb5765a5ed5508a318e20ec813341772",
-        "textureSha256": "3f862d5154bccb53d2d38239a965ed3908e2460fd163221ad5151a42986f2e30",
+        "modelSha256": "855d3d11cc12ac18d3625b22ab24c05ac81669b1a5188f26afc588ae7ec52360",
+        "textureSha256": "8515d3f1f0df036f25610b6df379d711cc60250934d1e4a666bd42546a4c23f8",
         "animationSha256": "cd074473dd907749881bf8da4d5efc0540cbe76869fe6af76a82bf5b8ce0d1f2",
-        "modelBytes": 9559,
-        "textureBytes": 26278,
-        "cubeCount": 28,
+        "modelBytes": 10608,
+        "textureBytes": 3361,
+        "cubeCount": 30,
         "boneCount": 3,
-        "geometryHash": "fc063555f03b88d6"
+        "geometryHash": "f94cce9879bb3872"
       }
     },
     {
@@ -1301,7 +1301,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#B45309",
       "defaultAccent": "#FCD34D",
       "defaultSecondary": "#451A03",
@@ -1321,7 +1321,7 @@
       "attachment": "body",
       "pivot": [
         0.0,
-        2.4,
+        2.6,
         2.5
       ],
       "previewCamera": {
@@ -1343,14 +1343,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_steampunk_brass.material.json"
       },
       "integrity": {
-        "modelSha256": "8c0c7da1155213dc59348a0e8778eaf0786580f01d6b75fc7f21ab9336e32fb7",
-        "textureSha256": "c0e6956f19bb381f2d3c68dc7d20073b877ae4d0034f5e3b884ad4e2f5cbf883",
+        "modelSha256": "f19234324fb64be64073050ef3d846228a83b8959fc2bd776653aefded3d41df",
+        "textureSha256": "f6691b9cf02ca54383e42112e9bf805f7d507544ceb12bb7ae89fdb9832fbb33",
         "animationSha256": "38ba600f4ba9c9fab4d1a2a6c59376cf28c13c9b48d23cd0d889dec02e117a20",
-        "modelBytes": 13642,
-        "textureBytes": 28799,
-        "cubeCount": 40,
+        "modelBytes": 10439,
+        "textureBytes": 2618,
+        "cubeCount": 30,
         "boneCount": 3,
-        "geometryHash": "e9fbdcec9549150a"
+        "geometryHash": "f1e2baee2c399e2c"
       }
     },
     {
@@ -1363,7 +1363,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#312E81",
       "defaultAccent": "#818CF8",
       "defaultSecondary": "#0F0D2E",
@@ -1383,7 +1383,7 @@
       "attachment": "body",
       "pivot": [
         0.0,
-        2.4,
+        2.6,
         2.5
       ],
       "previewCamera": {
@@ -1405,14 +1405,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_void_moth.material.json"
       },
       "integrity": {
-        "modelSha256": "e2341d5b2827581565e9a7d4cca925c3917ec8fac6149a536c9bdd613100a38f",
-        "textureSha256": "034fdb0b3088684e4291cbf0843686214750b4cc6a72c047dc03041de8389944",
+        "modelSha256": "c26e0f7df3507a61b4b2ac61f429a7bd3e167b0fe551a98306fd769184af955b",
+        "textureSha256": "fd5581f56407324e621c7374d100f177b9e28b9bfdd1310eb4e9457094cf1255",
         "animationSha256": "8fadef51591cc80b75816a4dd1b72757a64dc8bb21ff4f93d0681f1d056ead35",
-        "modelBytes": 9867,
-        "textureBytes": 23565,
-        "cubeCount": 30,
+        "modelBytes": 8392,
+        "textureBytes": 2157,
+        "cubeCount": 24,
         "boneCount": 3,
-        "geometryHash": "91758010862a0cb5"
+        "geometryHash": "a4eec231353eb1aa"
       }
     },
     {
@@ -1425,7 +1425,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#7DD3FC",
       "defaultAccent": "#F0F9FF",
       "defaultSecondary": "#0369A1",
@@ -1445,7 +1445,7 @@
       "attachment": "body",
       "pivot": [
         0.0,
-        2.4,
+        2.6,
         2.5
       ],
       "previewCamera": {
@@ -1467,14 +1467,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_ice_glass.material.json"
       },
       "integrity": {
-        "modelSha256": "1d8100015173626d18557efd70c2e249436bc95b0923f8beeb829b4ab748244e",
-        "textureSha256": "a3497c4fad2f6012bb3b70200d6acdd47bc4e5f5d25c5b39e868f1c44927ae83",
+        "modelSha256": "d6d569d83b8cfd006477c6846d5285f5b3104fdb93f6e68da19ce4a64ea60c8d",
+        "textureSha256": "2257f5782c127c259f3d8745b73791f4da836ff2aee0e88737564b64dca563c5",
         "animationSha256": "799a14b9ba549e5a80ac0799d9492790a56879cb1c6b349891899c7489bba534",
-        "modelBytes": 9608,
-        "textureBytes": 23779,
-        "cubeCount": 28,
+        "modelBytes": 12014,
+        "textureBytes": 3680,
+        "cubeCount": 34,
         "boneCount": 3,
-        "geometryHash": "f47fb42a8c39c9a7"
+        "geometryHash": "577d6655b1fb760c"
       }
     },
     {
@@ -1487,7 +1487,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#475569",
       "defaultAccent": "#38BDF8",
       "defaultSecondary": "#1E293B",
@@ -1507,7 +1507,7 @@
       "attachment": "body",
       "pivot": [
         0.0,
-        2.4,
+        2.6,
         2.5
       ],
       "previewCamera": {
@@ -1529,14 +1529,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_mech_blade.material.json"
       },
       "integrity": {
-        "modelSha256": "749c5f656af5f680b67011bdbdfde4b542b00802333a03f1c5cb192ed6555033",
-        "textureSha256": "3b1e49a4cf43c6ce207062f4a3b10cd660ceb78e6f74f09c97be7fe87d6fff09",
+        "modelSha256": "1142dc0d0d2c88542ed78b5789fd3296931a24e59ec0e6e8468b4589d88e4ca6",
+        "textureSha256": "5f08fd2a9f38d6a546c644bd6135b68ca1bf59e6fc91fcc4a5fd9e8b0fbcd392",
         "animationSha256": "8dd81a6761ef9c212de9c2bba78e9416ca2e15947dca9f8147d364f531563e28",
-        "modelBytes": 8878,
-        "textureBytes": 28059,
-        "cubeCount": 26,
+        "modelBytes": 7161,
+        "textureBytes": 2495,
+        "cubeCount": 20,
         "boneCount": 3,
-        "geometryHash": "75301795e9df23b2"
+        "geometryHash": "2f4334ed62696f98"
       }
     },
     {
@@ -1549,7 +1549,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#F9A8D4",
       "defaultAccent": "#FCE7F3",
       "defaultSecondary": "#831843",
@@ -1569,7 +1569,7 @@
       "attachment": "body",
       "pivot": [
         0.0,
-        2.4,
+        2.6,
         2.5
       ],
       "previewCamera": {
@@ -1591,14 +1591,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_sakura_petal.material.json"
       },
       "integrity": {
-        "modelSha256": "22bd49c3badc6ca6ed063bc6fd948d3eb6a977ae8c6d9ab259770d7fab868e69",
-        "textureSha256": "5ea8c7be4ec656e939f7fac4bf09b6c707f3e95dfaeb9c3af91d32e5805e6ddc",
+        "modelSha256": "70038fac4e2f886e3606b4de23c58dab02c9ffcfe0c42b2bc78903d0ce329af7",
+        "textureSha256": "8211ee8e06c49480fd0923ef0649491d4a0f178222382ae38de496b46fcff28a",
         "animationSha256": "cae974f3ee7872c5bb05218e9ab2df9756a56b4a9c56356936afd88a4bc1caa4",
-        "modelBytes": 8919,
-        "textureBytes": 26860,
-        "cubeCount": 26,
+        "modelBytes": 11146,
+        "textureBytes": 2954,
+        "cubeCount": 32,
         "boneCount": 3,
-        "geometryHash": "c98609face98a30e"
+        "geometryHash": "ddb9e3b7b0ad5b82"
       }
     },
     {
@@ -1611,7 +1611,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#27272A",
       "defaultAccent": "#52525B",
       "defaultSecondary": "#09090B",
@@ -1631,7 +1631,7 @@
       "attachment": "body",
       "pivot": [
         0.0,
-        2.4,
+        2.6,
         2.5
       ],
       "previewCamera": {
@@ -1653,14 +1653,14 @@
         "material": "assets/abyss/materials/cosmetics/wings_shadow_bat.material.json"
       },
       "integrity": {
-        "modelSha256": "3806f0161f1f444dc0d797ed6c7e680f25aabecc0a13a8febbde627db09d52cb",
-        "textureSha256": "52ccf9e32ad2dc16bb215f1f5c2100507a27058e4447ae2247d6e983736b211e",
+        "modelSha256": "4716c38dc840dec5c2795d74fd3266a1973a63c3cc133e551de2e3b748febb67",
+        "textureSha256": "884f49848a5052f17496b6be532666da78aaeb04d20ef5dfeee193c08fabeffc",
         "animationSha256": "68e5adfaf11035be5bb57f600ef8d19a5619f2159ec0e12393d93729064715d2",
-        "modelBytes": 10173,
-        "textureBytes": 17989,
-        "cubeCount": 30,
+        "modelBytes": 12593,
+        "textureBytes": 2075,
+        "cubeCount": 36,
         "boneCount": 3,
-        "geometryHash": "2fd2d1a43bf4bdac"
+        "geometryHash": "854c9a5252acdce2"
       }
     },
     {
@@ -1673,7 +1673,7 @@
       "tag": "FREE",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#92400E",
       "defaultAccent": "#F59E0B",
       "defaultSecondary": "#451A03",
@@ -1713,11 +1713,11 @@
         "material": "assets/abyss/materials/cosmetics/back_backpack.material.json"
       },
       "integrity": {
-        "modelSha256": "93129669d209a662448b7067566c645170243db2322fd82f0f180f0c0985360e",
-        "textureSha256": "373ee70fc462d2199303b35bc6d4f85ac674da18b2e1d1e5db6d39f2b7822de4",
+        "modelSha256": "902a9489587e994bcee97280f125d5fbfdabdc47a1ce77cfce620bcdd4f3deaa",
+        "textureSha256": "fbac60782b0e004b8ccb24d14c442fe98d778fadfc501b8a4616ed5c10df0b6a",
         "animationSha256": "9abea86f93b6d1132da02214dcf64117a8dc2b30191ebf310f591f149ba1fc75",
-        "modelBytes": 9671,
-        "textureBytes": 24646,
+        "modelBytes": 9647,
+        "textureBytes": 2174,
         "cubeCount": 32,
         "boneCount": 1,
         "geometryHash": "646e143d8edc2dc6"
@@ -1733,7 +1733,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#1F2937",
       "defaultAccent": "#E2E8F0",
       "defaultSecondary": "#111827",
@@ -1773,11 +1773,11 @@
         "material": "assets/abyss/materials/cosmetics/back_katana.material.json"
       },
       "integrity": {
-        "modelSha256": "7aa42024cda97b331304ebd29a40b66838414fd38c596766b0f526697aafc6a8",
-        "textureSha256": "85a947a0d51da6399aceabaecff918038fa034610fc1d84c322754a6e897d0a1",
+        "modelSha256": "07610d20a586c63ce0195b4162b74aaaf82d2af208fb2a71698ff1e7cebe94dd",
+        "textureSha256": "dc85539f081a78e1bc3006ec0c3b2b4e02099e5f6ba736b250d66b03e192c1e9",
         "animationSha256": "a454b132c7de4d55cf86586068fa3c80de42ae2035d01a44546e94b7f6ee1703",
-        "modelBytes": 10994,
-        "textureBytes": 23976,
+        "modelBytes": 10953,
+        "textureBytes": 2467,
         "cubeCount": 33,
         "boneCount": 1,
         "geometryHash": "c5e580c8365327b1"
@@ -1793,7 +1793,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#374151",
       "defaultAccent": "#38BDF8",
       "defaultSecondary": "#111827",
@@ -1835,11 +1835,11 @@
         "material": "assets/abyss/materials/cosmetics/back_jetpack.material.json"
       },
       "integrity": {
-        "modelSha256": "abc2f84c57021f41c4c15abadc9a8ad3ca3d32bb72df3e4b6f0cbc1ae41e5070",
-        "textureSha256": "7e248bcce92a086f787d8d7d0bbf4a4f7fe4b240cbba15de0dae984e6e55f7ba",
+        "modelSha256": "795f6902e5440211c7024831b85996c947e3da35594481eb703845de75df1db0",
+        "textureSha256": "1f028b634284e96b4546b5181dfc2a808058b1a25fabd69d5c8f2beb5c42ede3",
         "animationSha256": "134e6750ec20a58253c78f93998afee7857cc1e80bb32c0c12077acaa48ced39",
-        "modelBytes": 9863,
-        "textureBytes": 26741,
+        "modelBytes": 9835,
+        "textureBytes": 2557,
         "cubeCount": 32,
         "boneCount": 1,
         "geometryHash": "4bc4f56dda168225"
@@ -1855,7 +1855,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#1D4ED8",
       "defaultAccent": "#FBBF24",
       "defaultSecondary": "#1E293B",
@@ -1895,11 +1895,11 @@
         "material": "assets/abyss/materials/cosmetics/back_kite_shield.material.json"
       },
       "integrity": {
-        "modelSha256": "0031e45454ec1ec512ac99ccd02ba52f4235c3bcf7487004c11d9867f108cde2",
-        "textureSha256": "568986effc4ca2aaf1f831d1e1f199d4d6c7a944b127f7e5009a2569e1e36562",
+        "modelSha256": "3be216c11cca85a78e473609a9e10dffe61ae34ebae5a079e6eef13bff767e65",
+        "textureSha256": "815fdefb4d55d5b2f1634a989ce0a655e52aa82f88481289b72d9a8b5229ad7a",
         "animationSha256": "3c172a0bb87ad4d9eaf0e086abe7c3d0f2169cd400ee470a4e617dce15ecac4f",
-        "modelBytes": 8214,
-        "textureBytes": 29597,
+        "modelBytes": 8191,
+        "textureBytes": 2639,
         "cubeCount": 27,
         "boneCount": 1,
         "geometryHash": "d98ff9ba0a23bdf7"
@@ -1915,7 +1915,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#64748B",
       "defaultAccent": "#38BDF8",
       "defaultSecondary": "#422006",
@@ -1955,11 +1955,11 @@
         "material": "assets/abyss/materials/cosmetics/back_warhammer.material.json"
       },
       "integrity": {
-        "modelSha256": "5576da51ee36c3d99e6d0c56ef0257c64bf24059c80e94df23e657e570d937f1",
-        "textureSha256": "4dfb0561d4286fabded48629f3a93600cd6dc875e9dbb0fb9a4661c1b44ac921",
+        "modelSha256": "1038a45ed15394ae07a7904e9c8e3bfdc38f96d5acedcbafca725606347e5ce2",
+        "textureSha256": "db7ef0021c4037313d01c8d90ff19e92f6172884a63ea44b9dd6399418359601",
         "animationSha256": "94a84626cc1d5c36faf48d26b9b979a89ae57ddcea92ec0b49a43c38f2332e10",
-        "modelBytes": 5742,
-        "textureBytes": 28011,
+        "modelBytes": 5724,
+        "textureBytes": 2901,
         "cubeCount": 16,
         "boneCount": 1,
         "geometryHash": "988fbc516e601755"
@@ -1975,7 +1975,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#4C1D95",
       "defaultAccent": "#C084FC",
       "defaultSecondary": "#3B0764",
@@ -2015,11 +2015,11 @@
         "material": "assets/abyss/materials/cosmetics/back_arcane_staff.material.json"
       },
       "integrity": {
-        "modelSha256": "f617bfcfdb35836b003dc1664a5cd33237725b5a275a862c0818e9f47212c588",
-        "textureSha256": "cab17a59a5868e54fa7862b65384b0802d92999e3e933c938b637ec1dadf5b26",
+        "modelSha256": "726823d5f55c7efb7fdae69d5699e721facc8123550788986908810f83f6f42a",
+        "textureSha256": "9749b7b5b0e97898bdabb73193c0d46de81018fa8ceb918b73beda1907e74b26",
         "animationSha256": "657aad79c3160c24c5af21815dcb00202839606b4a09e60cd381ae6d5c97e876",
-        "modelBytes": 5070,
-        "textureBytes": 24230,
+        "modelBytes": 5058,
+        "textureBytes": 2252,
         "cubeCount": 14,
         "boneCount": 1,
         "geometryHash": "c7527071356bbdd5"
@@ -2035,7 +2035,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#78350F",
       "defaultAccent": "#A3E635",
       "defaultSecondary": "#292524",
@@ -2075,11 +2075,11 @@
         "material": "assets/abyss/materials/cosmetics/back_quiver_bow.material.json"
       },
       "integrity": {
-        "modelSha256": "68dd9d6899dbb8aa61ea80fab71b3b2272fa3163ae6d18c437bba2b52c8e7281",
-        "textureSha256": "8485fbad98e8b289fe9041add06db9e1c096cb6870ff73b811def8fdbfe37fea",
+        "modelSha256": "a838c3c9174743dd145f92b7f3cdbee4eaebc4736d22ed33b61a08df72a75eb5",
+        "textureSha256": "043208d32172706f79070089c123c4f94015e32acfe93bcde4d8f6ecf65cde70",
         "animationSha256": "a4c24323248fe0f49e2547b0128c5215eaac9335700555c4c455ea6e4c98760f",
-        "modelBytes": 8693,
-        "textureBytes": 23776,
+        "modelBytes": 8668,
+        "textureBytes": 2032,
         "cubeCount": 26,
         "boneCount": 1,
         "geometryHash": "02dde500acd1d018"
@@ -2095,7 +2095,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#B45309",
       "defaultAccent": "#FDE68A",
       "defaultSecondary": "#451A03",
@@ -2135,14 +2135,14 @@
         "material": "assets/abyss/materials/cosmetics/back_clockwork_pack.material.json"
       },
       "integrity": {
-        "modelSha256": "d4e4fd64134a5881075a27807718f1b4fd0c95964a11b6540ee9c556142c0837",
-        "textureSha256": "de7b934d381bbca14ddaa21b99422a4e152606d27bfa5b3afc5eae33194b2b76",
+        "modelSha256": "9c40cfaac0de0596ab7b527f0c333a6948fbfe8008f46f7de4106fdf14b28b38",
+        "textureSha256": "f82658c8b618eba6d3a4747b3154ea0a62daf41e234c995899fa6c67fe89ba17",
         "animationSha256": "fd72e9a49b46e97f484e2dd88603d0942e2043c2728e5faf9bcb3d11cfc47b97",
-        "modelBytes": 12900,
-        "textureBytes": 28247,
+        "modelBytes": 12843,
+        "textureBytes": 2727,
         "cubeCount": 40,
         "boneCount": 1,
-        "geometryHash": "06385b8933f98314"
+        "geometryHash": "3a101825099b7540"
       }
     },
     {
@@ -2155,7 +2155,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#334155",
       "defaultAccent": "#FBBF24",
       "defaultSecondary": "#1E293B",
@@ -2196,11 +2196,11 @@
         "material": "assets/abyss/materials/cosmetics/back_lantern_rack.material.json"
       },
       "integrity": {
-        "modelSha256": "801b634895c54973b5908f1db4eae3851d51cad68b993ff948fa04184aadea7a",
-        "textureSha256": "0ce7371686a0ddadfb91ac85f56a1cfd5da523bd82c9ecb5d03d2b1ee6535a4f",
+        "modelSha256": "2781d5d3f09b9ff06f4f2089bd3437d4f93bc01792e8350294613bf04be99ce6",
+        "textureSha256": "2854b771f096c10c10e3452928d0afb9d96f244c58bd6e09526ea27aa692b167",
         "animationSha256": "68471aba8b1dc982f37a0dc365c9483323a02ba5540aca0cc55eb26c72879153",
-        "modelBytes": 8189,
-        "textureBytes": 27666,
+        "modelBytes": 8174,
+        "textureBytes": 2466,
         "cubeCount": 27,
         "boneCount": 1,
         "geometryHash": "a3f43189caaaabbf"
@@ -2216,7 +2216,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#0EA5E9",
       "defaultAccent": "#E0F2FE",
       "defaultSecondary": "#1E293B",
@@ -2256,14 +2256,14 @@
         "material": "assets/abyss/materials/cosmetics/back_frost_greatsword.material.json"
       },
       "integrity": {
-        "modelSha256": "abdfdf15bb60fd1caf0a7bb9ba9830a14beae835c9e367779b71cfa1bced9911",
-        "textureSha256": "6e45babbedd30e140f69ff46b2eae65a14bd0d989cf577f0b06cb7046abac520",
+        "modelSha256": "7a24507d4e2aea0a7eb634538c0cd16a7a97ea7b6e14d8b5b491f5f54963ed2f",
+        "textureSha256": "a52a5905598fcfa94396021592b877a1c64868c5ba95117f3389453f0fdb6dd6",
         "animationSha256": "79575dd9c6a7512975773fa997d7915ad33440c79bbc187959ce71f0cf2db3aa",
-        "modelBytes": 5448,
-        "textureBytes": 23947,
+        "modelBytes": 5442,
+        "textureBytes": 3108,
         "cubeCount": 15,
         "boneCount": 1,
-        "geometryHash": "d31c2c4ed9bec4b4"
+        "geometryHash": "ff7d8486e6302b25"
       }
     },
     {
@@ -2276,7 +2276,7 @@
       "tag": "FREE",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#15803D",
       "defaultAccent": "#84CC16",
       "defaultSecondary": "#78350F",
@@ -2316,11 +2316,11 @@
         "material": "assets/abyss/materials/cosmetics/back_turtle_shell.material.json"
       },
       "integrity": {
-        "modelSha256": "1fde1a388e3507c3a1985cc9eaf66a925e493d04645ff3e6e2bcc33947d0fc70",
-        "textureSha256": "39bead7000fbe600924ee46a892614e454cf76caf4f967a654e9e81df62bbc34",
+        "modelSha256": "609e34bbd1d9b36b71bb03560cfbacb41c9f748677cfcc34c15a17e54dcd5699",
+        "textureSha256": "d9a8fd62bf74a7b92da5647faaa9b09eabfcb9a587ed5cd06656f193119efbef",
         "animationSha256": "bfa3dd62e6e2420475328757383cd937eb6eebd136612105fd6bb281f45b55a0",
-        "modelBytes": 7320,
-        "textureBytes": 28375,
+        "modelBytes": 7304,
+        "textureBytes": 2602,
         "cubeCount": 24,
         "boneCount": 1,
         "geometryHash": "47371dc075b32966"
@@ -2336,7 +2336,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#1E293B",
       "defaultAccent": "#22D3EE",
       "defaultSecondary": "#0F172A",
@@ -2378,11 +2378,11 @@
         "material": "assets/abyss/materials/cosmetics/back_crystal_reactor.material.json"
       },
       "integrity": {
-        "modelSha256": "c5f70b41b4d5a08c6f577ae50a5f9f5fd93f580a578347dd34ecdf41af1e02d5",
-        "textureSha256": "b3f5868d71fb6345f87fd58494bfa311cbde97354eb58875088266849273f4b3",
+        "modelSha256": "2fa12eaa489439474fe73208e9d9de8b5110bc6475d7b990cead00b536eb644a",
+        "textureSha256": "35a362a07403ffdf862a5369c4457d5923a0be6d38941d64484f5e0da3d5afc8",
         "animationSha256": "4305d37992246a2e79a0c8828cc9832b299d0de9fb50f172b3f0414ddab7b2fd",
-        "modelBytes": 8195,
-        "textureBytes": 26365,
+        "modelBytes": 8181,
+        "textureBytes": 2713,
         "cubeCount": 27,
         "boneCount": 1,
         "geometryHash": "e736e3260a3fc827"
@@ -2398,7 +2398,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#1E293B",
       "defaultAccent": "#38BDF8",
       "defaultSecondary": "#0F172A",
@@ -2440,14 +2440,14 @@
         "material": "assets/abyss/materials/cosmetics/pet_star_drone.material.json"
       },
       "integrity": {
-        "modelSha256": "694b9de54a8d1e1a074214fbb8c5271b0acd1043b543bc3d628c2f48315bfdff",
-        "textureSha256": "c00232450e7b6a08423e3acecaa9c01d94b214db43db4aeac2df532a788edf5e",
+        "modelSha256": "763fc7afdc60c698d9cb40e3650e7d2e62aea579ffaee40bbe48957ee4a5b563",
+        "textureSha256": "cb141d971080fc5cd2083768c42f9acc066de690704f62fdb5e92a00ce826c05",
         "animationSha256": "cd6e18fc7544d76df9620fb24f5d3aef1215906502b514df44914c3dbab14fb9",
-        "modelBytes": 6634,
-        "textureBytes": 26576,
+        "modelBytes": 6616,
+        "textureBytes": 2337,
         "cubeCount": 21,
         "boneCount": 4,
-        "geometryHash": "180cc31293e5e3df"
+        "geometryHash": "9f37ef5971e181c6"
       }
     },
     {
@@ -2460,7 +2460,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#FACC15",
       "defaultAccent": "#F97316",
       "defaultSecondary": "#111827",
@@ -2502,14 +2502,14 @@
         "material": "assets/abyss/materials/cosmetics/pet_mini_chick.material.json"
       },
       "integrity": {
-        "modelSha256": "91ce22380d35a8663fd5b1d58e12026ae223d405d25fa921561f0d75a86dfe8c",
-        "textureSha256": "02d3bd9b1eee631e46457ea4a830d3fc423668aa3a29faa7dbb418b5124debb1",
+        "modelSha256": "3eee43232ec4a4de8e00aaa6f22a356a59a427b9fa7d6d24ccd0d79248e30a20",
+        "textureSha256": "df4bd2c5e9b421e6de0e248ac2b5017518757070e9bc4c6378394866a7ecdae6",
         "animationSha256": "a093c80fef056ced80cec306dbd17e67f923d66776fcc6c252c54d4a9eab4abb",
-        "modelBytes": 7078,
-        "textureBytes": 25073,
+        "modelBytes": 7061,
+        "textureBytes": 2212,
         "cubeCount": 22,
         "boneCount": 6,
-        "geometryHash": "54790b424d12bfa5"
+        "geometryHash": "e105cae9e0778262"
       }
     },
     {
@@ -2522,7 +2522,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#7E22CE",
       "defaultAccent": "#E879F9",
       "defaultSecondary": "#3B0764",
@@ -2564,14 +2564,14 @@
         "material": "assets/abyss/materials/cosmetics/pet_void_slime.material.json"
       },
       "integrity": {
-        "modelSha256": "69f13a269edf808f4aba81f423bb901e1d8c1054b8ab3a707ae9ee6a2ca03c36",
-        "textureSha256": "82600bc0dc46a078dce06b665f28755f394a1949cd978aaf024200956369dfc5",
+        "modelSha256": "e9784dd9971e0aec68e5fe1e4aaa5eb64be8838cea0dc4e65de32340388fb63c",
+        "textureSha256": "493cb95918ee2eb02d6523366568b4b57585b0236023f6d52c1164161b83913b",
         "animationSha256": "617e1b8c41aa2f5f9d7a6178ffdec052110adab64e4b1ee2efc05e9e5aa211be",
-        "modelBytes": 4179,
-        "textureBytes": 27760,
+        "modelBytes": 4162,
+        "textureBytes": 3530,
         "cubeCount": 13,
         "boneCount": 1,
-        "geometryHash": "a3de6d777a8ac1fd"
+        "geometryHash": "c00306e1a8ca695b"
       }
     },
     {
@@ -2584,7 +2584,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#EA580C",
       "defaultAccent": "#FFF7ED",
       "defaultSecondary": "#1C1917",
@@ -2626,14 +2626,14 @@
         "material": "assets/abyss/materials/cosmetics/pet_fox_kit.material.json"
       },
       "integrity": {
-        "modelSha256": "2f098e4ca751713ae8f1fa4dab8735dc735a48620d7943cd4b25c047458fcd88",
-        "textureSha256": "287728e395126daff365518646a69ba08cf38caf95cb08f5f7096cf30bb1e1f1",
+        "modelSha256": "79cb6532335aae7bcfb3c15e82f2e46f8d3b1eeebe964f05d9ae78b67205f84e",
+        "textureSha256": "7df3cffa8a301d12e3b5abc8834e59131bf1056014e499f7322161618865ed43",
         "animationSha256": "5eda89fb76a388bd8d323c9b47fb8464d1035668b860621fc40dd3bce8c73f52",
-        "modelBytes": 9378,
-        "textureBytes": 20726,
+        "modelBytes": 9356,
+        "textureBytes": 2144,
         "cubeCount": 30,
         "boneCount": 6,
-        "geometryHash": "f95a0fd4995d5010"
+        "geometryHash": "bec56e3228701fdd"
       }
     },
     {
@@ -2646,7 +2646,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#991B1B",
       "defaultAccent": "#F59E0B",
       "defaultSecondary": "#450A0A",
@@ -2688,11 +2688,11 @@
         "material": "assets/abyss/materials/cosmetics/pet_baby_dragon.material.json"
       },
       "integrity": {
-        "modelSha256": "97607f0ae52f18eca4137f59e6e87dd9ee8e8d544a115e4df934b90ea15d2061",
-        "textureSha256": "1d4caccea47f1fcc58a3c441856dd594fa82c60e0fbc9a439547d32dd3100d4d",
+        "modelSha256": "ec8feb3cfce44b72042a7b5106a2ea090fa2e6d340dc97ac6b3173e3b78e0af2",
+        "textureSha256": "ab550774ca507766a37ad4198a50b102efb3fdee2987b0e181e8c5c135e165f5",
         "animationSha256": "87e60afe97949d207fca6e00725aaa79589350b9111c408da4bc6171b68936ac",
-        "modelBytes": 9970,
-        "textureBytes": 25916,
+        "modelBytes": 9954,
+        "textureBytes": 2433,
         "cubeCount": 30,
         "boneCount": 8,
         "geometryHash": "ff18c62daf09cefa"
@@ -2708,7 +2708,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#F1F5F9",
       "defaultAccent": "#CBD5E1",
       "defaultSecondary": "#334155",
@@ -2750,14 +2750,14 @@
         "material": "assets/abyss/materials/cosmetics/pet_snowy_owl.material.json"
       },
       "integrity": {
-        "modelSha256": "8730a0905b35733d3de373f01e5a6077ec66d3374f482f99f530d2769a0b7a8e",
-        "textureSha256": "905bd5f94a35b48d0f24e265c884bdc6a4cf255e7a1ce11a08906285148bf70f",
+        "modelSha256": "4a22ac8dbcc2e23fa164efa1b405f97bfd595e3ca8006af5103bca8667c69747",
+        "textureSha256": "ce2ecbc4565f0c4fa978fccd335c185a9e2efb288df166c2db9606b482911dfa",
         "animationSha256": "b9c256df390230380a3a92998e670802c0c5fb43d9217274c50612cd816d8658",
-        "modelBytes": 6612,
-        "textureBytes": 25278,
+        "modelBytes": 6588,
+        "textureBytes": 2841,
         "cubeCount": 20,
         "boneCount": 6,
-        "geometryHash": "c3a0831ee865669b"
+        "geometryHash": "5cd457ab26073e4e"
       }
     },
     {
@@ -2770,7 +2770,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#F9A8D4",
       "defaultAccent": "#F43F5E",
       "defaultSecondary": "#4C0519",
@@ -2812,14 +2812,14 @@
         "material": "assets/abyss/materials/cosmetics/pet_mini_axolotl.material.json"
       },
       "integrity": {
-        "modelSha256": "1d12631676a851cad9452066d1142753354d171d09714f9831173b093f07fdfb",
-        "textureSha256": "2affcd757a428868567ec1faca66daa38569e0168b1c2c7c3cd26b01c9c88200",
+        "modelSha256": "49be6037db202d449a815671600d9072a6d7267932e43fd5d914a522cd860486",
+        "textureSha256": "12f7c7aaac580499cd76a8e245d0df5c59693c43762a1dc45e0f84e02e14e2ed",
         "animationSha256": "1d8a685a234be0bdcc83587e2bc005f7a096a536d9e4e33c73be3d931a05bb42",
-        "modelBytes": 7273,
-        "textureBytes": 25835,
+        "modelBytes": 7249,
+        "textureBytes": 2455,
         "cubeCount": 22,
         "boneCount": 6,
-        "geometryHash": "5f88faf7855fb6aa"
+        "geometryHash": "d85e17667d014a66"
       }
     },
     {
@@ -2832,7 +2832,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#C2410C",
       "defaultAccent": "#FEF3C7",
       "defaultSecondary": "#292524",
@@ -2874,14 +2874,14 @@
         "material": "assets/abyss/materials/cosmetics/pet_red_panda.material.json"
       },
       "integrity": {
-        "modelSha256": "5461da19931cbb52c301355fb15432475da2198fe2a23f47fe1120db087c33c3",
-        "textureSha256": "efc9fb27a29f32f5d6a5730a02f1025cd5ee683699787ef892e3c35108fc71b0",
+        "modelSha256": "0c692edb8548cedc5759690eabeed47e1daa087bf651412c041353acc142fb6a",
+        "textureSha256": "4779b1c343edd45ce49563caf45c6a9aa43a90ea77205cf1303f2267be193c4d",
         "animationSha256": "293f968506b3d14c53a0652910714b821fc4032908b8c506b0a5b3750b4aff3f",
-        "modelBytes": 7043,
-        "textureBytes": 22831,
+        "modelBytes": 7005,
+        "textureBytes": 2244,
         "cubeCount": 22,
         "boneCount": 6,
-        "geometryHash": "d12edeb3a76e39c5"
+        "geometryHash": "12eed2e36c5be63e"
       }
     },
     {
@@ -2894,7 +2894,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#DC2626",
       "defaultAccent": "#FBBF24",
       "defaultSecondary": "#334155",
@@ -2936,11 +2936,11 @@
         "material": "assets/abyss/materials/cosmetics/pet_robo_crab.material.json"
       },
       "integrity": {
-        "modelSha256": "6d2dfc9a1c912b5b04b9fc2ac38e9fbd4e26519111468e82fb56cdaf2d98ae76",
-        "textureSha256": "e37ea84fdc49e5b46217df790658c070e3a09f7e95baeabb3fda179f8ce87516",
+        "modelSha256": "0fad47c56b8215db9465ccc17837704a971a6d35702c13db8f057aaf2979b1f3",
+        "textureSha256": "54c421b99fffaae64f6eb5d53c91dd6f1c782f63f5ef441a7eb68276952a2723",
         "animationSha256": "ed195edc52482d253dadc6c9777021bd032e6cc886fc420ec6aca94e3d16823e",
-        "modelBytes": 6396,
-        "textureBytes": 28260,
+        "modelBytes": 6382,
+        "textureBytes": 2803,
         "cubeCount": 20,
         "boneCount": 5,
         "geometryHash": "dd16121a4af30947"
@@ -2956,7 +2956,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#F97316",
       "defaultAccent": "#FDE047",
       "defaultSecondary": "#7C2D12",
@@ -2998,14 +2998,14 @@
         "material": "assets/abyss/materials/cosmetics/pet_ember_gecko.material.json"
       },
       "integrity": {
-        "modelSha256": "67188d5ca37c96f91dfc2d3f4be5073f6363745999472e7df9279aca47bb3691",
-        "textureSha256": "b7330033dc8d3934cca29242fb94f47e63b02e5e65f33970fc31a02166945e9a",
+        "modelSha256": "d564ccadd7fb85f39ad37fa47dc4f996aee927d650ed6f9c7745570f17438c84",
+        "textureSha256": "ee7f04edae10fd9da05dd091a4c48a55175fefc0041b7cd92cf9826935d41ffa",
         "animationSha256": "273af7e7be7a933f1b7aa12892bb9a7bf8a6ca94378b76a748b046399a289a31",
-        "modelBytes": 7171,
-        "textureBytes": 28169,
+        "modelBytes": 7152,
+        "textureBytes": 2943,
         "cubeCount": 22,
         "boneCount": 6,
-        "geometryHash": "b327ca0caa89ccc0"
+        "geometryHash": "65e5d7a0ca8606d4"
       }
     },
     {
@@ -3018,7 +3018,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#0EA5E9",
       "defaultAccent": "#BAE6FD",
       "defaultSecondary": "#1E293B",
@@ -3058,14 +3058,14 @@
         "material": "assets/abyss/materials/cosmetics/face_visor.material.json"
       },
       "integrity": {
-        "modelSha256": "ac0f610829861066bd9974867f9af0318cb47824236ed12fb56867f306be7e65",
-        "textureSha256": "c07807b826ac28edbcd175f9a6c4e3c8fe737129041425de66b3e3791899a20c",
+        "modelSha256": "0a5ec2eab5b898fd9a4786fc7bbc99c52a0a06e8c97a672fe6e31548539de3ff",
+        "textureSha256": "3a269c0224f617be5cb6aff9f69b6e94bfdde1f0bac77472ab506e6a468ab0f3",
         "animationSha256": "f0ab920115c2c7675d46d90ee079f9f8fa0c1c7e7b1a7363bd5c15da88bf2bf8",
-        "modelBytes": 4136,
-        "textureBytes": 25621,
+        "modelBytes": 4117,
+        "textureBytes": 3314,
         "cubeCount": 13,
         "boneCount": 1,
-        "geometryHash": "a887a35bf38df629"
+        "geometryHash": "40286804f5fdcbd7"
       }
     },
     {
@@ -3078,7 +3078,7 @@
       "tag": "FREE",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#171717",
       "defaultAccent": "#525252",
       "defaultSecondary": "#0A0A0A",
@@ -3118,14 +3118,14 @@
         "material": "assets/abyss/materials/cosmetics/face_shades.material.json"
       },
       "integrity": {
-        "modelSha256": "8e1d6b343252b83c1a3898856110c9e9b1ef226fe3dd95bb641a39b8c3e53734",
-        "textureSha256": "3783671e1cc0569985e9dbeadad4c1c83a4fac2a0fbb4b0b9839dac7353a8314",
+        "modelSha256": "583f9a36e636fbaf7fedebf15106ce1d7775e37827752ed2c2cafd7552edc719",
+        "textureSha256": "9fc9368b3a0c6cfdae34748135f5fb894130bfece8b92a5faf4ec7169359d16a",
         "animationSha256": "928914c6ec6166712dc1b994b8a509038eb8f879b1f31d5af7ba2a274bc9a6a0",
-        "modelBytes": 3842,
-        "textureBytes": 12542,
+        "modelBytes": 3836,
+        "textureBytes": 2058,
         "cubeCount": 12,
         "boneCount": 1,
-        "geometryHash": "c7b9ccdd606a8141"
+        "geometryHash": "909a42cf89de26eb"
       }
     },
     {
@@ -3138,7 +3138,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#F8FAFC",
       "defaultAccent": "#EF4444",
       "defaultSecondary": "#334155",
@@ -3178,11 +3178,11 @@
         "material": "assets/abyss/materials/cosmetics/face_kitsune_mask.material.json"
       },
       "integrity": {
-        "modelSha256": "3add4507f4a6e63ac56943eadf6f2ba543f29002b9b2de2011f084feca4f835c",
-        "textureSha256": "bdb96d350061b7ebf5a1872500d922cfdd3a1f1257aff640fc168aefc9236c9a",
+        "modelSha256": "ca45574ab36ee34cd5066319d797369f5437a5021fa1a56c6b7791c2ad22099b",
+        "textureSha256": "cda15efd65c9d7d71cf184f251120ce43e0ddc9e7504e2c39088323ceafd14bb",
         "animationSha256": "e1ae77bdf5a85ef4881548edba9ba1c317cc1cb775581fd739f35c6418acb800",
-        "modelBytes": 5529,
-        "textureBytes": 23499,
+        "modelBytes": 5501,
+        "textureBytes": 2414,
         "cubeCount": 17,
         "boneCount": 1,
         "geometryHash": "1da99c355c6005c6"
@@ -3198,7 +3198,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#3F3F46",
       "defaultAccent": "#F59E0B",
       "defaultSecondary": "#18181B",
@@ -3238,11 +3238,11 @@
         "material": "assets/abyss/materials/cosmetics/face_plague_beak.material.json"
       },
       "integrity": {
-        "modelSha256": "a6fd6ca887247550bdd59cb5f1356107eb075ac1f24659a4088b5e412d8e89b5",
-        "textureSha256": "c429228db67e0fbad10fbc7ff54d95e523965f6992f35231e8d158f5f4ae2462",
+        "modelSha256": "63815fd5929f41e56a76d24e49b13d689f574252b5ba6de3cdb011bb737e7462",
+        "textureSha256": "ba8dd72463a23ee591ce3fcadfc50fad6bd9490085ca2d9b1501a10f928bd290",
         "animationSha256": "e7243356b393d6e9288ca847317b39faf2c6d2d2bbf3d68fba83e19e7f643621",
-        "modelBytes": 4610,
-        "textureBytes": 22743,
+        "modelBytes": 4593,
+        "textureBytes": 2076,
         "cubeCount": 14,
         "boneCount": 1,
         "geometryHash": "13fc94125a6c253c"
@@ -3258,7 +3258,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#B91C1C",
       "defaultAccent": "#FDE68A",
       "defaultSecondary": "#1F2937",
@@ -3298,11 +3298,11 @@
         "material": "assets/abyss/materials/cosmetics/face_oni_half_mask.material.json"
       },
       "integrity": {
-        "modelSha256": "996a1e58d444283e07fb27becdc37ee040ec1bea5e2497cffbbb4368d6df80ab",
-        "textureSha256": "8afc18558d6b09ae7b8385ca9617a88c6c24fd9f49c20467dfe11db1e58a265b",
+        "modelSha256": "e148b9728693bf1608c471baab5cbb5e168a4ce530717bde797448a9217377a8",
+        "textureSha256": "97d3493140fe37505faff43c59392d2e3984146ca3e62a9e44fdeecec8137884",
         "animationSha256": "8445f5c87aa8c7419cea25a3a2cef0472e07597ad0fed283d7abc358aa26623c",
-        "modelBytes": 4362,
-        "textureBytes": 26995,
+        "modelBytes": 4357,
+        "textureBytes": 2777,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "19828999d0f02f1c"
@@ -3318,7 +3318,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#1E293B",
       "defaultAccent": "#22D3EE",
       "defaultSecondary": "#0F172A",
@@ -3358,14 +3358,14 @@
         "material": "assets/abyss/materials/cosmetics/face_cyber_respirator.material.json"
       },
       "integrity": {
-        "modelSha256": "0b5c9ea45be526d7db52bd09596c07e86d1f5cfe4eadab4c72121fc3bf9816c3",
-        "textureSha256": "9e78d1d36002432b3b04ff5b77c4ff11eea4ed89362e46c58c4c2396d4b06554",
+        "modelSha256": "40b016d59a8c5818b5636fdc3fc3146d4572e056b33fbff81dcf6b1834d2ff16",
+        "textureSha256": "ff78f43ae547473ae4f6d25f927c1ee79d69c5041f146ddb7cb30184130687b6",
         "animationSha256": "bb0b5c83626ec0d6c3adf17091c50ac60a67b03f183e5b8ffc1bcd55e3c2d8c4",
-        "modelBytes": 3845,
-        "textureBytes": 26447,
+        "modelBytes": 3826,
+        "textureBytes": 2368,
         "cubeCount": 12,
         "boneCount": 1,
-        "geometryHash": "ad6e26f7a568ea96"
+        "geometryHash": "1c53a2336707c76a"
       }
     },
     {
@@ -3378,7 +3378,7 @@
       "tag": "FREE",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#B45309",
       "defaultAccent": "#78350F",
       "defaultSecondary": "#292524",
@@ -3418,11 +3418,11 @@
         "material": "assets/abyss/materials/cosmetics/face_brass_goggles.material.json"
       },
       "integrity": {
-        "modelSha256": "1472f97fd518aea683190d04b25e2bb726b807432713106ddb3ab296f7be111f",
-        "textureSha256": "a429167ae5189baeed58e9b76dd48786340b5486f82acfd7e6557f3262e74045",
+        "modelSha256": "e3dc6b4f4617b09d5d36bd0c4bb937be8856194d3929c6ba0aaf812628e8eb2b",
+        "textureSha256": "a60132bda884379f3981606323d205f8e63833a56046e40aac961f0132143c33",
         "animationSha256": "fcd448a6019380e27f93b45d61c78ea057632aa1e62e46b6a4b25a3e32dc3036",
-        "modelBytes": 4138,
-        "textureBytes": 28414,
+        "modelBytes": 4117,
+        "textureBytes": 2381,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "5bbb898c877d3312"
@@ -3438,7 +3438,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#F59E0B",
       "defaultAccent": "#BAE6FD",
       "defaultSecondary": "#78350F",
@@ -3478,11 +3478,11 @@
         "material": "assets/abyss/materials/cosmetics/face_monocle_chain.material.json"
       },
       "integrity": {
-        "modelSha256": "d589418748a40c49145e5b145b4ce5f8c916c969f30536ba6e9035d6370c3a71",
-        "textureSha256": "358e927cea9f40af44e13296919f8b76f74d1cbf03915bab0405ae5b5babc501",
+        "modelSha256": "0e5729c62363766609d73694c3ab1d58b0c291e34beaf03ea502b4549c1752ee",
+        "textureSha256": "615bfac173981fcac862d3a593a4ad1072140b7a2e6a661936eea57fac960762",
         "animationSha256": "d17d0e5501725aa3a01e885eee23848617a65864f3086248fa7d16f75e970e8b",
-        "modelBytes": 5767,
-        "textureBytes": 29078,
+        "modelBytes": 5745,
+        "textureBytes": 3039,
         "cubeCount": 17,
         "boneCount": 1,
         "geometryHash": "49eb6da35d2b4d04"
@@ -3498,7 +3498,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#6D28D9",
       "defaultAccent": "#FDE047",
       "defaultSecondary": "#2E1065",
@@ -3538,11 +3538,11 @@
         "material": "assets/abyss/materials/cosmetics/face_masquerade_domino.material.json"
       },
       "integrity": {
-        "modelSha256": "f24080c42a427127f39b5c59da92be9583d469091a16b3677b6758ac9b6dd4ef",
-        "textureSha256": "953ddbe003eea14f556d0c4d959dd59a71430cf2194c707ac5f3b29c32aa95cf",
+        "modelSha256": "86c54140a3644999e77fbfff653dd33d4f9070aa2ed0fd1da1013a52e64ea774",
+        "textureSha256": "b679304e37674b68ebcfb2bf4364e6db95ea77264d25cf2ba7236f7ab2b2e929",
         "animationSha256": "ff495071edec9a026a8bcd9172646e085944fe48a1069730e3a28792ab3d949c",
-        "modelBytes": 4344,
-        "textureBytes": 26135,
+        "modelBytes": 4336,
+        "textureBytes": 2466,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "d1ab63597a9caed3"
@@ -3558,7 +3558,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#8B5CF6",
       "defaultAccent": "#67E8F9",
       "defaultSecondary": "#1E1B4B",
@@ -3598,11 +3598,11 @@
         "material": "assets/abyss/materials/cosmetics/face_crystal_visor.material.json"
       },
       "integrity": {
-        "modelSha256": "c6ba07ac43e965bc3be5f6a312958c6f08ef6c6b67d7f031cfccb4d30701f4c5",
-        "textureSha256": "5e9f7f2472787a5854e8d00cd85c367ac79c2eb97396680a1366e05fc679a7c2",
+        "modelSha256": "43deecd5b5905abf1fccd3fce0bb4a3aab8ae3a12bcb1160fa3a4466027d6972",
+        "textureSha256": "8b86d524db8dc101f73021d28f3499d41d1a07e0b67ae0d8466f88a67d317d06",
         "animationSha256": "2c9824faacd1df163272afc58aa848c364e4b12ad3177412945e296359c93281",
-        "modelBytes": 4015,
-        "textureBytes": 26801,
+        "modelBytes": 4006,
+        "textureBytes": 3506,
         "cubeCount": 12,
         "boneCount": 1,
         "geometryHash": "ec10b3eb4c6475ce"
@@ -3618,7 +3618,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#1E293B",
       "defaultAccent": "#38BDF8",
       "defaultSecondary": "#0F172A",
@@ -3659,11 +3659,11 @@
         "material": "assets/abyss/materials/cosmetics/face_phantom_scarf.material.json"
       },
       "integrity": {
-        "modelSha256": "ccfcb6d9dabae90b82cf5f74be095881e5545aa7398a4227066276fd21ef07b1",
-        "textureSha256": "417c6e8c33122086c77bb42c3270a44472ca83c5c7b6d703cf7c27822df7139a",
+        "modelSha256": "afc012641fb47e51f6e9abf2ed31d80781315f8201271ddbbafc99184c0f8b6f",
+        "textureSha256": "3737e453f99f9b930f3e1d030f585614db71de87a3949256145ee4a1e991837a",
         "animationSha256": "39b02cc633c574ab5d2901533bce9074fe769551fd6d0b9c567adf4a2eb7e56b",
-        "modelBytes": 3855,
-        "textureBytes": 23224,
+        "modelBytes": 3828,
+        "textureBytes": 2011,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "bd82aeb060c3c565"
@@ -3679,7 +3679,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#475569",
       "defaultAccent": "#FBBF24",
       "defaultSecondary": "#0F172A",
@@ -3719,11 +3719,11 @@
         "material": "assets/abyss/materials/cosmetics/face_owl_masquerade.material.json"
       },
       "integrity": {
-        "modelSha256": "409673163c24ccd78f5b414de55cb741fbd64d8abd44d28726b12ad29dde7a5c",
-        "textureSha256": "074711889a3047d9aea339c9532b0b41b4267372129eeddef53a084306086c2f",
+        "modelSha256": "fc146a361705615d23702be6462e867b73d278933ea00166484eedb50592e5f2",
+        "textureSha256": "3522ec5a80f87691a48d4c63d699343e0507683b0557c6c02cf1d9b42f9f54d2",
         "animationSha256": "a6f591a33df6235e692b15961f185438a24c07a32900da0a4570dcc869335ab1",
-        "modelBytes": 4311,
-        "textureBytes": 27610,
+        "modelBytes": 4305,
+        "textureBytes": 2522,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "b3441d5d066d750f"
@@ -3739,7 +3739,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#0F172A",
       "defaultAccent": "#22D3EE",
       "defaultSecondary": "#1E293B",
@@ -3781,11 +3781,11 @@
         "material": "assets/abyss/materials/cosmetics/cape_abyss_wave.material.json"
       },
       "integrity": {
-        "modelSha256": "4000097ebc4923542b805f0692296b9c5b7f8931b48c9ee152cc3c2889a1a53f",
-        "textureSha256": "a6bf7684fd9aed04f21f4c331d1bc3fb8c40137946dbc1162a5d50365da348f8",
+        "modelSha256": "8549e2ed37deac11ba4db50666a46bf7ba1cbd9b7a46be2a00172b7561f1a973",
+        "textureSha256": "0943656c5eb91f81d867762de8bf6ccffe298f8ad2b527315b2de6403b4038dd",
         "animationSha256": "697d3703615ded7a2a104986d44599ebead13bd975130db73a08543ef2336f4b",
-        "modelBytes": 6521,
-        "textureBytes": 23145,
+        "modelBytes": 6498,
+        "textureBytes": 2025,
         "cubeCount": 21,
         "boneCount": 2,
         "geometryHash": "79e8b8de08f163e2"
@@ -3801,7 +3801,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#450A0A",
       "defaultAccent": "#FF6B35",
       "defaultSecondary": "#1C1917",
@@ -3843,11 +3843,11 @@
         "material": "assets/abyss/materials/cosmetics/cape_magma.material.json"
       },
       "integrity": {
-        "modelSha256": "c00e555f39605ed48770fd537a392e831eae0a9c49cacfaa69bc79b12f8a9e9a",
-        "textureSha256": "382001b01a2cc5b3ef0a1eeb3471dffb245400c88755b7f4debba5e21a5b268a",
+        "modelSha256": "95ce54a7a815aff763f535418a5d25e243edff3fd7f03890e8608da1f538c99c",
+        "textureSha256": "ffb8ff40698745d55bf8013115598349d38909febd7f962641446ba78419d0c8",
         "animationSha256": "80bcab82c131eaa4dd5e7bc2eabafa67ff7914913cb588bcb46593ddc30306c2",
-        "modelBytes": 6818,
-        "textureBytes": 21800,
+        "modelBytes": 6795,
+        "textureBytes": 1961,
         "cubeCount": 22,
         "boneCount": 2,
         "geometryHash": "98da6d69519068e9"
@@ -3863,7 +3863,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#4C1D42",
       "defaultAccent": "#F472B6",
       "defaultSecondary": "#2E1065",
@@ -3905,11 +3905,11 @@
         "material": "assets/abyss/materials/cosmetics/cape_sakura.material.json"
       },
       "integrity": {
-        "modelSha256": "b95856a74c4fdfbc78b3d6a53901eddf6d0b22ca85282da2a1694a995ae0b435",
-        "textureSha256": "22561ffb1233a8e7e783071608044244ee4b3cd8ef26c1d74b176549e28a3708",
+        "modelSha256": "9f9dc80b4c3b616ba6e88492bb0c1d852b488e819ae450dbc30569552cdd39d6",
+        "textureSha256": "fcf2082f50e9ef0558db9c6e465c826b87947b1426e8389e12fad107d30faeb5",
         "animationSha256": "fb55efe5acace98ed44c295c0f2fd55afc1abfeb83562d79c4b47e1271fe1145",
-        "modelBytes": 6513,
-        "textureBytes": 24721,
+        "modelBytes": 6487,
+        "textureBytes": 2366,
         "cubeCount": 20,
         "boneCount": 2,
         "geometryHash": "7cfd659dd03dc6b1"
@@ -3925,7 +3925,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#991B1B",
       "defaultAccent": "#F8FAFC",
       "defaultSecondary": "#171717",
@@ -3967,11 +3967,11 @@
         "material": "assets/abyss/materials/cosmetics/cape_royal_ermine.material.json"
       },
       "integrity": {
-        "modelSha256": "017d460c4a04e67c2a528bc79475cef97aff8daf2cb14e93842210959d271cfb",
-        "textureSha256": "aeec486ea768c1a8c240f005dee270dd042885bfb9e39f0249d7adfaf3636c1c",
+        "modelSha256": "7ad7ac62da4d6fec7cee98da7acaf4372f52b4e207d8dd6c6e12d255b3312b74",
+        "textureSha256": "5821dcabff7215eab0a67a2abb800f201b74b8804d69aa99c0458a8933eaf270",
         "animationSha256": "bad8cc4eb4b8a01390bd05e6d595a08f56aeb32731723117153c36be376b5f12",
-        "modelBytes": 5982,
-        "textureBytes": 17116,
+        "modelBytes": 5946,
+        "textureBytes": 2115,
         "cubeCount": 19,
         "boneCount": 2,
         "geometryHash": "c2a90350b1849393"
@@ -3987,7 +3987,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#1E1B4B",
       "defaultAccent": "#FDE047",
       "defaultSecondary": "#0F172A",
@@ -4029,11 +4029,11 @@
         "material": "assets/abyss/materials/cosmetics/cape_starlight_cloak.material.json"
       },
       "integrity": {
-        "modelSha256": "773e617f436c80bb36d201d65ebc03298ba9aa9edb2958a78d53f7bf7e42407d",
-        "textureSha256": "c22743fd25948c6f375fee8a612d39029f064a9ac93b069c585749152d7077ae",
+        "modelSha256": "b17a271870ef4938ecff6cf0c22f1dbeb69ddd99524172c9861514b556fbfd12",
+        "textureSha256": "ebb5d7b358a80f3786597dcd53335792d1eba6064d140d3c5308b63d5f4d4fc0",
         "animationSha256": "67cf65f9eabf041549f130593dc951c8e0c00f1ac00dd292f1ff81cbc4beaa9f",
-        "modelBytes": 6601,
-        "textureBytes": 23199,
+        "modelBytes": 6580,
+        "textureBytes": 2119,
         "cubeCount": 20,
         "boneCount": 2,
         "geometryHash": "d55372aa993807ae"
@@ -4049,7 +4049,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#166534",
       "defaultAccent": "#A16207",
       "defaultSecondary": "#14532D",
@@ -4091,11 +4091,11 @@
         "material": "assets/abyss/materials/cosmetics/cape_ranger_cloak.material.json"
       },
       "integrity": {
-        "modelSha256": "e65ca02108a155c66dbbd10c22a544c65b4cb50a8042acc3a7770235a397c6e7",
-        "textureSha256": "de18aa9522fc7dfb2e4dfa701e6a4697fb001e717c20034c011605398f537344",
+        "modelSha256": "ac7d84e5ab0551b5699ab5f4c8aa7abb0b8dd19756e577d23efbc05166841da1",
+        "textureSha256": "1ecf848b26793acddd2c2b4e12c1e188c178539ccaae1df1ddcecaf213bb78fb",
         "animationSha256": "a57a96ecca682e72ac33a86051efd82d6d47b1dd6de5e77ae12f96db34b3e436",
-        "modelBytes": 5016,
-        "textureBytes": 24863,
+        "modelBytes": 4993,
+        "textureBytes": 2085,
         "cubeCount": 16,
         "boneCount": 2,
         "geometryHash": "cc87c4cd2e815f03"
@@ -4111,7 +4111,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#27272A",
       "defaultAccent": "#A855F7",
       "defaultSecondary": "#09090B",
@@ -4153,11 +4153,11 @@
         "material": "assets/abyss/materials/cosmetics/cape_phantom_tattered.material.json"
       },
       "integrity": {
-        "modelSha256": "9e3222b4d7c6e5f707f4c967d237b4ceadc472d4be8774111ae169d737f10da0",
-        "textureSha256": "0d4ae3100b16e66f8cffead91e4cb451611c99a9af81d11f898fb23e188fe1cd",
+        "modelSha256": "7cbe30bcb0385c931cccfd0cd8c45455276574961648cf1026e4a029a21fc352",
+        "textureSha256": "a08e8fc381a848c0f3420f9804c35ec92df680b1ce0389c4516b3c99348b2a02",
         "animationSha256": "75a1eaf4a310a10acd78bc294a5ba2edbcd6c27eaa85bf7eef8bda74e40171c6",
-        "modelBytes": 6205,
-        "textureBytes": 20401,
+        "modelBytes": 6180,
+        "textureBytes": 2090,
         "cubeCount": 19,
         "boneCount": 2,
         "geometryHash": "0ebac6e25def86ca"
@@ -4173,7 +4173,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#1D4ED8",
       "defaultAccent": "#F59E0B",
       "defaultSecondary": "#1E293B",
@@ -4215,11 +4215,11 @@
         "material": "assets/abyss/materials/cosmetics/cape_gilded_banner.material.json"
       },
       "integrity": {
-        "modelSha256": "f13a6dbf1a6968a1886d141628a56f2efdf0af2bc1b32b045b9d0e01596443fc",
-        "textureSha256": "5adcff919bbf98631e1138cf82b60ce62452aaffe1ca8786af1b54aa5fb2a983",
+        "modelSha256": "dd19fa9a8d2e035e7f265740dbf899888f5aabb0e1886090af3d65c35f378e50",
+        "textureSha256": "5eec7b990f3bc15fa1f4e201e3f112661a1e99346d9ac4bcdb86bf33cb8e437b",
         "animationSha256": "05056a73c98dc88823f6110dec754c6f1df130ea9f346509bef85279ee9b1150",
-        "modelBytes": 5034,
-        "textureBytes": 25952,
+        "modelBytes": 5026,
+        "textureBytes": 2202,
         "cubeCount": 16,
         "boneCount": 2,
         "geometryHash": "904e7df2f5d975b4"
@@ -4235,7 +4235,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#38BDF8",
       "defaultAccent": "#FFFFFF",
       "defaultSecondary": "#0369A1",
@@ -4254,7 +4254,7 @@
       "attachment": "body_orbit",
       "pivot": [
         0,
-        6.0,
+        2.0,
         0
       ],
       "previewCamera": {
@@ -4276,14 +4276,14 @@
         "material": "assets/abyss/materials/cosmetics/fx_frost_orbit.material.json"
       },
       "integrity": {
-        "modelSha256": "31b35de24bc705aa33b7bf242ca925926c5b0ed612cfb7842a09efa0e759874e",
-        "textureSha256": "a190478f0ecc2e2421ed60bb87f7d21ba0a552453989392d1ca0865a47479eb8",
+        "modelSha256": "ef4d16a165c1c5287d7cf57692520c87ffc075b20698ac8b16a0e9e057e682c3",
+        "textureSha256": "f85033dcc36e90ba8648c8e9c0814a1aa9d56306908a085dacc984093493661e",
         "animationSha256": "0ca90375a7bbc120a593649fda8463757034dcaa1f92bdb76059feec465d15fc",
-        "modelBytes": 7174,
-        "textureBytes": 20480,
-        "cubeCount": 20,
+        "modelBytes": 8587,
+        "textureBytes": 3370,
+        "cubeCount": 24,
         "boneCount": 1,
-        "geometryHash": "c2e2f45ef8e61665"
+        "geometryHash": "8c6b5306b844a56e"
       }
     },
     {
@@ -4296,7 +4296,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#F472B6",
       "defaultAccent": "#FCE7F3",
       "defaultSecondary": "#831843",
@@ -4315,7 +4315,7 @@
       "attachment": "body_orbit",
       "pivot": [
         0,
-        6.0,
+        2.0,
         0
       ],
       "previewCamera": {
@@ -4337,14 +4337,14 @@
         "material": "assets/abyss/materials/cosmetics/fx_sakura_drift.material.json"
       },
       "integrity": {
-        "modelSha256": "d6e22937e8413c05488dc0d074cd4e367fd899e23b1f32593480395d0f55db10",
-        "textureSha256": "27aa0c2385841741f6803e40f6d4aefd7e533b369beaed522d7e991310c36ae1",
+        "modelSha256": "9cb6e5bfe5521cabeac97b862be6e74c8120282f547543fe3afa4ff1b537a9c7",
+        "textureSha256": "2e9a575d493f0c3f17630072a26975c76103a0cdbbdc294fa98dfa30f067e1a3",
         "animationSha256": "c4768c0308e61721533104a8d7d890f38b3184923fb662c0216db89a203ccf49",
-        "modelBytes": 5179,
-        "textureBytes": 23909,
-        "cubeCount": 14,
+        "modelBytes": 6498,
+        "textureBytes": 2536,
+        "cubeCount": 18,
         "boneCount": 1,
-        "geometryHash": "1f927580e2600119"
+        "geometryHash": "a8bf7ce05bc317d9"
       }
     },
     {
@@ -4357,7 +4357,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#FF6B35",
       "defaultAccent": "#FDE047",
       "defaultSecondary": "#7C2D12",
@@ -4376,7 +4376,7 @@
       "attachment": "body_orbit",
       "pivot": [
         0,
-        6.0,
+        2.0,
         0
       ],
       "previewCamera": {
@@ -4398,14 +4398,14 @@
         "material": "assets/abyss/materials/cosmetics/fx_ember_ring.material.json"
       },
       "integrity": {
-        "modelSha256": "05477f1be7fdb46d95c5400e29a1e6b6281f1df5ecc09e185f98647bbbd00360",
-        "textureSha256": "5a949b84bd6ee7341feb875afa593fa85723c4dbd0ac149ef4ab57fddfc428d3",
+        "modelSha256": "193a1534ea0d03d22120276f392a9df78ca01c89dcffeb3fe13f62149d614f6c",
+        "textureSha256": "746c180a1c653065c9bd26acda081c5d22755f884c3f2bd2a09cb911679c150b",
         "animationSha256": "b0799973e8030b838d613e5af2599d04db508e231801f1843fff3ae1883920e4",
-        "modelBytes": 10858,
-        "textureBytes": 27242,
+        "modelBytes": 10636,
+        "textureBytes": 3371,
         "cubeCount": 30,
         "boneCount": 1,
-        "geometryHash": "48ca0af36491f725"
+        "geometryHash": "e1fc1b23236402f9"
       }
     },
     {
@@ -4418,7 +4418,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#8B5CF6",
       "defaultAccent": "#22D3EE",
       "defaultSecondary": "#2E1065",
@@ -4437,7 +4437,7 @@
       "attachment": "body_orbit",
       "pivot": [
         0,
-        6.0,
+        2.0,
         0
       ],
       "previewCamera": {
@@ -4459,14 +4459,14 @@
         "material": "assets/abyss/materials/cosmetics/fx_arcane_sigil.material.json"
       },
       "integrity": {
-        "modelSha256": "ebef29638e9bfaba704ac484f2dd33c80db47fc3f737a0368acaaf3309b20bb0",
-        "textureSha256": "83eb0af92efadc1a2c30957b56bbe9d85839d8f77554d1679299a14001c8e886",
+        "modelSha256": "6b06b05e223dedd2c124f1d1da837673cc45704d1b2e9f47b225d189955ebf4d",
+        "textureSha256": "0545061ca1a94950f8b2bccd7bb8f9166374f6bf9c6d738844f2e446e0668bf5",
         "animationSha256": "cabf7e14c153be0a9c0fecde7e156e92f0cea98440890f0bbc673a0d6428fcb8",
-        "modelBytes": 9859,
-        "textureBytes": 28211,
-        "cubeCount": 28,
+        "modelBytes": 8626,
+        "textureBytes": 3540,
+        "cubeCount": 24,
         "boneCount": 1,
-        "geometryHash": "0c525a6e027674a7"
+        "geometryHash": "7a4c3a8f06793c6a"
       }
     },
     {
@@ -4479,7 +4479,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#14B8A6",
       "defaultAccent": "#A78BFA",
       "defaultSecondary": "#0F766E",
@@ -4498,7 +4498,7 @@
       "attachment": "body_orbit",
       "pivot": [
         0,
-        6.0,
+        2.0,
         0
       ],
       "previewCamera": {
@@ -4520,14 +4520,14 @@
         "material": "assets/abyss/materials/cosmetics/fx_aurora_ribbon.material.json"
       },
       "integrity": {
-        "modelSha256": "05bb76da273aba295d5015c0eb50b0fcd129ac671871329fef4d43cb8f7b8969",
-        "textureSha256": "d57ff9ee28b7c2a636a37f799a5f67f15c1d83188d4577ada45a57cd5bb35ef8",
+        "modelSha256": "88395dc5f3b81732df4546eaa4857126a9d65e10da81a0883fa8491cc1e3b620",
+        "textureSha256": "c9845610edc82e9a113cd25deda3c905cfc2c9ed29aa76ebcba8e6f06d8e6d45",
         "animationSha256": "600d56b7f1bf30550583b971896e3daff82ca9d635cbdf9496bc70bd1776346d",
-        "modelBytes": 5180,
-        "textureBytes": 28252,
-        "cubeCount": 14,
+        "modelBytes": 11823,
+        "textureBytes": 3614,
+        "cubeCount": 33,
         "boneCount": 1,
-        "geometryHash": "2fbf28b4cf857878"
+        "geometryHash": "c9a3c5099a03f972"
       }
     },
     {
@@ -4540,7 +4540,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#FACC15",
       "defaultAccent": "#38BDF8",
       "defaultSecondary": "#1E293B",
@@ -4559,7 +4559,7 @@
       "attachment": "body_orbit",
       "pivot": [
         0,
-        6.0,
+        2.0,
         0
       ],
       "previewCamera": {
@@ -4581,14 +4581,14 @@
         "material": "assets/abyss/materials/cosmetics/fx_thunder_orbit.material.json"
       },
       "integrity": {
-        "modelSha256": "ac7f5e7ef654a245beb55d099ded96b3cdf7d5fd851fc5d8e9924a1822362d19",
-        "textureSha256": "ad77af5398a17463341b3ef53b607c20afca606c613c599daf297d0346531420",
+        "modelSha256": "b3a372eb6bf5b33dde05b388cfb1a10b08456ab1bb48de91d33065c5b5b9ec42",
+        "textureSha256": "abb5381cbd429fbbd76d64cb862bd8c2b4d18a162f0d62ff85bc05075d109bb0",
         "animationSha256": "7f66a112274ee666875740d50c2d918c40c8596761ddf7066065fd85a86e5d17",
-        "modelBytes": 5745,
-        "textureBytes": 26946,
-        "cubeCount": 16,
+        "modelBytes": 6596,
+        "textureBytes": 3068,
+        "cubeCount": 18,
         "boneCount": 1,
-        "geometryHash": "4116d2b50002bc45"
+        "geometryHash": "d4b888c4107642da"
       }
     },
     {
@@ -4601,7 +4601,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#6D28D9",
       "defaultAccent": "#E879F9",
       "defaultSecondary": "#09090B",
@@ -4620,7 +4620,7 @@
       "attachment": "body_orbit",
       "pivot": [
         0,
-        6.0,
+        2.0,
         0
       ],
       "previewCamera": {
@@ -4642,14 +4642,14 @@
         "material": "assets/abyss/materials/cosmetics/fx_void_rift_shards.material.json"
       },
       "integrity": {
-        "modelSha256": "76197d9407193cabad7509746123f6895b6490e5e4cdfc38419ae69ed973c57a",
-        "textureSha256": "4e0eb9e6c3de3613ed1ce44827e02eca59c014f3304ef820d1232fcd880dbfae",
+        "modelSha256": "04668aa9341f86ba923c6bebfc445e313a504fc9fbcb47f1246e23d6a5dacf20",
+        "textureSha256": "e468e7e63557d6d7f7c6408d7490ca844c04358abd48951e09b434628ac52116",
         "animationSha256": "e44cd337c4f751e96f95093c26ce87e7577b857b673cb9607128d1326756fb4d",
-        "modelBytes": 6587,
-        "textureBytes": 23668,
-        "cubeCount": 18,
+        "modelBytes": 5184,
+        "textureBytes": 3196,
+        "cubeCount": 14,
         "boneCount": 1,
-        "geometryHash": "ae079197b63dbd27"
+        "geometryHash": "46cb15b95e0af1d9"
       }
     },
     {
@@ -4662,7 +4662,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#F59E0B",
       "defaultAccent": "#FEF08A",
       "defaultSecondary": "#78350F",
@@ -4681,7 +4681,7 @@
       "attachment": "body_orbit",
       "pivot": [
         0,
-        6.0,
+        2.0,
         0
       ],
       "previewCamera": {
@@ -4703,14 +4703,14 @@
         "material": "assets/abyss/materials/cosmetics/fx_solar_corona.material.json"
       },
       "integrity": {
-        "modelSha256": "fcd6e203c1325f1a086e52db09ab92c084fbd57554ab26c92cafa3578ae3aba3",
-        "textureSha256": "0d4133b4e48133a00c96a118153bba02aae1ff68a5e12ece465f60c1b48018f9",
+        "modelSha256": "b3dd0c87eb64d9d61da5abe1b1bef552c5e3f599aecd52c882a3e0fde301747a",
+        "textureSha256": "529bb93a1dd1d950385bf85e7eba88cf79afa892428842966664eb46cb3292b0",
         "animationSha256": "d6fb3be5f95f2e8677d5cbb54b3899bac7ec759a9e5daf714606d2c7bf8bde65",
-        "modelBytes": 8667,
-        "textureBytes": 26357,
-        "cubeCount": 24,
+        "modelBytes": 12853,
+        "textureBytes": 3398,
+        "cubeCount": 36,
         "boneCount": 1,
-        "geometryHash": "67ae575bb0a62804"
+        "geometryHash": "c07ef4226da46430"
       }
     },
     {
@@ -4723,7 +4723,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#4ADE80",
       "defaultAccent": "#A3E635",
       "defaultSecondary": "#14532D",
@@ -4742,7 +4742,7 @@
       "attachment": "body_orbit",
       "pivot": [
         0,
-        6.0,
+        2.0,
         0
       ],
       "previewCamera": {
@@ -4764,14 +4764,14 @@
         "material": "assets/abyss/materials/cosmetics/fx_toxic_swirl.material.json"
       },
       "integrity": {
-        "modelSha256": "264ffba7cca78f2d252addd4882b59c666e1eb761689fe48a6fcdd3b28502bc8",
-        "textureSha256": "cf3265d76d805fc4b668a232f774dbc25b12315331189721defe0cabc12ccefe",
+        "modelSha256": "85dc57f084656bf57ab6ebc2a581a8f2b6be2add1c0d818f2f7b44b3fbbbcc7c",
+        "textureSha256": "66dac2c561b82e7d03f69d76c329de6576c4d727727cf97e9648f63da08f064e",
         "animationSha256": "210109288c5832c854fc132ade5ccf88682367ff7f3359bd5607d15e0dee777f",
-        "modelBytes": 6251,
-        "textureBytes": 28505,
+        "modelBytes": 6529,
+        "textureBytes": 3445,
         "cubeCount": 18,
         "boneCount": 1,
-        "geometryHash": "7b469c59e9ac3432"
+        "geometryHash": "40267fbb11ca81ce"
       }
     },
     {
@@ -4784,7 +4784,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#22D3EE",
       "defaultAccent": "#F472B6",
       "defaultSecondary": "#1E293B",
@@ -4803,7 +4803,7 @@
       "attachment": "body_orbit",
       "pivot": [
         0,
-        6.0,
+        2.0,
         0
       ],
       "previewCamera": {
@@ -4825,14 +4825,14 @@
         "material": "assets/abyss/materials/cosmetics/fx_crystal_prism.material.json"
       },
       "integrity": {
-        "modelSha256": "8b91578206c2533bd2e05e7d24883fe96b2cdcee907f7b18cdafd521b539c43c",
-        "textureSha256": "75c2730851d158c7f22affa6c6996bf6cec4f904e0cf5dfcba071cb2910df0e5",
+        "modelSha256": "3d37ed142b2d78087ddb481bfb612ea222edc2de94d8dae1127bc33441fff6a7",
+        "textureSha256": "2e45b227dbf16e07c79db45d48e9c88112e4fdf79aed84af374728a79060c1d5",
         "animationSha256": "6d17e01308c3e95c0c2fac96f12d977cdc4ac904f10f09d1e7f77cdec40f9327",
-        "modelBytes": 7210,
-        "textureBytes": 27367,
-        "cubeCount": 20,
+        "modelBytes": 5870,
+        "textureBytes": 3263,
+        "cubeCount": 16,
         "boneCount": 1,
-        "geometryHash": "d6e9494a25851a0c"
+        "geometryHash": "86b7a89fa33236c4"
       }
     },
     {
@@ -4845,7 +4845,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#CBD5E1",
       "defaultAccent": "#F59E0B",
       "defaultSecondary": "#475569",
@@ -4885,11 +4885,11 @@
         "material": "assets/abyss/materials/cosmetics/helm_paladin.material.json"
       },
       "integrity": {
-        "modelSha256": "7f6cae4791950ee6d5da6e69a5f26b3a8facb425810d458f7ce587fc1cd9a339",
-        "textureSha256": "8560489bd28c184204486f2ce17881a27a2be4f0d852617c9ea699a212c16cef",
+        "modelSha256": "923dcdc5d4b2651411d68c497f8a7a1cc70f1c119b2c1b3159ff3742939d07ce",
+        "textureSha256": "7e4b5b7f5cc6c17172344d8956be30a0e1219f782beae73f3723daecf3421c2d",
         "animationSha256": "543dc602de52a973b77aafddb82653fbe828c3d28e9d07111ffad4289125618c",
-        "modelBytes": 4746,
-        "textureBytes": 29398,
+        "modelBytes": 4736,
+        "textureBytes": 2937,
         "cubeCount": 15,
         "boneCount": 1,
         "geometryHash": "ad253d60d795e4e2"
@@ -4905,7 +4905,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#E2E8F0",
       "defaultAccent": "#F59E0B",
       "defaultSecondary": "#334155",
@@ -4945,11 +4945,11 @@
         "material": "assets/abyss/materials/cosmetics/helm_valkyrie.material.json"
       },
       "integrity": {
-        "modelSha256": "65560f016d2cf008913bab56410fc686930dee283cc76dc4e10d01e1b0ad18a8",
-        "textureSha256": "0a3c3c32a2f335a74cb091f885d86aca66d39a92adaab3529a88bd88b6c1c4c5",
+        "modelSha256": "6e344a2bd2f9239f9e60ec6ebf693e06be4c9113dd3ef4c5318851fe8e4fdf17",
+        "textureSha256": "414eb221de91c68b67a042dae5536484cd7b213ceb6e999da70fdd60c603f87f",
         "animationSha256": "ad029bf245776f3d237bad109a10f5436d52df1daa223e69b9e411ec79bad3e2",
-        "modelBytes": 5018,
-        "textureBytes": 28492,
+        "modelBytes": 5001,
+        "textureBytes": 2982,
         "cubeCount": 15,
         "boneCount": 1,
         "geometryHash": "d193882179c9c960"
@@ -4965,7 +4965,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#E7E5E4",
       "defaultAccent": "#DC2626",
       "defaultSecondary": "#44403C",
@@ -5005,11 +5005,11 @@
         "material": "assets/abyss/materials/cosmetics/helm_dragonbone.material.json"
       },
       "integrity": {
-        "modelSha256": "33aea90ee32c1d1a12f0180c3cf1e8e184da5b775e80d13165f14ce0e2f1ed1f",
-        "textureSha256": "fb4b1a540f794effd4427ec2a7d5b6473525e2b8b110b7ea943add2ce36c3caf",
+        "modelSha256": "b0171a95d221d9819ac891144983e7ad6bf48e83bb2ddc586a1d86a3cbd2c72d",
+        "textureSha256": "26af8c30782f3235d66df462873ff9e431f4a3835925eba306a1e06e0376d11a",
         "animationSha256": "a1e1169f17b35049c95bdfe9b0310b612a5f7c22f45845d1846839093590ad0f",
-        "modelBytes": 5005,
-        "textureBytes": 25177,
+        "modelBytes": 4988,
+        "textureBytes": 2893,
         "cubeCount": 15,
         "boneCount": 1,
         "geometryHash": "ceb8c10b5f9c1843"
@@ -5025,7 +5025,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#1E293B",
       "defaultAccent": "#22D3EE",
       "defaultSecondary": "#090D16",
@@ -5065,11 +5065,11 @@
         "material": "assets/abyss/materials/cosmetics/helm_lich_diadem.material.json"
       },
       "integrity": {
-        "modelSha256": "4b39cda0d10fd5991f103d7ac922869e6ac2426bc6f1bab1ba5b882ef77257d6",
-        "textureSha256": "eb240d2d70c1e7c53f7e595686be0db277bb7c4718255b6863bfde01fe29ea42",
+        "modelSha256": "323685a4333adde2da498a2b352af4ac96637a19029e436718e9afd9930de692",
+        "textureSha256": "ad2ee672450912d45c0a88fdad68c62d377b7753cacaff8b20c0c0210db898b1",
         "animationSha256": "fbd6eea5f3910440493c75fc9882c86d18a104b9c6d495e9771879dc5f77d7d2",
-        "modelBytes": 4512,
-        "textureBytes": 25623,
+        "modelBytes": 4485,
+        "textureBytes": 2319,
         "cubeCount": 14,
         "boneCount": 1,
         "geometryHash": "55dd084820206e7a"
@@ -5085,7 +5085,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#312E81",
       "defaultAccent": "#FDE047",
       "defaultSecondary": "#0F172A",
@@ -5126,11 +5126,11 @@
         "material": "assets/abyss/materials/cosmetics/helm_astral_astrolabe.material.json"
       },
       "integrity": {
-        "modelSha256": "9fe49b33d4a6f237e7e67806aa9cf0aaa17f2a00349e02ebcc6d8d9733eb6301",
-        "textureSha256": "9d852e7918ccbd77246415143b3356e698ce079ce3927cab36b7c4e3ca2a6565",
+        "modelSha256": "f9cd4bb149b039df2dcbbe4101972f5368b740fb89ec9477138d95ac6949f3aa",
+        "textureSha256": "e78f3fde687c17d84d699f858facf2db0b7ff6fcf55819c52c7041741bddcd82",
         "animationSha256": "2e820effb3c580a0c2a01d859cbcec6f1328d24f1ab8c4192339e7fc2ca0dc71",
-        "modelBytes": 9881,
-        "textureBytes": 27560,
+        "modelBytes": 9844,
+        "textureBytes": 2591,
         "cubeCount": 28,
         "boneCount": 2,
         "geometryHash": "73068618089db477"
@@ -5146,7 +5146,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#991B1B",
       "defaultAccent": "#F59E0B",
       "defaultSecondary": "#1C1917",
@@ -5186,11 +5186,11 @@
         "material": "assets/abyss/materials/cosmetics/helm_samurai_kabuto.material.json"
       },
       "integrity": {
-        "modelSha256": "68e4d86a40d250943548d5fe791a6aa560aad425f758b423521e0af0ab5b9cfd",
-        "textureSha256": "d7bea84996281af3839bb927ecfbf72d7fd2e29d04c0e3d7fe235ec2f3a916df",
+        "modelSha256": "a14472f29513ffaaaef55c173603ccffc102f16e7248add9f80f317bf15c5835",
+        "textureSha256": "49fc542ec2b7a899cb6b7f5bad8752340c32add6dd21952ac7042fa286657422",
         "animationSha256": "def95e21bc46b92fb493e82738700365346a6237f0c9a0e6acdb75cd08bb00cf",
-        "modelBytes": 4998,
-        "textureBytes": 26788,
+        "modelBytes": 4979,
+        "textureBytes": 2437,
         "cubeCount": 15,
         "boneCount": 1,
         "geometryHash": "1b3630e9f06e945a"
@@ -5206,7 +5206,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#64748B",
       "defaultAccent": "#38BDF8",
       "defaultSecondary": "#1E293B",
@@ -5246,11 +5246,11 @@
         "material": "assets/abyss/materials/cosmetics/helm_runic_iron.material.json"
       },
       "integrity": {
-        "modelSha256": "cf6c69904f645afa4a3532ac6ad7efbb4620844402d8225d555b2f5cbbed0106",
-        "textureSha256": "38828862e3d99aacef5e64bb03c6488b2a64e223a8412b4528e7516a6db286d4",
+        "modelSha256": "dc2ac9696052bb4f2ad66e24daf8c8521ab096c9dad90fd460624bfd7969469f",
+        "textureSha256": "6e49b37897f33b8190c21445969dce3f1117328a49bc551498a4a038363271b2",
         "animationSha256": "e691c618beaf85351be8c713d0370fd85327c59a31931ef40d5a41d1876682c4",
-        "modelBytes": 4873,
-        "textureBytes": 28240,
+        "modelBytes": 4861,
+        "textureBytes": 2774,
         "cubeCount": 15,
         "boneCount": 1,
         "geometryHash": "7033655dcefc200a"
@@ -5266,7 +5266,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#F59E0B",
       "defaultAccent": "#FEF08A",
       "defaultSecondary": "#78350F",
@@ -5306,11 +5306,11 @@
         "material": "assets/abyss/materials/cosmetics/helm_solar_sentinel.material.json"
       },
       "integrity": {
-        "modelSha256": "95012b1dfaea371c157ef5663e53d626e894d538a73f743142d6f1a78fcbe5fb",
-        "textureSha256": "54396cacd2b0b3f94f70aaed96e0cdbb2c6bc2a69bd4819667b35b4411334e9e",
+        "modelSha256": "53c5a6f195b1e115a41c7ab052938a209bb4ba32d6dd642d0eeb3851996971af",
+        "textureSha256": "ff0496295976dacaf6c4b39dbcc8a084d8b6f06a05bad3c7e83000d41ef2f96f",
         "animationSha256": "364f9bff882ef4101c433502b18d4e5681455a506f942a99120ad2d0c14dfa60",
-        "modelBytes": 4714,
-        "textureBytes": 29149,
+        "modelBytes": 4703,
+        "textureBytes": 2922,
         "cubeCount": 14,
         "boneCount": 1,
         "geometryHash": "452b711102d608dd"
@@ -5326,7 +5326,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#EF4444",
       "defaultAccent": "#FDE047",
       "defaultSecondary": "#450A0A",
@@ -5368,11 +5368,11 @@
         "material": "assets/abyss/materials/cosmetics/comp_paper_lantern.material.json"
       },
       "integrity": {
-        "modelSha256": "77c63cbabb9552fc99686f20b5b34cc9ede890878761bc7e7591b5705f4f7cdb",
-        "textureSha256": "7ef2748608f4a90e25a0e719769293823151155ecb315d7c9057449f79bc17c4",
+        "modelSha256": "149965e149a652e7a2df5e759ffecff0114bfdd962f767628016837c12aa7033",
+        "textureSha256": "ad97b0bc2a9421cbcf3c9a947f049e2544043a222373b75399d6e4cf8b22f6db",
         "animationSha256": "68badb78d1fcc141e120730e5cb8d71fe7e95b093aff1041b43fc2048dd6d9cd",
-        "modelBytes": 4157,
-        "textureBytes": 24162,
+        "modelBytes": 4144,
+        "textureBytes": 2288,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "862e706065be44af"
@@ -5388,7 +5388,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#5B21B6",
       "defaultAccent": "#FDE68A",
       "defaultSecondary": "#1E1B4B",
@@ -5430,11 +5430,11 @@
         "material": "assets/abyss/materials/cosmetics/comp_arcane_grimoire.material.json"
       },
       "integrity": {
-        "modelSha256": "7fa8805ce8d107fb8103785e565e4289372f377500805f000de29967661559ea",
-        "textureSha256": "4d546e2f8ed890eef4eb4b71278cc5eb0bdcf8680f6d59529e37229186685c55",
+        "modelSha256": "d2b193c8c68b71b55e9f110386f877a0688ad79ae8d11481b0b72ecd5b6e41dd",
+        "textureSha256": "cb8547e5a2c6c752155ec6c99b95461aa0a07e3a4e65f17340d4f098ff0f6d72",
         "animationSha256": "134951421ce6e693691ca06d703f856924e7df13488220e23456e75ba27defd2",
-        "modelBytes": 3938,
-        "textureBytes": 25131,
+        "modelBytes": 3936,
+        "textureBytes": 2473,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "f2395bf0c0e7a8e3"
@@ -5450,7 +5450,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#38BDF8",
       "defaultAccent": "#E0F2FE",
       "defaultSecondary": "#0C4A6E",
@@ -5492,11 +5492,11 @@
         "material": "assets/abyss/materials/cosmetics/comp_crystal_wisp.material.json"
       },
       "integrity": {
-        "modelSha256": "6d176a98413e42da0fb1126bf92664c7c38f37acbdab65c3fd2715f430b52ed3",
-        "textureSha256": "6627d35cbd0ccacf383d9b3362a521019019d49437653793d981490face62314",
+        "modelSha256": "23e55d290bb1a84a8e236095dc4088eb591245ecb2bdbcca2994febe71400058",
+        "textureSha256": "d926de04026498cbf22bd35c30e19b8e796267da5eaa6cf2ee25b93f65a082dc",
         "animationSha256": "09014d18664d97b3cb18da9d3b4523ca772ea1606c9a9170c90b5077dbfcaf38",
-        "modelBytes": 6262,
-        "textureBytes": 25400,
+        "modelBytes": 6238,
+        "textureBytes": 3566,
         "cubeCount": 17,
         "boneCount": 3,
         "geometryHash": "3660eadf3f5f7b7e"
@@ -5512,7 +5512,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#78716C",
       "defaultAccent": "#22C55E",
       "defaultSecondary": "#292524",
@@ -5554,11 +5554,11 @@
         "material": "assets/abyss/materials/cosmetics/comp_mini_golem.material.json"
       },
       "integrity": {
-        "modelSha256": "f23923abc6766461faa44c03d67e4767109b44dfd2add16325bbb468d9dcc59a",
-        "textureSha256": "56eed21a7eff0794afd1538e76303797ab2314100111a0e4873ca115c7b68966",
+        "modelSha256": "ac45c1ec954cd079ba0f541d7ec282503362e0e11c72ea4b027201bac44539dc",
+        "textureSha256": "a867c5b5adfc0f7b5668bad43a94e2d7d6b3107361a7072bddc341b451b161da",
         "animationSha256": "faec1d81427de03e6a2bb240c662cb7847780cbf3c5e243f4063563d3e226e31",
-        "modelBytes": 4195,
-        "textureBytes": 27376,
+        "modelBytes": 4179,
+        "textureBytes": 2660,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "76ddaa631b49879d"
@@ -5574,7 +5574,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#D97706",
       "defaultAccent": "#38BDF8",
       "defaultSecondary": "#451A03",
@@ -5615,11 +5615,11 @@
         "material": "assets/abyss/materials/cosmetics/comp_astral_compass.material.json"
       },
       "integrity": {
-        "modelSha256": "73aeb85f1f534978b46dcd55511a2c264c766a17d697bc41c219cb1decda62cf",
-        "textureSha256": "6bd7a97215e2cccb665d50b916f5d086e341443b5c0303895b261ee1c8c7a8dc",
+        "modelSha256": "26bf43aa28340735835009e2a3dcccb514d826441783b2c98ba2accaacf9e6f9",
+        "textureSha256": "f73dd013ca91e935e3db85e4949a7bfc9a1ccad22b7c002505d032c53bafe1ae",
         "animationSha256": "7e862d41cf395995240d4fcf5a2a88c5c06ae28094fe14603cf21bf7f1af4d33",
-        "modelBytes": 8339,
-        "textureBytes": 29190,
+        "modelBytes": 8294,
+        "textureBytes": 2763,
         "cubeCount": 23,
         "boneCount": 1,
         "geometryHash": "de927ec821526037"
@@ -5635,7 +5635,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#C084FC",
       "defaultAccent": "#E0F2FE",
       "defaultSecondary": "#581C87",
@@ -5677,11 +5677,11 @@
         "material": "assets/abyss/materials/cosmetics/comp_spirit_jelly.material.json"
       },
       "integrity": {
-        "modelSha256": "b0f7916c94a2a9031766aa14402c334902fb287a9e7e71eea84d411b41badc42",
-        "textureSha256": "3cb65b57fa62110504c438184366cbea28056eeb2547ece5dd667c6be8c8a69f",
+        "modelSha256": "5580bf80825252edc225b7f8495c850c277777b2fcbe24a6039dc96bb3b971a8",
+        "textureSha256": "e64115f0a4e0e7e4c6098d0a5af4378c79b45ffa41b723ef1ab604597050218f",
         "animationSha256": "ef185416c3e56a1a7c3d3cc6fe03bce22ee7b0950404d2e8c88cde46c1476771",
-        "modelBytes": 3564,
-        "textureBytes": 25506,
+        "modelBytes": 3552,
+        "textureBytes": 3697,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "e8af9bfbac0f06bc"
@@ -5697,7 +5697,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#B45309",
       "defaultAccent": "#38BDF8",
       "defaultSecondary": "#292524",
@@ -5739,11 +5739,11 @@
         "material": "assets/abyss/materials/cosmetics/comp_clockwork_owlbot.material.json"
       },
       "integrity": {
-        "modelSha256": "4624ad560a53b03b8b49c689e016f123c565952065cfb78112ec691a2e76e7d1",
-        "textureSha256": "dde391810a993fe2a08a9f51f050221ba42bbde09a820a4d2cd9ee3d6b1f3078",
+        "modelSha256": "2e293c420991acfc091ebc52f663cdbc803992b5f6582f38665eda2571298e8c",
+        "textureSha256": "f2d6447fdc92bc9661882d3461a7d40caae1c5c452ab0941607a2f646e04dcfc",
         "animationSha256": "c1816a1e9615a6abdbd475d66a436b38e39500bfdea42fe9a9cccbe5a35b8bae",
-        "modelBytes": 5173,
-        "textureBytes": 29018,
+        "modelBytes": 5159,
+        "textureBytes": 2656,
         "cubeCount": 16,
         "boneCount": 3,
         "geometryHash": "ace6a83a8a9a4603"
@@ -5759,7 +5759,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#F472B6",
       "defaultAccent": "#FEF08A",
       "defaultSecondary": "#15803D",
@@ -5801,11 +5801,11 @@
         "material": "assets/abyss/materials/cosmetics/comp_lotus_drone.material.json"
       },
       "integrity": {
-        "modelSha256": "10807b224ecbe957a01af297e9c8e8c05fb54c707e2821f9df233122eeb6504c",
-        "textureSha256": "98b31b3b1060742018856f9ff4e684c3b6a29355f5bc0430cd9147418e1f79d6",
+        "modelSha256": "3133d63bfa44bb0963521732809bb4e7afbc704640d7ed2d1977c592f618a765",
+        "textureSha256": "278a68df5f2a54b0cebeaa206b7f0563f5f902c16137d894003b3195c1ff8205",
         "animationSha256": "af248bf6484b45bc967477424c1deb32956914fbd39a99055692f80008556ab4",
-        "modelBytes": 4015,
-        "textureBytes": 25837,
+        "modelBytes": 3996,
+        "textureBytes": 2588,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "268355f6db443a39"
@@ -5821,7 +5821,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#FACC15",
       "defaultAccent": "#FFFFFF",
       "defaultSecondary": "#B45309",
@@ -5863,14 +5863,14 @@
         "material": "assets/abyss/materials/cosmetics/head_angel_halo.material.json"
       },
       "integrity": {
-        "modelSha256": "1217344e34afe4cd6d3aebcb0b3f6fca27dd666788f5d21ab123f92f12b9315f",
-        "textureSha256": "40a6983432f3349cc11499f0b23e5eee7822891d962c19e5f592b365726fb5b8",
+        "modelSha256": "63af06c9e175cea9b675a5bbe6fba0bc92223a2186724704ebf808f5e9810adb",
+        "textureSha256": "4e2f16bac34a974112186e0bae3086aed95e2af8f32bb455772aea493b0d8085",
         "animationSha256": "c3f7385728ea8383c5523ab711875f353ed545b4380588910705fca074fae0f3",
-        "modelBytes": 10543,
-        "textureBytes": 20151,
-        "cubeCount": 29,
+        "modelBytes": 2069,
+        "textureBytes": 3176,
+        "cubeCount": 6,
         "boneCount": 1,
-        "geometryHash": "5d2a62e05264e37f"
+        "geometryHash": "d05fbc41d9fb22e8"
       }
     },
     {
@@ -5883,7 +5883,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#7C3AED",
       "defaultAccent": "#22D3EE",
       "defaultSecondary": "#1E1B4B",
@@ -5924,11 +5924,11 @@
         "material": "assets/abyss/materials/cosmetics/head_void_halo.material.json"
       },
       "integrity": {
-        "modelSha256": "3b2b6d4b169ef7a2041fde586775db56056c158ce8d37efe8233a2919d6e2357",
-        "textureSha256": "4ad1b96368bd1bfd4518c1fef9020b9ff425bfee3b2d30dc47aaa30cc4b17bae",
+        "modelSha256": "10c630422d121593db73ce67ef8685b8e2c3f6f053e92092fdaea9934b8de262",
+        "textureSha256": "e3b169e683df91812a3f7847a8ac3137c410fdcea915370e5711494c244a1c16",
         "animationSha256": "60f797a7cf61736d29aa4e98c815c737a7c2bdab364359b5cd6c2d21b7126480",
-        "modelBytes": 5937,
-        "textureBytes": 27222,
+        "modelBytes": 5920,
+        "textureBytes": 3491,
         "cubeCount": 16,
         "boneCount": 1,
         "geometryHash": "1faf4b752814a65b"
@@ -5944,7 +5944,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#262626",
       "defaultAccent": "#38BDF8",
       "defaultSecondary": "#0A0A0A",
@@ -5984,11 +5984,11 @@
         "material": "assets/abyss/materials/cosmetics/head_cat_ears.material.json"
       },
       "integrity": {
-        "modelSha256": "649432e3c45eb671883b3e2c96b4dc6500fa63ee9de754e6c47c73c8efe5ef2a",
-        "textureSha256": "89c950ac8b9923026f0b167c8c0d84c392086428e54820e501c070301a540eac",
+        "modelSha256": "3faa210ca056b34ffdd3814a26dc16a59f348b9c3f3e0e233045a4132722664c",
+        "textureSha256": "d63a6166b2818d7834d64ce3bec195c9a93b6ce319aad221bf221a710a1b1597",
         "animationSha256": "7db7f5b53168981fab9ef69eba6087a6a8a6ccc52c18a0172e3c5cc2650c5ebb",
-        "modelBytes": 3947,
-        "textureBytes": 19503,
+        "modelBytes": 3930,
+        "textureBytes": 2362,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "8914a3c9b717d203"
@@ -6004,7 +6004,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#991B1B",
       "defaultAccent": "#FF6B35",
       "defaultSecondary": "#292524",
@@ -6044,11 +6044,11 @@
         "material": "assets/abyss/materials/cosmetics/head_demon_horns.material.json"
       },
       "integrity": {
-        "modelSha256": "792aa602f5ac5e166791f923cd9555654c6888bf67971e72d8b8152cdc0e0fef",
-        "textureSha256": "fb4e1142dbbc099b2e6b8b53c544c94778dde989f4dc8eaec0a06cc2a45208a2",
+        "modelSha256": "382a87d63b4fa36a5b8806c1beadbf6bb6c9bbb87b9c934d799e36f402f501a6",
+        "textureSha256": "6d58763c39474aedf34900c4e4bc7c44aa4fe54c88a6b6aca7a89c46901aa569",
         "animationSha256": "c2acb973a3aabf58534bf77824bee247e35ca9a320e124ffc1748d379861be1e",
-        "modelBytes": 4006,
-        "textureBytes": 25683,
+        "modelBytes": 3985,
+        "textureBytes": 2506,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "9cf5120056d1fe13"
@@ -6064,7 +6064,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#F59E0B",
       "defaultAccent": "#FDE047",
       "defaultSecondary": "#78350F",
@@ -6104,11 +6104,11 @@
         "material": "assets/abyss/materials/cosmetics/spec_celestial_laurel.material.json"
       },
       "integrity": {
-        "modelSha256": "573daf93dc206e268a63823ed9763f00644757c9b64108ac4a0806c3fe66793d",
-        "textureSha256": "666cd90db1accf2a6e9ea21a70a4814aebbf6065c51c44ff43bb88a6ecc03a3f",
+        "modelSha256": "98f4d448544888b7b9d56d227bf258fa7e6576c6bfeecf61a00947f8993d3c60",
+        "textureSha256": "6f1cacb6384c01eab05597442e3934480710a3c286e04273cf284236bd8fbfa1",
         "animationSha256": "873023e7adbf50a77a57614d96a2486616c0863a0c23d07b2570bc737bb1761d",
-        "modelBytes": 5554,
-        "textureBytes": 30123,
+        "modelBytes": 5525,
+        "textureBytes": 2857,
         "cubeCount": 16,
         "boneCount": 1,
         "geometryHash": "0b4babe0e647a37d"
@@ -6124,7 +6124,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#06B6D4",
       "defaultAccent": "#A855F7",
       "defaultSecondary": "#0F172A",
@@ -6165,11 +6165,11 @@
         "material": "assets/abyss/materials/cosmetics/spec_rune_crown.material.json"
       },
       "integrity": {
-        "modelSha256": "01d81906c5c41fa9495e7a27f7add5338f05f7c5a60fe62aa8d04b122c3b65f1",
-        "textureSha256": "5c4b75f1422b679ad2dad3febdc8a7d3bfda890a833417959fe23c74f242f214",
+        "modelSha256": "700000db55eca8abbafa3a8384fab1777c5ce6bcdace4035c1e7db511e43b992",
+        "textureSha256": "26cf27aeb05ad52acff0f2d4e3167c0833c1b3febb5f65b95aed7cae7fdc78c8",
         "animationSha256": "30e108cd52e6aae0bed709b50cf845ea770e036156ea45a2b464e58d1bd52540",
-        "modelBytes": 8731,
-        "textureBytes": 26138,
+        "modelBytes": 8717,
+        "textureBytes": 3371,
         "cubeCount": 24,
         "boneCount": 1,
         "geometryHash": "39ae8aee44277c56"
@@ -6185,7 +6185,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#DC2626",
       "defaultAccent": "#F8FAFC",
       "defaultSecondary": "#7F1D1D",
@@ -6226,11 +6226,11 @@
         "material": "assets/abyss/materials/cosmetics/spec_hachimaki.material.json"
       },
       "integrity": {
-        "modelSha256": "b462080f84f7cffd0519fb69b90a38998e3f13766ab711602ddd7ee97ae8b8ae",
-        "textureSha256": "d9a7281a65c2ba03e17567904993ee16731e24517e8a616c27a99084abe1b535",
+        "modelSha256": "4351d774feb2031bf7f2b8cbcb74025b41491c6e68c5fa4860f0c32e4d2f33dd",
+        "textureSha256": "ca07e42f70afc39258a165cd0506f1d689c72e4970cd3e8b02160406293c5640",
         "animationSha256": "c49176da7b906d829ed07f6bb8055626d4f26d68d15a375b9650eaa02d519c76",
-        "modelBytes": 3748,
-        "textureBytes": 20067,
+        "modelBytes": 3739,
+        "textureBytes": 2293,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "d9f572c4daaffa57"
@@ -6246,7 +6246,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#38BDF8",
       "defaultAccent": "#E0F2FE",
       "defaultSecondary": "#0C4A6E",
@@ -6286,11 +6286,11 @@
         "material": "assets/abyss/materials/cosmetics/spec_crystal_antlers.material.json"
       },
       "integrity": {
-        "modelSha256": "1aef2abcac3255adb770b422d2d5b300bac1a98e177c11dc8ad61ec8499bbc1a",
-        "textureSha256": "4959caee1b6a58f1bd4a90a2bd3e865535094c30742a8cf54e6a1a0b1e770dab",
+        "modelSha256": "acb0afefafee60a0975fd92eb7f6569adf01a528123dd0ceaddab6a5beb56c77",
+        "textureSha256": "4c4e8def45a3843aadec6b814d5d5ed5de061e94da52d70dba0d7579895fad8a",
         "animationSha256": "cfcd7df0a24d23f15faa2189c95ceec6aada7f70981a09fed9df5f9d271101d7",
-        "modelBytes": 6074,
-        "textureBytes": 24646,
+        "modelBytes": 6064,
+        "textureBytes": 3490,
         "cubeCount": 17,
         "boneCount": 1,
         "geometryHash": "b81d8fd75e50f362"
@@ -6306,7 +6306,7 @@
       "tag": "ANIM",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#EA580C",
       "defaultAccent": "#FDE047",
       "defaultSecondary": "#7C2D12",
@@ -6347,11 +6347,11 @@
         "material": "assets/abyss/materials/cosmetics/spec_phoenix_crest.material.json"
       },
       "integrity": {
-        "modelSha256": "c25f3496f6f52ab32a96d31c835c486e11b0ebb400c07ef72106c83a2e1ac527",
-        "textureSha256": "2e5c275d660804af23ac17f7a9cee64b6ce6f4e111384bd5fa4d931c8d22aa13",
+        "modelSha256": "0e33e84da740bac89cb12bdd0175d318bdd18cf35db14f27cee666c7ade18f69",
+        "textureSha256": "b4dcccb9f0cf1807a12bf9de8deff0cec9cab2a9d44a725bbf8a0dbcbafd1f1b",
         "animationSha256": "d4c1bc0245444dccb6a5af2c8f329fe680bde035105b414bf7deaffa1a74a3bc",
-        "modelBytes": 3871,
-        "textureBytes": 29377,
+        "modelBytes": 3863,
+        "textureBytes": 2705,
         "cubeCount": 11,
         "boneCount": 1,
         "geometryHash": "76f63078c4e322b3"
@@ -6367,7 +6367,7 @@
       "tag": "3D",
       "free": true,
       "priceCoins": 0,
-      "version": "2.0.0",
+      "version": "4.0.0",
       "defaultPrimary": "#334155",
       "defaultAccent": "#22D3EE",
       "defaultSecondary": "#0F172A",
@@ -6407,11 +6407,11 @@
         "material": "assets/abyss/materials/cosmetics/spec_cyber_antenna.material.json"
       },
       "integrity": {
-        "modelSha256": "e9dfd69d6fe5bc184258c2feb1f1f6e07417502413538ae97c5eddb78916fe89",
-        "textureSha256": "7a771e0b6b3977a55b86f3828fd0450944118035f1193a2634ea1a556a7ad73a",
+        "modelSha256": "61a80cf0e7309820c36092c6c10d3d070815c9745fc6bc71e07a742d0ff0df68",
+        "textureSha256": "bbebf2be3442be9f85b60ff5fcee1be3c211c6720d666106d2b08bfa75a47f15",
         "animationSha256": "8bd86c81cc374017c02192fab75ecd1342dd6efa88e47d66a1a2f01fe1656db3",
-        "modelBytes": 4289,
-        "textureBytes": 27060,
+        "modelBytes": 4282,
+        "textureBytes": 2591,
         "cubeCount": 13,
         "boneCount": 1,
         "geometryHash": "668c7c127678dfa1"

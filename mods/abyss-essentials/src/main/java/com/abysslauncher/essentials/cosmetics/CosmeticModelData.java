@@ -44,8 +44,21 @@ public final class CosmeticModelData {
             String identifier,
             int textureWidth,
             int textureHeight,
-            List<BoneDef> bones
+            List<BoneDef> bones,
+            Map<String, BoneDef> boneIndex
     ) {
+        public GeometryDef(String identifier, int textureWidth, int textureHeight, List<BoneDef> bones) {
+            this(identifier, textureWidth, textureHeight, List.copyOf(bones), buildBoneIndex(bones));
+        }
+
+        private static Map<String, BoneDef> buildBoneIndex(List<BoneDef> bones) {
+            java.util.LinkedHashMap<String, BoneDef> map = new java.util.LinkedHashMap<>(Math.max(4, bones.size() * 2));
+            for (BoneDef b : bones) {
+                map.put(b.name(), b);
+            }
+            return Map.copyOf(map);
+        }
+
         public int totalCubeCount() {
             int total = 0;
             for (BoneDef b : bones) total += b.cubes().size();

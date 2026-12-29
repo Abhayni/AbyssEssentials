@@ -1087,7 +1087,7 @@ def build_back_v2(cid: str, cube: Callable[..., Dict[str, Any]], bone: Callable[
             cube(-0.92, -9.2, 2.32, 1.84, 5.6, 1.35, "secondary", rotation=r, pivot=pv),
             cube(-1.05, -7.2, 2.22, 2.1, 0.65, 1.55, "accent", rotation=r, pivot=pv),
             cube(-1.05, -5.2, 2.22, 2.1, 0.65, 1.55, "accent", rotation=r, pivot=pv),
-            cube(-1.45, -10.8, 2.15, 2.9, 2.0, 1.7, "emissive", rotation=[0, 0, -40 + 45], pivot=[0.0, -9.8, 3.0]),
+            cube(-1.45, -10.8, 2.15, 2.9, 2.0, 1.7, "emissive", rotation=r, pivot=pv),
             cube(-3.5, 0.4, -2.25, 7.0, 0.9, 0.42, "secondary", rotation=[0, 0, 38], pivot=[0, 5.2, -2.0]),
         ])]
 
