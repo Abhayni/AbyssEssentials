@@ -37,7 +37,7 @@ public final class MenuOverlayController {
         int btnH = 20;
 
         // Top-left Account dropdown pill (transparent click hit-box; custom-drawn with head & chevron)
-        int acctW = Math.min(104, Math.max(76, sw / 5));
+        int acctW = Math.min(108, Math.max(66, sw / 5));
         inv.abyssEssentials$addDrawableChild(new AbyssButton(8, 12, acctW, 20, "",
                 AbyssUiTheme.Icon.CHEVRON_DOWN, false, false, false, null, false,
                 b -> AbyssEssentialsClient.openAccountSwitcher(client)) {
@@ -60,7 +60,7 @@ public final class MenuOverlayController {
         });
 
         // Bottom-left Wardrobe + green FREE pill
-        inv.abyssEssentials$addDrawableChild(AbyssButton.wardrobe(8, sh - 28, 76, 20,
+        inv.abyssEssentials$addDrawableChild(AbyssButton.wardrobe(8, sh - 28, Math.min(78, Math.max(62, sw / 5)), 20,
                 b -> AbyssEssentialsClient.openCosmeticsFromMenu(client, screen)));
 
         // Top-right Abyss brand button
@@ -68,17 +68,18 @@ public final class MenuOverlayController {
                 b -> AbyssEssentialsClient.openSocialFromMenu(client, screen, "friends")));
 
         // Middle-right action stack: Host World / Social (+ unread badge) / Pictures / Emotes
-        int midY = Math.max(44, sh / 2 - 46);
+        int stepY = sh < 220 ? 21 : 24;
+        int midY = Math.max(36, sh / 2 - stepY * 2 + 2);
         inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY, railW, btnH, "Host World",
                 AbyssUiTheme.Icon.GLOBE, null,
                 b -> AbyssEssentialsClient.openFriendWorldsFromMenu(client, screen)));
-        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 24, railW, btnH, "Social",
+        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + stepY, railW, btnH, "Social",
                 AbyssUiTheme.Icon.SOCIAL, NotificationService::unreadCount,
                 b -> AbyssEssentialsClient.openSocialFromMenu(client, screen, "friends")));
-        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 48, railW, btnH, "Pictures",
+        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + stepY * 2, railW, btnH, "Pictures",
                 AbyssUiTheme.Icon.PICTURES, null,
                 b -> AbyssEssentialsClient.openScreenshots(client)));
-        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 72, railW, btnH, "Emotes",
+        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + stepY * 3, railW, btnH, "Emotes",
                 AbyssUiTheme.Icon.SMILE, null,
                 b -> AbyssEssentialsClient.openEmotes(client, screen)));
 
@@ -97,9 +98,7 @@ public final class MenuOverlayController {
                 b -> AbyssEssentialsClient.openCosmeticsFromMenu(client, screen)));
         inv.abyssEssentials$addDrawableChild(new AbyssButton(miniStart + 24, miniY, 20, 20, "",
                 AbyssUiTheme.Icon.BELL, false, true, false, null, false,
-                b -> {
-                    AbyssEssentialsClient.toggleDnd(client);
-                }) {
+                b -> AbyssEssentialsClient.toggleDnd(client)) {
             @Override
             protected void renderWidget(DrawContext ctx, int mouseX, int mouseY, float delta) {
                 boolean muted = EssentialsConfig.get().doNotDisturb;
@@ -110,13 +109,15 @@ public final class MenuOverlayController {
         inv.abyssEssentials$addDrawableChild(AbyssButton.icon(miniStart + 48, miniY, 20, AbyssUiTheme.Icon.FULLSCREEN,
                 b -> client.getWindow().toggleFullscreen()));
 
-        // REAL 3D rotating player character + equipped 3D cosmetics safely framed between top account pill and bottom Wardrobe button
+        // REAL 3D rotating player character — dynamically tracks live screen.width / screen.height on GUI scale change!
         ScreenEvents.afterRender(screen).register((scr, ctx, mouseX, mouseY, tickDelta) -> {
-            int safeTop = 44;
-            int safeBot = sh - 38;
-            int availH = Math.max(60, safeBot - safeTop);
-            int charScale = Math.max(20, Math.min(34, availH / 3 - 2));
-            int charCenterX = Math.max(48, Math.min(76, sw / 8));
+            int curW = scr.width;
+            int curH = scr.height;
+            int safeTop = 40;
+            int safeBot = curH - 36;
+            int availH = Math.max(48, safeBot - safeTop);
+            int charScale = Math.max(16, Math.min(34, availH / 3 - 2));
+            int charCenterX = Math.max(36, Math.min(78, curW / 8));
             int charBottomY = safeBot - Math.max(0, (availH - charScale * 2) / 6);
             AbyssUiTheme.drawCharacterPreview(ctx, client, charCenterX, charBottomY, charScale, mouseX, mouseY);
         });
@@ -124,7 +125,7 @@ public final class MenuOverlayController {
 
     private static void installPauseOverlay(MinecraftClient client, Screen screen, int sw, int sh) {
         var inv = (ScreenInvoker) (Object) screen;
-        int railW = Math.min(104, Math.max(88, sw / 6));
+        int railW = Math.min(104, Math.max(76, sw / 6));
         int railX = sw - railW - 8;
         int btnH = 20;
 
@@ -133,17 +134,18 @@ public final class MenuOverlayController {
                 b -> AbyssEssentialsClient.openSocialFromMenu(client, screen, "friends")));
 
         // Middle-right stack: Invite / Social (+ unread badge) / Pictures / Emotes
-        int midY = Math.max(44, sh / 2 - 46);
+        int stepY = sh < 220 ? 21 : 24;
+        int midY = Math.max(40, sh / 2 - stepY * 2 + 2);
         inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY, railW, btnH, "Invite",
                 AbyssUiTheme.Icon.INVITE, null,
                 b -> AbyssEssentialsClient.openInviteFriends(client, screen)));
-        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 24, railW, btnH, "Social",
+        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + stepY, railW, btnH, "Social",
                 AbyssUiTheme.Icon.SOCIAL, NotificationService::unreadCount,
                 b -> AbyssEssentialsClient.openSocialFromMenu(client, screen, "friends")));
-        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 48, railW, btnH, "Pictures",
+        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + stepY * 2, railW, btnH, "Pictures",
                 AbyssUiTheme.Icon.PICTURES, null,
                 b -> AbyssEssentialsClient.openScreenshots(client)));
-        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + 72, railW, btnH, "Emotes",
+        inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, midY + stepY * 3, railW, btnH, "Emotes",
                 AbyssUiTheme.Icon.SMILE, null,
                 b -> AbyssEssentialsClient.openEmotes(client, screen)));
 
@@ -173,11 +175,13 @@ public final class MenuOverlayController {
         inv.abyssEssentials$addDrawableChild(AbyssButton.icon(miniStart + 48, miniY, 20, AbyssUiTheme.Icon.FULLSCREEN,
                 b -> client.getWindow().toggleFullscreen()));
 
-        // Live 3D rotating player preview on left side
+        // Live 3D rotating player preview dynamically tracking screen.width / screen.height
         ScreenEvents.afterRender(screen).register((scr, ctx, mouseX, mouseY, tickDelta) -> {
-            int charCenterX = Math.max(48, Math.min(76, sw / 8));
-            int charBottomY = Math.min(sh - 34, sh / 2 + 54);
-            int charScale = Math.max(22, Math.min(36, sh / 7));
+            int curW = scr.width;
+            int curH = scr.height;
+            int charCenterX = Math.max(36, Math.min(78, curW / 8));
+            int charBottomY = Math.min(curH - 30, curH / 2 + Math.min(54, curH / 4));
+            int charScale = Math.max(16, Math.min(36, curH / 7));
             AbyssUiTheme.drawCharacterPreview(ctx, client, charCenterX, charBottomY, charScale, mouseX, mouseY);
         });
     }

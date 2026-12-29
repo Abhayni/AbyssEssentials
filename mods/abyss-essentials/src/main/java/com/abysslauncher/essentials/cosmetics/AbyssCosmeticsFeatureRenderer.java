@@ -613,6 +613,11 @@ public final class AbyssCosmeticsFeatureRenderer
             ms.pop();
         }
 
+        // Animated multi-frame flipbook magic-circle rune halo + energy wing shimmer for all 12 Abyss wings!
+        if (!LOW_DETAIL_MODE && AbyssWingsAnimatedRenderer.hasStyle(def.id())) {
+            AbyssWingsAnimatedRenderer.renderWingHalo(ms, vcProvider, def.id(), System.currentTimeMillis(), cardPreview);
+        }
+
         // Subtle emissive bloom halo pass on High Quality mode for eyes, runes, crystals & blades
         if (!LOW_DETAIL_MODE && !useTranslucent) {
             boolean anyEmissive = forceEmissive;

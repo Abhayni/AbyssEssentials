@@ -10,7 +10,7 @@ final class PackCosmeticsTest {
 
     @Test
     void loadsAll54PackCosmeticsAnd3ArmorSetsCleanly() {
-        assertEquals(54, PackCosmeticCatalog.ITEMS.size(), "Expected 54 imported pack cosmetics");
+        assertEquals(74, PackCosmeticCatalog.ITEMS.size(), "Expected 74 imported pack cosmetics (54 deluxe + 14 hats + 6 elytra)");
         assertEquals(3, PackCosmeticCatalog.ARMOR_SETS.size(), "Expected 3 full armor layer sets");
 
         Set<String> ids = new HashSet<>();
@@ -31,7 +31,7 @@ final class PackCosmeticsTest {
             if (def.animated()) animated++;
             if (def.emissive()) emissive++;
         }
-        assertTrue(totalElements >= 2300, "Expected >= 2300 total pack elements, got " + totalElements);
+        assertTrue(totalElements >= 2390, "Expected >= 2390 total pack elements, got " + totalElements);
         assertTrue(animated >= 45, "Expected >= 45 animated pack items, got " + animated);
         assertTrue(emissive >= 12, "Expected >= 12 emissive pack items, got " + emissive);
     }
@@ -46,6 +46,7 @@ final class PackCosmeticsTest {
         assertEquals(14, PackCosmeticCatalog.filter("cosmo_pack", "").size());
         assertEquals(13, PackCosmeticCatalog.filter("dragonstone_guardians", "").size());
         assertEquals(12, PackCosmeticCatalog.filter("galaxy_set", "").size());
+        assertEquals(20, PackCosmeticCatalog.filter("classic_assets", "").size());
         assertTrue(PackCosmeticCatalog.filter("all", "wings").size() >= 3);
     }
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "packCount": 4,
-  "totalItems": 54,
+  "packCount": 5,
+  "totalItems": 74,
   "totalArmorSets": 3,
   "allFree": true,
   "items": [
@@ -1408,6 +1408,526 @@
         0.0
       ],
       "scale": 0.65
+    },
+    {
+      "id": "ca_armorers_hat",
+      "name": "Armorers Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_armorers_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_butchers_hat",
+      "name": "Butchers Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_butchers_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_cartographers_hat",
+      "name": "Cartographers Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_cartographers_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_desert_hat",
+      "name": "Desert Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_desert_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_farmers_hat",
+      "name": "Farmers Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_farmers_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_fishermans_hat",
+      "name": "Fishermans Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_fishermans_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_fletchers_hat",
+      "name": "Fletchers Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_fletchers_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_librarians_hat",
+      "name": "Librarians Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_librarians_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_savanna_hat",
+      "name": "Savanna Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_savanna_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_shepherds_hat",
+      "name": "Shepherds Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_shepherds_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_snow_hat",
+      "name": "Snow Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_snow_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_swamp_hat",
+      "name": "Swamp Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_swamp_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_wandering_traders_hat",
+      "name": "Wandering Traders Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_wandering_traders_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_weaponsmiths_hat",
+      "name": "Weaponsmiths Hat",
+      "pack": "classic_assets",
+      "slot": "hat",
+      "attachment": "head",
+      "rarity": "common",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 3,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_weaponsmiths_hat.json",
+      "offset": [
+        0.0,
+        -7.8,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": 1.0
+    },
+    {
+      "id": "ca_chainmail_elytra",
+      "name": "Chainmail Elytra",
+      "pack": "classic_assets",
+      "slot": "wings",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 9,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_chainmail_elytra.json",
+      "offset": [
+        0.0,
+        3.0,
+        2.7
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 1.05
+    },
+    {
+      "id": "ca_diamond_elytra",
+      "name": "Diamond Elytra",
+      "pack": "classic_assets",
+      "slot": "wings",
+      "attachment": "body",
+      "rarity": "epic",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 9,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_diamond_elytra.json",
+      "offset": [
+        0.0,
+        3.0,
+        2.7
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 1.05
+    },
+    {
+      "id": "ca_golden_elytra",
+      "name": "Golden Elytra",
+      "pack": "classic_assets",
+      "slot": "wings",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 9,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_golden_elytra.json",
+      "offset": [
+        0.0,
+        3.0,
+        2.7
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 1.05
+    },
+    {
+      "id": "ca_iron_elytra",
+      "name": "Iron Elytra",
+      "pack": "classic_assets",
+      "slot": "wings",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 9,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_iron_elytra.json",
+      "offset": [
+        0.0,
+        3.0,
+        2.7
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 1.05
+    },
+    {
+      "id": "ca_leather_elytra",
+      "name": "Leather Elytra",
+      "pack": "classic_assets",
+      "slot": "wings",
+      "attachment": "body",
+      "rarity": "rare",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 9,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_leather_elytra.json",
+      "offset": [
+        0.0,
+        3.0,
+        2.7
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 1.05
+    },
+    {
+      "id": "ca_netherite_elytra",
+      "name": "Netherite Elytra",
+      "pack": "classic_assets",
+      "slot": "wings",
+      "attachment": "body",
+      "rarity": "legendary",
+      "free": true,
+      "priceCoins": 0,
+      "animated": false,
+      "emissive": false,
+      "elementCount": 9,
+      "textureCount": 1,
+      "model": "models/classic_assets/ca_netherite_elytra.json",
+      "offset": [
+        0.0,
+        3.0,
+        2.7
+      ],
+      "rotation": [
+        0.0,
+        180.0,
+        0.0
+      ],
+      "scale": 1.05
     }
   ],
   "armorSets": [

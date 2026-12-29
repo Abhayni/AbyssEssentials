@@ -98,23 +98,24 @@ public final class CosmeticsScreen extends Screen {
     }
 
     private void computeLayout() {
-        pad = 6;
+        pad = AbyssUiScale.outerPad(width, height);
         panelW = width - pad * 2;
         panelH = height - pad * 2;
-        leftW = Math.min(82, Math.max(66, panelW / 5));
-        rightW = Math.min(184, Math.max(132, (panelW - leftW) * 38 / 100));
+        boolean compact = AbyssUiScale.isCompact(width, height);
+        leftW = Math.min(84, Math.max(compact ? 54 : 66, panelW * 18 / 100));
+        rightW = Math.min(186, Math.max(compact ? 104 : 132, (panelW - leftW) * (compact ? 36 : 38) / 100));
         centerX = pad + leftW + 4;
-        centerW = panelW - leftW - rightW - 8;
+        centerW = Math.max(88, panelW - leftW - rightW - 8);
         rightX = centerX + centerW + 4;
 
         // Guaranteed non-overlapping header strip: [Title]  [Search Box]  [Rarity]  [FREE]
         int freeW = textRenderer.getWidth("FREE") + 10;
         freeTagX = centerX + centerW - freeW - 4;
-        rarityBtnW = 38;
+        rarityBtnW = compact ? 30 : 38;
         rarityBtnX = freeTagX - rarityBtnW - 4;
-        int titleRight = centerX + 46;
+        int titleRight = centerX + (compact ? 36 : 46);
         searchBoxX = titleRight + 4;
-        searchBoxW = Math.max(28, rarityBtnX - searchBoxX - 4);
+        searchBoxW = Math.max(20, rarityBtnX - searchBoxX - 4);
     }
 
     @Override
@@ -235,8 +236,8 @@ public final class CosmeticsScreen extends Screen {
                 ty += rowPitch;
             }
         } else if ("packs".equals(topSection)) {
-            String[][] pFilters = {{"all", "All (57)"}, {"darkwitherset", "Wither"}, {"cosmo_pack", "Cosmo"},
-                    {"dragonstone_guardians", "Dragon"}, {"galaxy_set", "Galaxy"}, {"armor", "Armor"}};
+            String[][] pFilters = {{"all", "All (77)"}, {"darkwitherset", "Wither"}, {"cosmo_pack", "Cosmo"},
+                    {"dragonstone_guardians", "Dragon"}, {"galaxy_set", "Galaxy"}, {"classic_assets", "Classic"}, {"armor", "Armor"}};
             for (String[] pf : pFilters) {
                 if (ty + 10 > bottomLimit) break;
                 boolean active = packFilter.equals(pf[0]);
@@ -268,7 +269,7 @@ public final class CosmeticsScreen extends Screen {
 
     private void renderCosmeticsGrid(DrawContext ctx, int x, int y, int w, int botY, int mx, int my) {
         List<CosmeticsCatalog.CosmeticDef> items = filteredItems();
-        int cols = 3, gap = 5;
+        int cols = AbyssUiScale.studioColumns(w), gap = 5;
         int cardW = (w - gap * (cols - 1)) / cols;
         int cardH = Math.max(54, Math.min(68, (botY - y) / 3 - 4));
         int visRows = Math.max(1, (botY - y) / (cardH + gap));
@@ -346,7 +347,7 @@ public final class CosmeticsScreen extends Screen {
             return;
         }
         var items = com.abysslauncher.essentials.cosmetics.PackCosmeticCatalog.filter(packFilter, searchQuery);
-        int cols = 3, gap = 5;
+        int cols = AbyssUiScale.studioColumns(w), gap = 5;
         int cardW = (w - gap * (cols - 1)) / cols;
         int cardH = Math.max(54, Math.min(68, (botY - y) / 3 - 4));
         int visRows = Math.max(1, (botY - y) / (cardH + gap));
@@ -441,7 +442,7 @@ public final class CosmeticsScreen extends Screen {
     }
 
     private int computeEmotesTotalHeight(int w) {
-        int cols = 3, gap = 5;
+        int cols = AbyssUiScale.studioColumns(w), gap = 5;
         int cardW = Math.max(30, (w - gap * (cols - 1)) / cols);
         int cardH = Math.max(44, Math.min(60, cardW - 6));
         int nameH = 12;
@@ -458,7 +459,7 @@ public final class CosmeticsScreen extends Screen {
 
     private void renderEmotesGrid(DrawContext ctx, int x, int y, int w, int botY, int mx, int my) {
         String playingId = com.abysslauncher.essentials.cosmetics.EmoteState.getLocalEmoteId(System.currentTimeMillis());
-        int cols = 3, gap = 5;
+        int cols = AbyssUiScale.studioColumns(w), gap = 5;
         int cardW = Math.max(30, (w - gap * (cols - 1)) / cols);
         int cardH = Math.max(44, Math.min(60, cardW - 6));
         int nameH = 12;
@@ -814,7 +815,7 @@ public final class CosmeticsScreen extends Screen {
                     ty += rowPitch;
                 }
             } else if ("packs".equals(topSection)) {
-                String[] pKeys = {"all", "darkwitherset", "cosmo_pack", "dragonstone_guardians", "galaxy_set", "armor"};
+                String[] pKeys = {"all", "darkwitherset", "cosmo_pack", "dragonstone_guardians", "galaxy_set", "classic_assets", "armor"};
                 for (String pk : pKeys) {
                     if (ty + 10 > bottomLimit) break;
                     if (my >= ty && my < ty + 12) { packFilter = pk; scrollRow = 0; return true; }
@@ -986,7 +987,7 @@ public final class CosmeticsScreen extends Screen {
         }
         if ("emotes".equals(topSection)) {
             if (my < y || my > botY) return false;
-            int cols = 3, gap = 5;
+            int cols = AbyssUiScale.studioColumns(w), gap = 5;
             int cardW = Math.max(30, (w - gap * (cols - 1)) / cols);
             int cardH = Math.max(44, Math.min(60, cardW - 6));
             int nameH = 12;
@@ -1035,7 +1036,7 @@ public final class CosmeticsScreen extends Screen {
                 return false;
             }
             var pItems = com.abysslauncher.essentials.cosmetics.PackCosmeticCatalog.filter(packFilter, searchQuery);
-            int cols = 3, gap = 5;
+            int cols = AbyssUiScale.studioColumns(w), gap = 5;
             int cardW = (w - gap * (cols - 1)) / cols;
             int cardH = Math.max(54, Math.min(68, (botY - y) / 3 - 4));
             int startIdx = scrollRow * cols;
@@ -1065,7 +1066,7 @@ public final class CosmeticsScreen extends Screen {
         }
 
         List<CosmeticsCatalog.CosmeticDef> items = filteredItems();
-        int cols = 3, gap = 5;
+        int cols = AbyssUiScale.studioColumns(w), gap = 5;
         int cardW = (w - gap * (cols - 1)) / cols;
         int cardH = Math.max(54, Math.min(68, (botY - y) / 3 - 4));
         int startIdx = scrollRow * cols;
@@ -1134,12 +1135,14 @@ public final class CosmeticsScreen extends Screen {
             return true;
         }
         if ("cosmetics".equals(topSection)) {
-            int totalRows = (filteredItems().size() + 2) / 3;
+            int cols = AbyssUiScale.studioColumns(centerW - 12);
+            int totalRows = (filteredItems().size() + cols - 1) / cols;
             scrollRow = Math.max(0, Math.min(Math.max(0, totalRows - 2), scrollRow - (int) Math.signum(vAmount)));
             return true;
         }
         if ("packs".equals(topSection) && !"armor".equals(packFilter)) {
-            int totalRows = (com.abysslauncher.essentials.cosmetics.PackCosmeticCatalog.filter(packFilter, searchQuery).size() + 2) / 3;
+            int cols = AbyssUiScale.studioColumns(centerW - 12);
+            int totalRows = (com.abysslauncher.essentials.cosmetics.PackCosmeticCatalog.filter(packFilter, searchQuery).size() + cols - 1) / cols;
             scrollRow = Math.max(0, Math.min(Math.max(0, totalRows - 2), scrollRow - (int) Math.signum(vAmount)));
             return true;
         }

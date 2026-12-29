@@ -66,7 +66,7 @@ public final class EmoteWheelScreen extends Screen {
     }
 
     private int wheelRadius() {
-        return Math.max(58, Math.min(88, Math.min(width, height) / 2 - 52));
+        return Math.max(40, Math.min(92, Math.min(width, height) / 2 - (height < 210 ? 44 : 52)));
     }
 
     @Override
@@ -90,8 +90,8 @@ public final class EmoteWheelScreen extends Screen {
         int cx = width / 2;
         int cy = height / 2 + 2;
         int wheelR = wheelRadius();
-        int nodeSize = Math.max(36, Math.min(44, wheelR / 2 + 8));
-        int hubR = Math.max(26, wheelR / 2 - 8);
+        int nodeSize = Math.max(26, Math.min(46, wheelR / 2 + 6));
+        int hubR = Math.max(20, wheelR / 2 - 8);
         EmoteWheelStore store = AbyssCosmeticsFeatureRenderer.EMOTE_WHEELS;
         int wheelIdx = store.activeWheel();
 

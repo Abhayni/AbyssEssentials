@@ -99,6 +99,21 @@ public final class PackCosmeticRenderer {
         }
     }
 
+    public static Identifier resolveTextureId(String relPath) {
+        LoadedTex lt = resolveTex(relPath);
+        return lt != null ? lt.id() : null;
+    }
+
+    public static int frameCountFor(String relPath) {
+        LoadedTex lt = resolveTex(relPath);
+        return lt != null ? lt.meta().frameCount() : 1;
+    }
+
+    public static int frameIndexFor(String relPath, long timeMs) {
+        LoadedTex lt = resolveTex(relPath);
+        return lt != null ? lt.meta().currentFrame(timeMs) : 0;
+    }
+
     private static String safeId(String rel) {
         return rel.toLowerCase().replaceAll("[^a-z0-9/._-]", "_");
     }

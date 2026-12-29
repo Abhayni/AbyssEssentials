@@ -63,11 +63,12 @@ public final class ScreenshotManagerScreen extends Screen {
         this.screenshotsDir = client != null ? client.runDirectory.toPath().resolve("screenshots") : Path.of("screenshots");
         int center = width / 2;
 
-        int left = Math.max(12, width / 2 - 204);
-        int right = Math.min(width - 12, width / 2 + 204);
-        int closeW = 20, syncW = 38, folderW = 42, filterW = 50, sortW = 68;
+        boolean compact = AbyssUiScale.isCompact(width, height);
+        int left = Math.max(8, width / 2 - 204);
+        int right = Math.min(width - 8, width / 2 + 204);
+        int closeW = compact ? 18 : 20, syncW = compact ? 30 : 38, folderW = compact ? 32 : 42, filterW = compact ? 36 : 50, sortW = compact ? 46 : 68;
         int fixedRight = closeW + 3 + syncW + 3 + folderW + 3 + filterW + 3 + sortW + 4;
-        int searchW = Math.max(48, (right - left) - fixedRight);
+        int searchW = Math.max(36, (right - left) - fixedRight);
 
         searchField = new TextFieldWidget(textRenderer, left, 34, searchW, 18, Text.literal("Search screenshots"));
         searchField.setMaxLength(64);

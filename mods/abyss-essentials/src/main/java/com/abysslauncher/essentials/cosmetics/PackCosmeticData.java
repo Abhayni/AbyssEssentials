@@ -75,6 +75,7 @@ public final class PackCosmeticData {
                 case "cosmo_pack" -> "Cosmo";
                 case "dragonstone_guardians" -> "Dragonstone";
                 case "galaxy_set" -> "Galaxy";
+                case "classic_assets" -> "Classic Hats & Elytra";
                 default -> pack;
             };
         }
