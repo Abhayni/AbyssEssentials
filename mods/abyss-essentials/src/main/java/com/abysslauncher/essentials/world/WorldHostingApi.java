@@ -169,6 +169,100 @@ public final class WorldHostingApi {
         return api.post("/api/world-share/join", gson.toJson(body));
     }
 
+    /** Joins a friends-only / public-friends session directly by sessionId (Free Direct P2P + STUN). */
+    public CompletableFuture<JsonElement> joinSession(String sessionId) {
+        JsonObject body = new JsonObject();
+        body.addProperty("sessionId", sessionId);
+        return api.post("/api/world-share/join", gson.toJson(body));
+    }
+
+    /** Host-only: fetches unconsumed, unredacted, unexpired P2P tickets for active guests. */
+    public CompletableFuture<JsonElement> getTickets(String sessionId) {
+        String q = (sessionId == null || sessionId.isBlank())
+                ? ""
+                : "?sessionId=" + java.net.URLEncoder.encode(sessionId, java.nio.charset.StandardCharsets.UTF_8);
+        return api.get("/api/world-share/tickets" + q);
+    }
+
+    /** Host-only: acknowledges a guest ticket and redacts its sessionKeyB64 server-side. */
+    public CompletableFuture<JsonElement> ackTicket(String sessionId, String ticketJti) {
+        JsonObject body = new JsonObject();
+        body.addProperty("sessionId", sessionId);
+        body.addProperty("ticketJti", ticketJti);
+        return api.post("/api/world-share/tickets/ack", gson.toJson(body));
+    }
+
+    /** Host or active guest: publishes ephemeral ICE candidates (server caps at 20, TTL <= 10m). */
+    public CompletableFuture<JsonElement> postSignalCandidates(
+            String sessionId, String role, com.google.gson.JsonArray candidates) {
+        JsonObject body = new JsonObject();
+        body.addProperty("sessionId", sessionId);
+        if (role != null && !role.isBlank()) body.addProperty("role", role);
+        body.add("candidates", candidates == null ? new com.google.gson.JsonArray() : candidates);
+        return api.post("/api/world-share/signal/candidates", gson.toJson(body));
+    }
+
+    /** Host or active guest: polls ephemeral host/guest ICE candidates and connection states. */
+    public CompletableFuture<JsonElement> getSignal(String sessionId) {
+        String q = (sessionId == null || sessionId.isBlank())
+                ? ""
+                : "?sessionId=" + java.net.URLEncoder.encode(sessionId, java.nio.charset.StandardCharsets.UTF_8);
+        return api.get("/api/world-share/signal" + q);
+    }
+
+    /** Host or active guest: updates connection signaling state for the session. */
+    public CompletableFuture<JsonElement> postSignalState(String sessionId, String state, String mode) {
+        JsonObject body = new JsonObject();
+        body.addProperty("sessionId", sessionId);
+        body.addProperty("state", state == null || state.isBlank() ? "idle" : state);
+        body.addProperty("mode", mode == null || mode.isBlank() ? "p2p-stun-only" : mode);
+        return api.post("/api/world-share/signal/state", gson.toJson(body));
+    }
+
+    /** Signed P2P + STUN ticket returned by POST /api/world-share/join. */
+    public record P2pTicket(
+            String sessionId,
+            String ticketJti,
+            String ticketSig,
+            String ticketAlg,
+            String hostUid,
+            String guestUid,
+            String sessionKeyB64,
+            int maxPlayers,
+            String realtimeChannel,
+            long expiresAt,
+            java.util.List<String> stunServers
+    ) {}
+
+    public static P2pTicket parseP2pTicket(JsonObject response) {
+        if (response == null || !response.has("p2p") || !response.get("p2p").isJsonObject()) return null;
+        JsonObject p = response.getAsJsonObject("p2p");
+        String sessionId = string(p, "sessionId");
+        String ticketJti = string(p, "ticketJti");
+        String ticketSig = string(p, "ticketSig");
+        String sessionKeyB64 = string(p, "sessionKeyB64");
+        if (sessionId.isBlank() || ticketJti.isBlank() || ticketSig.isBlank() || sessionKeyB64.isBlank()) return null;
+        java.util.List<String> stuns = new java.util.ArrayList<>();
+        if (p.has("stunServers") && p.get("stunServers").isJsonArray()) {
+            for (JsonElement el : p.getAsJsonArray("stunServers")) {
+                if (el != null && el.isJsonPrimitive()) stuns.add(el.getAsString());
+            }
+        }
+        return new P2pTicket(
+                sessionId,
+                ticketJti,
+                ticketSig,
+                string(p, "ticketAlg").isBlank() ? "HS256" : string(p, "ticketAlg"),
+                string(p, "hostUid"),
+                string(p, "guestUid"),
+                sessionKeyB64,
+                intVal(p, "maxPlayers", 5),
+                string(p, "realtimeChannel"),
+                longVal(p, "expiresAt", 0L),
+                java.util.List.copyOf(stuns)
+        );
+    }
+
     public static ConnectionProvider.RelayCredentials parseRelayCredentials(JsonObject response, String sessionId, String tokenKey) {
         if (response == null || !response.has("relay") || !response.get("relay").isJsonObject()) return null;
         JsonObject r = response.getAsJsonObject("relay");
@@ -192,6 +286,11 @@ public final class WorldHostingApi {
 
     private static int intVal(JsonObject obj, String key, int fallback) {
         try { return obj != null && obj.has(key) && !obj.get(key).isJsonNull() ? obj.get(key).getAsInt() : fallback; }
+        catch (RuntimeException ignored) { return fallback; }
+    }
+
+    private static long longVal(JsonObject obj, String key, long fallback) {
+        try { return obj != null && obj.has(key) && !obj.get(key).isJsonNull() ? obj.get(key).getAsLong() : fallback; }
         catch (RuntimeException ignored) { return fallback; }
     }
 }

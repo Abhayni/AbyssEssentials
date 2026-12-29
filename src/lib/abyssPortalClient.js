@@ -88,11 +88,23 @@ export const portalClient = {
   createWorldShare: (payload) => portalReq('/api/world-share/create', { method: 'POST', body: payload }),
   heartbeatWorldShare: (sessionId) => portalReq('/api/world-share/heartbeat', { method: 'POST', body: { sessionId } }),
   inviteToWorld: (sessionId, friendUid) => portalReq('/api/world-share/invite', { method: 'POST', body: { sessionId, friendUid } }),
+  revokeWorldInvite: (sessionId, inviteId) => portalReq('/api/world-share/revoke', { method: 'POST', body: { sessionId, inviteId } }),
+  refreshWorldHostToken: (sessionId) => portalReq('/api/world-share/refresh-host-token', { method: 'POST', body: { sessionId } }),
   joinWorldInvite: (inviteId) => portalReq('/api/world-share/join', { method: 'POST', body: { inviteId } }),
+  joinWorldSession: (sessionId) => portalReq('/api/world-share/join', { method: 'POST', body: { sessionId } }),
   respondWorldInvite: (inviteId, action) => portalReq('/api/world-share/respond', { method: 'POST', body: { inviteId, action } }),
   pauseWorldJoins: (sessionId, paused) => portalReq('/api/world-share/pause', { method: 'POST', body: { sessionId, paused } }),
   kickWorldGuest: (sessionId, guestUid) => portalReq('/api/world-share/kick', { method: 'POST', body: { sessionId, guestUid } }),
   stopWorldShare: (sessionId) => portalReq('/api/world-share/stop', { method: 'POST', body: { sessionId } }),
+  // Free Direct P2P + STUN tickets & signaling (matches https://abyss-launcher.cloud.run)
+  getWorldTickets: (sessionId) => portalReq(`/api/world-share/tickets?sessionId=${encodeURIComponent(sessionId)}`),
+  ackWorldTicket: (sessionId, ticketJti) => portalReq('/api/world-share/tickets/ack', { method: 'POST', body: { sessionId, ticketJti } }),
+  postSignalCandidates: (sessionId, role, candidates) =>
+    portalReq('/api/world-share/signal/candidates', { method: 'POST', body: { sessionId, role, candidates } }),
+  getSignal: (sessionId) => portalReq(`/api/world-share/signal?sessionId=${encodeURIComponent(sessionId)}`),
+  postSignalState: (sessionId, state, mode = 'p2p-stun-only') =>
+    portalReq('/api/world-share/signal/state', { method: 'POST', body: { sessionId, state, mode } }),
+  // Legacy / relay-server extended endpoints
   allocateRelay: (sessionId, region) => portalReq('/api/world-share/allocate-relay', { method: 'POST', body: { sessionId, region } }),
   registerWorldHost: (sessionId) => portalReq('/api/world-share/register-host', { method: 'POST', body: { sessionId } }),
   registerWorldGuest: (sessionId, state = 'connected') => portalReq('/api/world-share/register-guest', { method: 'POST', body: { sessionId, state } }),
@@ -102,4 +114,13 @@ export const portalClient = {
   getWorldMembers: (sessionId) => portalReq(`/api/world-share/members${sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : ''}`),
   revokeAllWorldInvites: (sessionId) => portalReq('/api/world-share/revoke-all', { method: 'POST', body: { sessionId } }),
   requestWorldJoinAuth: (inviteId, inviteSecret) => portalReq('/api/world-share/join-auth', { method: 'POST', body: { inviteId, inviteSecret, protocolVersion: 1 } }),
+  // Party API (matches https://abyss-launcher.cloud.run)
+  getParty: () => portalReq('/api/party'),
+  createParty: () => portalReq('/api/party/create', { method: 'POST', body: {} }),
+  inviteToParty: (friendUid) => portalReq('/api/party/invite', { method: 'POST', body: { friendUid } }),
+  respondPartyInvite: (inviteId, action) => portalReq('/api/party/respond', { method: 'POST', body: { inviteId, action } }),
+  leaveParty: () => portalReq('/api/party/leave', { method: 'POST', body: {} }),
+  disbandParty: () => portalReq('/api/party/disband', { method: 'POST', body: {} }),
+  kickPartyMember: (memberUid) => portalReq('/api/party/kick', { method: 'POST', body: { memberUid } }),
+  promotePartyMember: (memberUid) => portalReq('/api/party/promote', { method: 'POST', body: { memberUid } }),
 }
