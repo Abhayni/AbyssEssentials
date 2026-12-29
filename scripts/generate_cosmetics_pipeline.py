@@ -23,6 +23,21 @@ import zlib
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
+from cosmetics_v2_part1 import (
+    build_back_v2,
+    build_face_v2,
+    build_hat_v2,
+    build_pet_v2,
+    build_wings_v2,
+)
+from cosmetics_v2_part2 import (
+    build_aura_v2,
+    build_cape_v2,
+    build_companion_v2,
+    build_helmet_v2,
+    build_special_v2,
+)
+
 ROOT = Path(__file__).resolve().parent.parent
 ASSET_BASE = ROOT / "mods" / "abyss-essentials" / "src" / "main" / "resources" / "assets" / "abyss"
 MODELS_DIR = ASSET_BASE / "models" / "cosmetics"
@@ -232,18 +247,29 @@ def paint_cosmetic_texture(
                     c = lerp_rgb(c, a, 0.56)
                 put(x, y, c)
             else:
-                # Emissive core quadrant: white-hot radiant center + arcane rune ring + ticks
+                # Emissive core quadrant: white-hot radiant jewel facet + arcane rune ring + ticks
                 lx, ly = x - QUAD, y - QUAD
                 dx = (lx - 31.5) / 31.5
                 dy = (ly - 31.5) / 31.5
                 dist = math.sqrt(dx * dx + dy * dy)
                 ang = math.atan2(dy, dx)
-                glow = max(0.0, 1.0 - dist * 0.82) ** 1.35
-                ring = max(0.0, 1.0 - abs(dist - 0.68) * 13.0)
-                ticks = (0.56 < dist < 0.80) and (abs(math.sin(ang * 4.0)) < 0.14)
+                glow = max(0.0, 1.0 - dist * 0.78) ** 1.25
+                facet_glint = 0.22 if ((abs(dx) + abs(dy)) < 0.62 and (lx - ly) % 14 < 3) else 0.0
+                ring = max(0.0, 1.0 - abs(dist - 0.68) * 14.0)
+                ticks = (0.54 < dist < 0.82) and (abs(math.sin(ang * (3.0 + (seed % 4)))) < 0.14)
                 c = lerp_rgb(a, em, glow)
-                c = lerp_rgb(c, (255, 255, 255, 255), (glow ** 2.2) * 0.78 + ring * 0.48 + (0.40 if ticks else 0.0))
+                c = lerp_rgb(c, (255, 255, 255, 255), (glow ** 2.0) * 0.80 + ring * 0.50 + facet_glint + (0.42 if ticks else 0.0))
                 put(x, y, (c[0], c[1], c[2], 255))
+
+    # Per-cosmetic micro-engraved diamond highlight motif inside primary & accent quadrants
+    motif_step = 12 + (seed % 5) * 2
+    for ly in range(8, QUAD - 8, motif_step):
+        for lx in range(8, QUAD - 8, motif_step):
+            if (lx + ly + seed) % 3 == 0:
+                idx = (ly * ATLAS_W + (QUAD + lx)) * 4
+                buf[idx] = clamp_byte(buf[idx] * 1.12 + 16)
+                buf[idx + 1] = clamp_byte(buf[idx + 1] * 1.12 + 16)
+                buf[idx + 2] = clamp_byte(buf[idx + 2] * 1.12 + 16)
 
     png_bytes = write_png(path, ATLAS_W, ATLAS_H, buf)
     return hashlib.sha256(png_bytes).hexdigest(), len(png_bytes)
@@ -253,21 +279,23 @@ def paint_cosmetic_texture(
 # Cube / Bone helper matching Bedrock .geo.json 1.12.0 conventions
 # ---------------------------------------------------------------------------
 
-def _uv_box(region: str) -> Dict[str, Any]:
-    """Return distinct per-face UV crops inside each 64x64 atlas quadrant so faces never look flat/smeared."""
+def _uv_box(region: str, jitter: int = 0) -> Dict[str, Any]:
+    """Return distinct per-face UV crops inside each 64x64 atlas quadrant so adjacent faces never look flat or copy-pasted."""
     rx, ry = {
         "primary": (0, 0),
         "accent": (QUAD, 0),
         "secondary": (0, QUAD),
         "emissive": (QUAD, QUAD),
     }[region]
+    ox = (jitter % 5) * 2
+    oy = ((jitter // 5) % 4) * 2
     return {
-        "north": {"uv": [rx + 4, ry + 4], "uv_size": [56, 56]},
-        "south": {"uv": [rx + 6, ry + 6], "uv_size": [52, 52]},
-        "east":  {"uv": [rx + 2, ry + 4], "uv_size": [38, 56]},
-        "west":  {"uv": [rx + 24, ry + 4], "uv_size": [38, 56]},
-        "up":    {"uv": [rx + 4, ry + 2], "uv_size": [56, 36]},
-        "down":  {"uv": [rx + 4, ry + 28], "uv_size": [56, 32]},
+        "north": {"uv": [rx + 3 + ox, ry + 3 + oy], "uv_size": [48, 48]},
+        "south": {"uv": [rx + 5 + oy, ry + 5 + ox], "uv_size": [46, 46]},
+        "east":  {"uv": [rx + 2 + ox, ry + 4 + oy], "uv_size": [34, 48]},
+        "west":  {"uv": [rx + 20 + oy, ry + 4 + ox], "uv_size": [34, 48]},
+        "up":    {"uv": [rx + 4 + ox, ry + 2 + oy], "uv_size": [48, 32]},
+        "down":  {"uv": [rx + 4 + oy, ry + 22 + ox], "uv_size": [48, 32]},
     }
 
 
@@ -283,11 +311,12 @@ def cube(
     pivot: List[float] | None = None,
     inflate: float = 0.0,
 ) -> Dict[str, Any]:
-    """Create a Bedrock cube in model pixel units (1/16 block)."""
+    """Create a Bedrock cube in model pixel units (1/16 block) with per-cube UV diversity."""
+    jitter = abs(int(round(x * 7 + y * 13 + z * 19 + w * 3))) % 20
     obj: Dict[str, Any] = {
         "origin": [round(x, 3), round(y, 3), round(z, 3)],
         "size": [round(max(0.15, w), 3), round(max(0.15, h), 3), round(max(0.15, d), 3)],
-        "uv": _uv_box(region),
+        "uv": _uv_box(region, jitter),
     }
     if inflate != 0.0:
         obj["inflate"] = round(inflate, 3)
@@ -1922,24 +1951,24 @@ PREVIEW_CAM_BY_SLOT = {
 
 def build_bones(category_key: str, cid: str) -> List[Dict[str, Any]]:
     if category_key == "hats_headwear":
-        return _spec_hat(cid)
+        return build_hat_v2(cid, cube, bone)
     if category_key == "wings":
-        return _spec_wings(cid)
+        return build_wings_v2(cid, cube, bone)
     if category_key == "back_accessories":
-        return _spec_back(cid)
+        return build_back_v2(cid, cube, bone)
     if category_key == "shoulder_pets":
-        return _spec_pet(cid)
+        return build_pet_v2(cid, cube, bone)
     if category_key == "masks_face":
-        return _spec_face(cid)
+        return build_face_v2(cid, cube, bone)
     if category_key == "capes":
-        return _spec_cape(cid)
+        return build_cape_v2(cid, cube, bone)
     if category_key == "auras_effects":
-        return _spec_aura(cid)
+        return build_aura_v2(cid, cube, bone)
     if category_key == "fantasy_helmets":
-        return _spec_helmet(cid)
+        return build_helmet_v2(cid, cube, bone)
     if category_key == "companions":
-        return _spec_companion(cid)
-    return _spec_special(cid)
+        return build_companion_v2(cid, cube, bone)
+    return build_special_v2(cid, cube, bone)
 
 
 def geometry_fingerprint(bones: List[Dict[str, Any]]) -> str:
@@ -2044,7 +2073,7 @@ def main() -> None:
             "tag": tag,
             "free": True,
             "priceCoins": 0,
-            "version": "1.0.0",
+            "version": "2.0.0",
             "defaultPrimary": f"#{p:06X}",
             "defaultAccent": f"#{a:06X}",
             "defaultSecondary": f"#{s:06X}",
@@ -2081,7 +2110,7 @@ def main() -> None:
 
     catalog_doc = {
         "schemaVersion": 1,
-        "catalogVersion": "1.0.0",
+        "catalogVersion": "2.0.0",
         "brand": "Abyss Essentials",
         "totalCount": len(catalog_entries),
         "allFree": True,
