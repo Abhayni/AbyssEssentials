@@ -73,9 +73,8 @@ final class NatTraversalEngineTest {
         try (DatagramSocket s1 = new DatagramSocket(0, InetAddress.getLoopbackAddress());
              DatagramSocket s2 = new DatagramSocket(0, InetAddress.getLoopbackAddress());
              DatagramSocket client = new DatagramSocket(0, InetAddress.getLoopbackAddress())) {
-            Runnable serve = () -> {};
-            var f1 = pool.submit(() -> runMockStun(s1, new byte[]{198, 51, 100, 10}, 40000, stop));
-            var f2 = pool.submit(() -> runMockStun(s2, new byte[]{198, 51, 100, 10}, 40000, stop));
+            var f1 = pool.submit(() -> runMockStun(s1, new byte[]{(byte) 198, 51, 100, 10}, 40000, stop));
+            var f2 = pool.submit(() -> runMockStun(s2, new byte[]{(byte) 198, 51, 100, 10}, 40000, stop));
             List<String> coneServers = List.of("127.0.0.1:" + s1.getLocalPort(), "127.0.0.1:" + s2.getLocalPort());
             var cone = StunClient.diagnoseNat(client, coneServers, 600);
             assertEquals(StunClient.NatType.ENDPOINT_INDEPENDENT_CONE, cone.natType());
@@ -88,8 +87,8 @@ final class NatTraversalEngineTest {
         try (DatagramSocket s1 = new DatagramSocket(0, InetAddress.getLoopbackAddress());
              DatagramSocket s2 = new DatagramSocket(0, InetAddress.getLoopbackAddress());
              DatagramSocket client = new DatagramSocket(0, InetAddress.getLoopbackAddress())) {
-            var f1 = pool.submit(() -> runMockStun(s1, new byte[]{198, 51, 100, 10}, 40001, stop));
-            var f2 = pool.submit(() -> runMockStun(s2, new byte[]{198, 51, 100, 10}, 49999, stop));
+            var f1 = pool.submit(() -> runMockStun(s1, new byte[]{(byte) 198, 51, 100, 10}, 40001, stop));
+            var f2 = pool.submit(() -> runMockStun(s2, new byte[]{(byte) 198, 51, 100, 10}, 49999, stop));
             List<String> symServers = List.of("127.0.0.1:" + s1.getLocalPort(), "127.0.0.1:" + s2.getLocalPort());
             var sym = StunClient.diagnoseNat(client, symServers, 600);
             assertEquals(StunClient.NatType.SYMMETRIC_NAT, sym.natType());
