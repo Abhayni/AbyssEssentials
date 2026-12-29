@@ -36,7 +36,7 @@ public final class AbyssButton extends PressableWidget {
     /** Creates a ButtonWidget rendered with the crisp Obsidian + Magma style (optional primary orange glow). */
     public static ButtonWidget styled(Text message, ButtonWidget.PressAction onPress,
                                       int x, int y, int width, int height, boolean primary) {
-        return new ButtonWidget(x, y, width, height, message, onPress, DEFAULT_NARRATION_SUPPLIER) {
+        return new ButtonWidget(x, y, width, height, message, onPress, java.util.function.Supplier::get) {
             @Override
             protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
                 boolean hl = isHovered() || isFocused();
