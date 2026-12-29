@@ -83,6 +83,7 @@ public final class CustomizationStudioScreen extends Screen {
     private int scroll;
     private int outfitIndex;
     private int selectedSwatch;
+    private String previewView = "front"; // "front" | "back" | "spin"
     private CosmeticDefinition previewCosmetic;
     private PetDefinition previewPet;
     private boolean draggingViewport;
@@ -122,13 +123,16 @@ public final class CustomizationStudioScreen extends Screen {
         vpX = rpX + 6;
         vpY = bodyTop + 2;
         vpW = rpW - 12;
-        vpH = Math.max(76, winH - 122);
+        vpH = Math.max(64, winH - 122);
     }
 
     @Override
     protected void init() {
         computeLayout();
-        searchField = new TextFieldWidget(textRenderer, centerX + 62, winY + 4, Math.max(54, centerW - 134), 16, Text.literal("Search"));
+        int badgeReserve = centerW >= 188 ? 72 : 38;
+        int searchStart = centerX + (centerW >= 188 ? 58 : 48);
+        int searchW = Math.max(40, centerW - (searchStart - centerX) - badgeReserve);
+        searchField = new TextFieldWidget(textRenderer, searchStart, winY + 4, searchW, 16, Text.literal("Search"));
         searchField.setMaxLength(40);
         searchField.setPlaceholder(Text.literal("Search..."));
         searchField.setText(searchQuery);
@@ -235,9 +239,11 @@ public final class CustomizationStudioScreen extends Screen {
             default -> "Studio";
         };
         context.drawTextWithShadow(textRenderer, headerTitle, centerX + 8, winY + 9, EssentialUi.TEXT_WHITE);
-        // Right pills in center header: [ All ] [ FREE (green) ]
-        EssentialUi.drawBevelButton(context, textRenderer, centerX + centerW - 68, winY + 4, 28, 17, "All",
-                EssentialUi.BevelStyle.DARK, false, true);
+        // Right pills in center header: [ All ] [ FREE (green) ] (hide All on narrow screens to avoid search collision!)
+        if (centerW >= 188) {
+            EssentialUi.drawBevelButton(context, textRenderer, centerX + centerW - 68, winY + 4, 28, 17, "All",
+                    EssentialUi.BevelStyle.DARK, false, true);
+        }
         EssentialUi.drawBevelButton(context, textRenderer, centerX + centerW - 36, winY + 4, 30, 17, "FREE",
                 EssentialUi.BevelStyle.GREEN, false, true);
 
@@ -277,10 +283,12 @@ public final class CustomizationStudioScreen extends Screen {
 
         viewport.render(context, textRenderer, client, vpX, vpY, vpW, vpH, previewCosmetic, previewPet, profile);
 
-        // Accent bar + active item label below 3D preview
+        // Swatch accent bar + active item label below 3D preview
+        int swatchColor = SWATCHES[selectedSwatch % SWATCHES.length];
         int barY = vpY + vpH + 5;
         context.fill(rpX + 12, barY, rpX + rpW - 12, barY + 4, 0xFF1F2D3A);
-        context.fill(rpX + 26, barY, rpX + rpW - 26, barY + 4, EssentialUi.BLUE);
+        context.fill(rpX + 26, barY, rpX + rpW - 26, barY + 4, swatchColor);
+        AbyssUiHelper.drawBorder(context, vpX, vpY, vpW, vpH, swatchColor);
         String selName = previewPet != null ? previewPet.name()
                 : (previewCosmetic != null ? previewCosmetic.name() : "Select Item");
         context.drawCenteredTextWithShadow(textRenderer, trim(selName, Math.max(8, (rpW - 8) / 5)),
@@ -316,10 +324,10 @@ public final class CustomizationStudioScreen extends Screen {
 
         int ctrlY2 = ctrlY + 19;
         EssentialUi.drawBevelButton(context, textRenderer, cx0, ctrlY2, cw, 16, "Frt",
-                EssentialUi.BevelStyle.BLUE,
+                (!viewport.state().autoRotate() && "front".equals(previewView)) ? EssentialUi.BevelStyle.BLUE : EssentialUi.BevelStyle.DARK,
                 EssentialUi.hit(mouseX, mouseY, cx0, ctrlY2, cw, 16), true);
         EssentialUi.drawBevelButton(context, textRenderer, cx0 + cw + 2, ctrlY2, cw, 16, "Bck",
-                EssentialUi.BevelStyle.DARK,
+                (!viewport.state().autoRotate() && "back".equals(previewView)) ? EssentialUi.BevelStyle.BLUE : EssentialUi.BevelStyle.DARK,
                 EssentialUi.hit(mouseX, mouseY, cx0 + cw + 2, ctrlY2, cw, 16), true);
         EssentialUi.drawBevelButton(context, textRenderer, cx0 + (cw + 2) * 2, ctrlY2, cw, 16, "Rst",
                 EssentialUi.BevelStyle.DARK,
@@ -355,6 +363,7 @@ public final class CustomizationStudioScreen extends Screen {
                 CosmeticDefinition item = items.get(idx);
                 int cx = centerX + 7 + c * (cardW + gap);
                 int cy = bodyTop + 2 + r * (cardH + gap);
+                if (cy + cardH > bodyBottom + 2) return;
                 boolean eq = item.id().equals(manager.equipped.get(item.slot()));
                 boolean sel = previewCosmetic != null && previewCosmetic.id().equals(item.id()) && previewPet == null;
                 boolean hov = EssentialUi.hit(mx, my, cx, cy, cardW, cardH);
@@ -419,11 +428,13 @@ public final class CustomizationStudioScreen extends Screen {
         int gap = 6;
         int cardW = (centerW - 14 - gap * (cols - 1)) / cols;
         int cardH = 54;
+        int wheelY = bodyBottom - 20;
         for (int i = 0; i < Math.min(items.size(), cols * 3); i++) {
             EmoteDefinition em = items.get(i);
             int r = i / cols, c = i % cols;
             int cx = centerX + 7 + c * (cardW + gap);
             int cy = bodyTop + 2 + r * (cardH + gap);
+            if (cy + cardH > wheelY - 4) break;
             boolean hov = EssentialUi.hit(mx, my, cx, cy, cardW, cardH);
             context.fill(cx, cy, cx + cardW, cy + cardH, hov ? EssentialUi.BG_CARD_HOVER : EssentialUi.BG_CARD);
             AbyssUiHelper.drawBorder(context, cx, cy, cardW, cardH, hov ? EssentialUi.CYAN : em.accentColor());
@@ -439,7 +450,6 @@ public final class CustomizationStudioScreen extends Screen {
             context.drawCenteredTextWithShadow(textRenderer, trim(em.name(), Math.max(7, (cardW - 6) / 5)),
                     cx + cardW / 2, cy + cardH - 11, EssentialUi.TEXT_WHITE);
         }
-        int wheelY = bodyBottom - 20;
         EssentialUi.drawBevelButton(context, textRenderer, centerX + 7, wheelY, 90, 18, "Open Wheel",
                 EssentialUi.BevelStyle.BLUE, EssentialUi.hit(mx, my, centerX + 7, wheelY, 90, 18), true);
         EssentialUi.drawBevelButton(context, textRenderer, centerX + 102, wheelY, 50, 18, "Stop",
@@ -631,21 +641,28 @@ public final class CustomizationStudioScreen extends Screen {
             return true;
         }
         if (EssentialUi.hit(x, y, cx0 + (cw + 2) * 2, ctrlY, cw, 16)) {
-            viewport.state().setAutoRotate(!viewport.state().autoRotate());
+            boolean nextSpin = !viewport.state().autoRotate();
+            viewport.state().setAutoRotate(nextSpin);
+            previewView = nextSpin ? "spin" : "front";
             return true;
         }
         int ctrlY2 = ctrlY + 19;
         if (EssentialUi.hit(x, y, cx0, ctrlY2, cw, 16)) {
             viewport.state().resetCamera();
+            viewport.state().setAutoRotate(false);
+            previewView = "front";
             return true;
         }
         if (EssentialUi.hit(x, y, cx0 + cw + 2, ctrlY2, cw, 16)) {
+            viewport.state().resetCamera();
             viewport.state().setAutoRotate(false);
             viewport.state().drag(180.0 / 0.9, 0);
+            previewView = "back";
             return true;
         }
         if (EssentialUi.hit(x, y, cx0 + (cw + 2) * 2, ctrlY2, cw, 16)) {
             viewport.state().resetCamera();
+            previewView = "spin";
             return true;
         }
 
@@ -744,6 +761,8 @@ public final class CustomizationStudioScreen extends Screen {
         int c = ((int) x - (centerX + 7)) / (cardW + gap);
         int r = ((int) y - (bodyTop + 2)) / (cardH + gap);
         if (c < 0 || c >= cols || r < 0) return false;
+        int cy = bodyTop + 2 + r * (cardH + gap);
+        if (cy + cardH > wheelY - 4) return false;
         int idx = r * cols + c;
         if (idx >= 0 && idx < items.size()) {
             EmoteDefinition em = items.get(idx);

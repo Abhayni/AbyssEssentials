@@ -18,6 +18,7 @@ import com.abysslauncher.essentials.party.PartyState;
 import com.abysslauncher.essentials.ui.theme.ThemePalette;
 import com.abysslauncher.essentials.ui.theme.ThemeRegistry;
 import com.abysslauncher.essentials.ui.widget.AbyssUiHelper;
+import com.abysslauncher.essentials.ui.widget.EssentialUi;
 import com.abysslauncher.essentials.world.WorldHostingApi;
 import com.abysslauncher.essentials.world.WorldHostingHelper;
 import com.abysslauncher.essentials.world.WorldHostingState;
@@ -332,50 +333,50 @@ public final class WorldHostingScreen extends Screen {
             context.drawTextWithShadow(textRenderer, stateText, left + 22, 82, stateCol);
 
             // Max player stepper (-  8  +)
-            drawPill(context, right - 178, 69, 16, 16, 0xFF2B1C1D, 0xFF64748B, "-", 0xFFFFF4EF);
-            context.drawCenteredTextWithShadow(textRenderer, String.valueOf(local.maxPlayers()), right - 148, 73, 0xFF9DECF9);
-            drawPill(context, right - 134, 69, 16, 16, 0xFF1B2735, 0xFF64748B, "+", 0xFFFFF4EF);
+            drawPill(context, right - 178, 69, 16, 16, EssentialUi.BTN_DARK, EssentialUi.BORDER_LIGHT, "-", EssentialUi.TEXT_WHITE);
+            context.drawCenteredTextWithShadow(textRenderer, String.valueOf(local.maxPlayers()), right - 148, 73, EssentialUi.CYAN);
+            drawPill(context, right - 134, 69, 16, 16, EssentialUi.BTN_DARK, EssentialUi.BORDER_LIGHT, "+", EssentialUi.TEXT_WHITE);
 
             if (!local.lanOpen()) {
                 boolean confirming = "open-local".equals(confirmAction);
                 drawPill(context, right - 104, 69, 86, 16,
-                        confirming ? 0xFF4A2E0D : 0xFF12382D,
-                        confirming ? 0xFFF59E0B : 0xFF34D399,
+                        confirming ? 0xFF3E2D0F : EssentialUi.GREEN,
+                        confirming ? EssentialUi.YELLOW : EssentialUi.GREEN_TOP,
                         confirming ? "Confirm Host?" : "Host World",
-                        confirming ? 0xFFFDE68A : 0xFF86EFAC);
-                context.drawTextWithShadow(textRenderer, "Explicit consent required. Auto-revokes on exit.", left + 22, 102, 0xFF92817B);
+                        0xFFFFFFFF);
+                context.drawTextWithShadow(textRenderer, "Explicit consent required. Auto-revokes on exit.", left + 22, 102, EssentialUi.TEXT_MUTED);
             } else {
                 // Pause/Resume Joins toggle
                 drawPill(context, right - 104, 69, 86, 16,
-                        local.joinsPaused() ? 0xFF12382D : 0xFF4A2E0D,
-                        local.joinsPaused() ? 0xFF34D399 : 0xFFF59E0B,
+                        local.joinsPaused() ? EssentialUi.GREEN : 0xFF3E2D0F,
+                        local.joinsPaused() ? EssentialUi.GREEN_TOP : EssentialUi.YELLOW,
                         local.joinsPaused() ? "Resume Joins" : "Pause Joins",
-                        local.joinsPaused() ? 0xFF86EFAC : 0xFFFDE68A);
+                        0xFFFFFFFF);
 
-                // Permission status + live address classification badge
+                // Permission status + live address classification badge (y = 110 — ZERO collision with y=90 pills!)
                 String rawAddr = shareAddrField != null ? shareAddrField.getText().trim() : "";
                 if (!rawAddr.isBlank()) {
                     AddressValidator.AddressInfo info = AddressValidator.analyze(rawAddr);
                     String badge = info.valid() ? info.label() : info.error();
-                    context.drawTextWithShadow(textRenderer, trim(badge, 38), left + 22, 102, info.valid() ? 0xFF67E8F9 : 0xFFF87171);
+                    context.drawTextWithShadow(textRenderer, trim(badge, 40), left + 22, 110, info.valid() ? EssentialUi.CYAN : EssentialUi.DANGER);
                 } else {
-                    context.drawTextWithShadow(textRenderer, "Paste Playit / Tailscale / ZeroTier / LAN address:", left + 22, 102, 0xFF9DECF9);
+                    context.drawTextWithShadow(textRenderer, "Tunnel / LAN address (optional):", left + 22, 110, EssentialUi.TEXT_MUTED);
                 }
 
                 // Action pills right of text field (y = 124)
                 if (!worldState.hasActiveSession()) {
-                    drawPill(context, right - 102, 124, 42, 18, 0xFF1B2735, 0xFF38BDF8, "Save", 0xFFBAE6FD);
-                    drawPill(context, right - 56, 124, 38, 18, 0xFF2B1C1D, 0xFFFF8A55, "Clear", 0xFFFFA97A);
+                    drawPill(context, right - 102, 124, 42, 18, EssentialUi.BLUE, EssentialUi.BLUE_TOP, "Save", 0xFFFFFFFF);
+                    drawPill(context, right - 56, 124, 38, 18, EssentialUi.BTN_DARK, EssentialUi.BORDER_LIGHT, "Clear", EssentialUi.TEXT_SOFT);
                 }
 
-                // Secondary row inside local card? Keep tidy at y = 98 right side: Share All + Copy Local + Revoke
+                // Cleanly spaced right-side Share / Copy Local pills at y = 90..106
                 boolean confirmPublic = "public-friends".equals(confirmAction);
-                drawPill(context, right - 182, 92, 86, 16,
-                        confirmPublic ? 0xFF4A2E0D : 0xFF12343B,
-                        confirmPublic ? 0xFFF59E0B : 0xFF22D3EE,
+                drawPill(context, right - 182, 90, 86, 16,
+                        confirmPublic ? 0xFF3E2D0F : EssentialUi.BG_CARD_ACTIVE,
+                        confirmPublic ? EssentialUi.YELLOW : EssentialUi.CYAN,
                         confirmPublic ? "Share All?" : "Share Friends",
-                        confirmPublic ? 0xFFFDE68A : 0xFF9DECF9);
-                drawPill(context, right - 92, 92, 74, 16, 0xFF1B2735, 0xFF38BDF8, "Copy Local", 0xFFBAE6FD);
+                        confirmPublic ? EssentialUi.YELLOW : EssentialUi.CYAN);
+                drawPill(context, right - 92, 90, 74, 16, EssentialUi.BTN_DARK, EssentialUi.CYAN, "Copy Local", EssentialUi.TEXT_WHITE);
             }
         }
 
@@ -505,14 +506,17 @@ public final class WorldHostingScreen extends Screen {
         boolean isGuests = "guests".equals(bottomMode);
 
         drawPill(context, left + 12, y, 108, 16,
-                isInvites ? 0xFF12343B : 0xFF1D1718, isInvites ? 0xFF22D3EE : 0xFF574A4C,
-                "Worlds (" + totalWorlds + ")", isInvites ? 0xFF9DECF9 : 0xFFB9AAA4);
+                isInvites ? EssentialUi.BG_CARD_ACTIVE : EssentialUi.BTN_DARK,
+                isInvites ? EssentialUi.CYAN : EssentialUi.BORDER,
+                "Worlds (" + totalWorlds + ")", isInvites ? EssentialUi.CYAN : EssentialUi.TEXT_SOFT);
         drawPill(context, left + 124, y, 112, 16,
-                isDm ? 0xFF3A1F14 : 0xFF1D1718, isDm ? 0xFFFF7A36 : 0xFF574A4C,
-                "DM Invite (" + friends.size() + ")", isDm ? 0xFFFFC49A : 0xFFB9AAA4);
+                isDm ? EssentialUi.BG_CARD_ACTIVE : EssentialUi.BTN_DARK,
+                isDm ? EssentialUi.BLUE_TOP : EssentialUi.BORDER,
+                "DM Invite (" + friends.size() + ")", isDm ? EssentialUi.TEXT_WHITE : EssentialUi.TEXT_SOFT);
         drawPill(context, left + 240, y, 108, 16,
-                isGuests ? 0xFF12382D : 0xFF1D1718, isGuests ? 0xFF34D399 : 0xFF574A4C,
-                "Guests (" + lanGuests.size() + ")", isGuests ? 0xFF86EFAC : 0xFFB9AAA4);
+                isGuests ? EssentialUi.GREEN : EssentialUi.BTN_DARK,
+                isGuests ? EssentialUi.GREEN_TOP : EssentialUi.BORDER,
+                "Guests (" + lanGuests.size() + ")", isGuests ? 0xFFFFFFFF : EssentialUi.TEXT_SOFT);
         y += 22;
 
         int maxRows = Math.max(0, (height - 42 - y) / 36);
@@ -707,7 +711,7 @@ public final class WorldHostingScreen extends Screen {
                     return true;
                 }
             }
-            if (local.lanOpen() && y >= 92 && y <= 108) {
+            if (local.lanOpen() && y >= 90 && y <= 106) {
                 if (x >= right - 182 && x <= right - 96) {
                     if ("public-friends".equals(confirmAction)) {
                         confirmAction = "";

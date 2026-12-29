@@ -120,6 +120,9 @@ public final class CosmeticsScreen extends Screen {
         int left = Math.max(10, width / 2 - 190);
         int right = Math.min(width - 10, width / 2 + 190);
         AbyssUiHelper.drawPanel(context, left, 8, right - left, height - 16, p.accent());
+        if (right + 28 <= width) {
+            com.abysslauncher.essentials.ui.widget.EssentialUi.drawRightDock(context, right + 6, Math.max(40, height / 2 - 58), mouseX, mouseY, "wardrobe");
+        }
         context.drawCenteredTextWithShadow(textRenderer, "Abyss Cosmetics & Emotes", width / 2, 13, p.accent());
         context.drawCenteredTextWithShadow(textRenderer, "Portal Sync  •  100% Free Quick Emotes", width / 2, 24, p.textSecondary());
         AbyssUiHelper.drawPill(context, textRenderer, right - 64, 14, 52, 16,
@@ -236,6 +239,10 @@ public final class CosmeticsScreen extends Screen {
         if (super.mouseClicked(x, y, button)) return true;
         int left = Math.max(10, width / 2 - 190);
         int right = Math.min(width - 10, width / 2 + 190);
+        if (right + 28 <= width && com.abysslauncher.essentials.ui.widget.EssentialUi.clickRightDock(
+                client, this, right + 6, Math.max(40, height / 2 - 58), x, y, "wardrobe")) {
+            return true;
+        }
         if (y >= 14 && y <= 30 && x >= right - 64 && x <= right - 12 && client != null) {
             client.setScreen(new CustomizationStudioScreen(this));
             return true;

@@ -69,13 +69,15 @@ jobs:
           body: |
             ## Abyss Essentials Fabric Mod (${{ steps.meta.outputs.tag }})
 
-            - **Refined Essential-Style Dark Slate + Electric Blue UI (Matching Reference Screenshots):**
-              - **New Default Theme (`Essential Slate`):** Matte charcoal (`#111317` / `#191C21`), crisp 1px beveled buttons (Dark, Electric Blue primary, Green FREE), pixel-art icons (`EssentialUi.java`).
-              - **TitleScreen:** Top-left account dropdown pill, top-right `Abyss ◆` pill, left character preview, right vertical icon stack (`Host World`, `Social`, `Pictures`, `Emotes`, `Wardrobe`) — cleanly spaced with **zero overlap**.
-              - **3-Column Wardrobe Studio (`CustomizationStudioScreen`):** Left sidebar (`Outfits`, `Loadouts`, `Emotes`, `Cosmetics`, `Pets`, `Themes`, `Perf` + slot filters + LOD button), center 3-col rarity-bordered grid with bottom-pinned labels & Outfits `Wear` buttons, right 3D `PreviewViewport3D` panel with color swatches & 3×2 controls.
-              - **New 8-Slot Radial Emote Wheel (`EmoteWheelScreen`):** `< Wheel #1 >`, numbered rarity-bordered slots, center hover info box, `Stop` / `Edit Wheels` / `Close`.
-              - **Floating Right 5-Icon Dock** on Friend Worlds, Social, Wardrobe, and Screenshots.
-              - **Zero double-blur** across all screens; all existing themes (`Obsidian Magma`, `Void Amethyst`, etc.) preserved under `Themes`.
+            - **UI Bug Fixes & Responsive Polish (`v0.3.1`):**
+              - **TitleScreen:** Replaced trailing-space glyphs with crisp right-aligned pixel icons (`AbyssButton.styledIcon`), fixed `[A]` profile badge overlapping username, removed duplicate `◆` glyph, and dynamically clamped the right vertical button stack on small GUI scales so zero overlap occurs with `Wardrobe`.
+              - **Pause Menu (`GameMenuScreen`):** Widened bottom social row with dynamic `[Key]` hint omission on narrow widths, crisp pixel icons, and added a top-left `Shots` button (avoids `AbyssWardrobeMod`'s top-right button).
+              - **MultiplayerScreen:** Switched `Accounts` and `Friend Worlds` buttons to `styledIcon`.
+              - **Emote Wheel (`EmoteWheelScreen`):** Replaced hardcoded slot offsets with responsive `computeLayout()` using unit-circle radial math so slots never collide with `< Wheel #1 >` or `Edit Wheels` on compact heights (`240px` / GUI Scale 3).
+              - **Wardrobe Studio (`CustomizationStudioScreen`):** Fixed stuck `Frt` active highlight (`previewView`), dynamic `searchField` width, live `selectedSwatch` viewport border/accent feedback, and card clipping guards in both Cosmetics and Emotes grids.
+              - **Friends (`AbyssFriendsScreen`):** Live `styledDynamic` tab and preference toggle highlights, fixed `Online: ALL` pill colliding with `DND` button (`y=105..121`, rows start `y=125`), shifted chat panel below preference buttons (`y=106`), responsive search/message/preference widths, and accurate scroll clamping.
+              - **World Hosting (`WorldHostingScreen`):** Fixed `Tunnel / LAN address` label overlapping `Share Friends` / `Copy Local` pills, aligned click hitboxes (`y=90..106`), and replaced legacy brown/orange hardcoded colors with `EssentialUi` palette colors.
+              - **Screenshots & Cosmetics:** Responsive toolbar widths in `ScreenshotManagerScreen`; added floating right 5-icon dock in `CosmeticsScreen`.
             - **All Networking & Backend Features Preserved:** RFC 5389 STUN, UDP hole punching, AES-256-GCM P2P bridge, auto relay fallback, Party API, Host World API.
             - **Asset:** `${{ steps.meta.outputs.name }}`
 

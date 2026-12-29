@@ -66,7 +66,15 @@ public final class ScreenshotManagerScreen extends Screen {
         this.screenshotsDir = client != null ? client.runDirectory.toPath().resolve("screenshots") : Path.of("screenshots");
         int center = width / 2;
 
-        searchField = new TextFieldWidget(textRenderer, Math.max(18, center - 186), 42, 132, 18, Text.literal("Search screenshots"));
+        int left = Math.max(10, center - 216);
+        int right = Math.min(width - 10, center + 216);
+        int innerW = right - left - 20;
+        int closeW = 20, syncW = 38, folderW = 44, filterW = 48, sortW = 70;
+        int fixed = closeW + syncW + folderW + filterW + sortW + 20; // 5 gaps * 4px
+        int searchW = Math.max(60, innerW - fixed);
+        int bx = left + 10;
+
+        searchField = new TextFieldWidget(textRenderer, bx, 42, searchW, 18, Text.literal("Search screenshots"));
         searchField.setMaxLength(64);
         searchField.setPlaceholder(Text.literal("Search name..."));
         searchField.setText(searchQuery);
@@ -76,36 +84,41 @@ public final class ScreenshotManagerScreen extends Screen {
             if (selectedIndex < 0) reloadEntries();
         });
         addDrawableChild(searchField);
+        bx += searchW + 4;
 
         sortButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Sort: " + sortMode.label), b -> {
             sortMode = sortMode.next();
             b.setMessage(Text.literal("Sort: " + sortMode.label));
             page = 0;
             reloadEntries();
-        }, center - 50, 42, 78, 18);
+        }, bx, 42, sortW, 18);
         addDrawableChild(sortButton);
+        bx += sortW + 4;
 
         filterButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal(filterLabel()), b -> {
             favoritesOnly = !favoritesOnly;
             b.setMessage(Text.literal(filterLabel()));
             page = 0;
             reloadEntries();
-        }, center + 32, 42, 58, 18);
+        }, bx, 42, filterW, 18);
         addDrawableChild(filterButton);
+        bx += filterW + 4;
 
         openFolderButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Folder"), b -> openDirectory(),
-                center + 94, 42, 46, 18);
+                bx, 42, folderW, 18);
         addDrawableChild(openFolderButton);
+        bx += folderW + 4;
 
         refreshButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("Sync"), b -> {
             reloadEntries();
             notice = "Refreshed " + entries.size() + " screenshot(s).";
             error = "";
-        }, center + 144, 42, 42, 18, true);
+        }, bx, 42, syncW, 18, true);
         addDrawableChild(refreshButton);
+        bx += syncW + 4;
 
         closeButton = com.abysslauncher.essentials.ui.widget.AbyssButton.styled(Text.literal("X"), b -> close(),
-                Math.min(width - 28, center + 190), 42, 20, 18);
+                bx, 42, closeW, 18);
         addDrawableChild(closeButton);
 
         renameField = new TextFieldWidget(textRenderer, Math.max(18, center - 170), height - 56, 186, 18, Text.literal("Rename screenshot"));

@@ -87,35 +87,42 @@ public final class AbyssFriendsScreen extends Screen {
         int buttonWidth = Math.min(88, Math.max(60, (width - 44) / 4));
         int gap = 6;
         int startX = center - (buttonWidth * 4 + gap * 3) / 2;
-        addDrawableChild(AbyssButton.styled(Text.literal("Friends"), b -> selectTab("friends"),
-                startX, 41, buttonWidth, 18, "friends".equals(tab)));
-        addDrawableChild(AbyssButton.styled(Text.literal("Requests"), b -> selectTab("requests"),
-                startX + (buttonWidth + gap), 41, buttonWidth, 18, "requests".equals(tab)));
-        addDrawableChild(AbyssButton.styled(Text.literal("Party"), b -> selectTab("party"),
-                startX + (buttonWidth + gap) * 2, 41, buttonWidth, 18, "party".equals(tab)));
-        addDrawableChild(AbyssButton.styled(Text.literal("Chat"), b -> selectTab("chat"),
-                startX + (buttonWidth + gap) * 3, 41, buttonWidth, 18, "chat".equals(tab)));
+        addDrawableChild(AbyssButton.styledDynamic(Text.literal("Friends"), b -> selectTab("friends"),
+                startX, 41, buttonWidth, 18, () -> "friends".equals(tab)));
+        addDrawableChild(AbyssButton.styledDynamic(Text.literal("Requests"), b -> selectTab("requests"),
+                startX + (buttonWidth + gap), 41, buttonWidth, 18, () -> "requests".equals(tab)));
+        addDrawableChild(AbyssButton.styledDynamic(Text.literal("Party"), b -> selectTab("party"),
+                startX + (buttonWidth + gap) * 2, 41, buttonWidth, 18, () -> "party".equals(tab)));
+        addDrawableChild(AbyssButton.styledDynamic(Text.literal("Chat"), b -> selectTab("chat"),
+                startX + (buttonWidth + gap) * 3, 41, buttonWidth, 18, () -> "chat".equals(tab)));
 
-        int alertX = center - 153;
-        addPreferenceButton("DND", "doNotDisturb", alertX);
-        addPreferenceButton("Online", "muteFriendOnline", alertX + 62);
-        addPreferenceButton("Requests", "muteFriendRequest", alertX + 124);
-        addPreferenceButton("Messages", "muteMessage", alertX + 186);
-        addPreferenceButton("Party", "mutePartyInvite", alertX + 248);
+        int left = Math.max(10, center - 190);
+        int right = Math.min(width - 10, center + 190);
+        int innerW = right - left - 24;
+        int prefGap = 4;
+        int prefW = Math.max(46, Math.min(58, (innerW - prefGap * 4) / 5));
+        int alertX = center - (prefW * 5 + prefGap * 4) / 2;
+        addPreferenceButton("DND", "doNotDisturb", alertX, prefW);
+        addPreferenceButton("Online", "muteFriendOnline", alertX + (prefW + prefGap), prefW);
+        addPreferenceButton("Req", "muteFriendRequest", alertX + (prefW + prefGap) * 2, prefW);
+        addPreferenceButton("Msg", "muteMessage", alertX + (prefW + prefGap) * 3, prefW);
+        addPreferenceButton("Party", "mutePartyInvite", alertX + (prefW + prefGap) * 4, prefW);
 
-        searchField = new TextFieldWidget(textRenderer, Math.max(12, center - 145), 62, 220, 18, Text.literal("Search players"));
+        int sendW = 58;
+        int fieldW = Math.max(100, innerW - sendW - 6);
+        searchField = new TextFieldWidget(textRenderer, left + 12, 62, fieldW, 18, Text.literal("Search players"));
         searchField.setMaxLength(80);
         searchField.setPlaceholder(Text.literal("Search players"));
         addDrawableChild(searchField);
         addDrawableChild(AbyssButton.styled(Text.literal("Search"), b -> search(),
-                Math.min(width - 64, center + 81), 62, 60, 18, true));
+                left + 12 + fieldW + 6, 62, sendW, 18, true));
 
-        messageField = new TextFieldWidget(textRenderer, Math.max(12, center - 145), height - 44, 220, 20, Text.literal("Message"));
+        messageField = new TextFieldWidget(textRenderer, left + 12, height - 44, fieldW, 20, Text.literal("Message"));
         messageField.setMaxLength(2000);
         messageField.setPlaceholder(Text.literal("Message"));
         addDrawableChild(messageField);
         addDrawableChild(AbyssButton.styled(Text.literal("Send"), b -> sendMessage(),
-                Math.min(width - 64, center + 81), height - 44, 60, 20, true));
+                left + 12 + fieldW + 6, height - 44, sendW, 20, true));
         refresh(true);
         if ("party".equals(tab)) refreshParty(false);
     }
@@ -415,15 +422,16 @@ public final class AbyssFriendsScreen extends Screen {
     }
 
     private void renderFriends(DrawContext context, ThemePalette p, int left, int right) {
-        drawPill(context, left + 12, 91, 74, 16,
+        drawPill(context, left + 12, 105, 74, 16,
                 onlineOnlyFilter ? p.cardActive() : p.surfaceAlt(),
                 onlineOnlyFilter ? p.success() : p.border(),
                 onlineOnlyFilter ? "Online: ON" : "Online: ALL",
                 onlineOnlyFilter ? p.success() : p.textSecondary());
         List<JsonObject> friends = filteredFriends();
         String portalHost = session.portalUri().getHost();
-        int y = 111;
-        int visible = Math.max(1, (height - 190) / 36);
+        int y = 125;
+        int visible = Math.max(1, (height - 204) / 36);
+        scroll = Math.max(0, Math.min(scroll, Math.max(0, friends.size() - visible)));
         for (int i = scroll; i < Math.min(friends.size(), scroll + visible); i++) {
             JsonObject friend = friends.get(i);
             String id = friendId(friend);
@@ -540,25 +548,25 @@ public final class AbyssFriendsScreen extends Screen {
         }
         int chatLeft = left + sidebarWidth + 14;
         int chatRight = right - 14;
-        context.fill(chatLeft, 88, chatRight, height - 76, p.surfaceAlt());
+        context.fill(chatLeft, 106, chatRight, height - 76, p.surfaceAlt());
         if (!activePeer.isBlank()) {
             PlayerHeadRenderer.draw(context, textRenderer, activePeerObject, activePeerName,
-                    portalHost, chatLeft + 8, 92, 16, statusRank(activePeerObject));
-            context.drawTextWithShadow(textRenderer, trim(activePeerName, 16), chatLeft + 29, 96, p.accent());
+                    portalHost, chatLeft + 8, 110, 16, statusRank(activePeerObject));
+            context.drawTextWithShadow(textRenderer, trim(activePeerName, 16), chatLeft + 29, 114, p.accent());
             if (socialStore.hasMore(activePeer)) {
-                drawPill(context, chatRight - 102, 92, 44, 16, p.surfaceAlt(), p.info(), "Older", p.info());
+                drawPill(context, chatRight - 102, 110, 44, 16, p.surfaceAlt(), p.info(), "Older", p.info());
             }
             String joinAddr = ServerJoinHelper.extractJoinableAddress(activePeerObject);
             if (!joinAddr.isBlank()) {
                 boolean confirmingJoin = confirmJoin.equals(activePeer);
-                drawPill(context, chatRight - 54, 92, 48, 16,
+                drawPill(context, chatRight - 54, 110, 48, 16,
                         confirmingJoin ? p.cardActive() : p.surfaceAlt(),
                         confirmingJoin ? p.warning() : p.success(),
                         confirmingJoin ? "Join?" : "Join",
                         confirmingJoin ? p.warning() : p.success());
             }
         } else {
-            context.drawTextWithShadow(textRenderer, "Choose a friend", chatLeft + 8, 96, p.accent());
+            context.drawTextWithShadow(textRenderer, "Choose a friend", chatLeft + 8, 114, p.accent());
         }
         List<SocialModels.ChatMessageEntry> storeMsgs = socialStore.messagesForPeer(activePeer);
         if (storeMsgs.isEmpty()) {
@@ -569,8 +577,8 @@ public final class AbyssFriendsScreen extends Screen {
             for (JsonElement m : messages) if (m.isJsonObject()) fallback.add(SocialModels.ChatMessageEntry.fromJson(m.getAsJsonObject()));
             storeMsgs = fallback;
         }
-        int msgY = 116;
-        int max = Math.max(1, (height - 198) / 16);
+        int msgY = 130;
+        int max = Math.max(1, (height - 212) / 16);
         int start = Math.max(0, storeMsgs.size() - max);
         String myUid = selfUid();
         if (storeMsgs.isEmpty() && !activePeer.isBlank()) {
@@ -628,14 +636,14 @@ public final class AbyssFriendsScreen extends Screen {
             return true;
         }
         if ("friends".equals(tab)) {
-            if (y >= 91 && y <= 107 && x >= left + 12 && x <= left + 86) {
+            if (y >= 105 && y <= 121 && x >= left + 12 && x <= left + 86) {
                 onlineOnlyFilter = !onlineOnlyFilter;
                 scroll = 0;
                 return true;
             }
-            if (y >= 111 && x >= left + 12 && x <= right - 12) {
+            if (y >= 125 && x >= left + 12 && x <= right - 12) {
                 List<JsonObject> friends = filteredFriends();
-                int index = scroll + ((int) y - 111) / 36;
+                int index = scroll + ((int) y - 125) / 36;
                 if (index < friends.size()) {
                     JsonObject friend = friends.get(index);
                     String id = friendId(friend);
@@ -697,7 +705,7 @@ public final class AbyssFriendsScreen extends Screen {
         } else if ("chat".equals(tab)) {
             int sidebarWidth = Math.max(96, Math.min(148, (right - left) / 3));
             int chatRight = right - 14;
-            if (!activePeer.isBlank() && y >= 92 && y <= 108) {
+            if (!activePeer.isBlank() && y >= 110 && y <= 126) {
                 if (socialStore.hasMore(activePeer) && x >= chatRight - 102 && x <= chatRight - 58) {
                     loadOlderMessages();
                     return true;
@@ -987,7 +995,9 @@ public final class AbyssFriendsScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if ("friends".equals(tab)) {
-            scroll = Math.max(0, Math.min(Math.max(0, objects(snapshot.get("friends")).size() - 1), scroll + (verticalAmount < 0 ? 1 : -1)));
+            int visible = Math.max(1, (height - 204) / 36);
+            int maxScroll = Math.max(0, filteredFriends().size() - visible);
+            scroll = Math.max(0, Math.min(maxScroll, scroll + (verticalAmount < 0 ? 1 : -1)));
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
@@ -1050,17 +1060,11 @@ public final class AbyssFriendsScreen extends Screen {
         String fromId = string(message, "fromId", "");
         return fromId.isBlank() ? string(message, "fromUid", "") : fromId;
     }
-    private void addPreferenceButton(String label, String key, int x) {
+    private void addPreferenceButton(String label, String key, int x, int btnWidth) {
         var settings = EssentialsConfig.get();
-        boolean enabled = switch (key) {
-            case "doNotDisturb" -> settings.doNotDisturb;
-            case "muteFriendOnline" -> settings.muteFriendOnline;
-            case "muteFriendRequest" -> settings.muteFriendRequest;
-            case "mutePartyInvite" -> settings.mutePartyInvite;
-            default -> settings.muteMessage;
-        };
+        boolean enabled = isPreferenceEnabled(settings, key);
         String message = label + (enabled ? " ✓" : "");
-        ButtonWidget widget = AbyssButton.styled(Text.literal(message), button -> {
+        ButtonWidget widget = AbyssButton.styledDynamic(Text.literal(message), button -> {
             var prefs = EssentialsConfig.get();
             boolean next = switch (key) {
                 case "doNotDisturb" -> prefs.doNotDisturb = !prefs.doNotDisturb;
@@ -1071,9 +1075,18 @@ public final class AbyssFriendsScreen extends Screen {
             };
             EssentialsConfig.save();
             button.setMessage(Text.literal(label + (next ? " ✓" : "")));
-        }, x, 84, 58, 18, enabled);
+        }, x, 84, btnWidth, 18, () -> isPreferenceEnabled(EssentialsConfig.get(), key));
         if ("doNotDisturb".equals(key)) dndButton = widget;
         addDrawableChild(widget);
+    }
+    private static boolean isPreferenceEnabled(EssentialsConfig.Settings settings, String key) {
+        return switch (key) {
+            case "doNotDisturb" -> settings.doNotDisturb;
+            case "muteFriendOnline" -> settings.muteFriendOnline;
+            case "muteFriendRequest" -> settings.muteFriendRequest;
+            case "mutePartyInvite" -> settings.mutePartyInvite;
+            default -> settings.muteMessage;
+        };
     }
     private int statusRank(JsonObject f) { return bool(f, "inGame") ? 2 : bool(f, "online") ? 1 : 0; }
     private int unread(JsonObject f) { try { return f.get("unreadCount").getAsInt(); } catch (RuntimeException ignored) { return 0; } }
