@@ -66,18 +66,19 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.9.0-multiversion
-          name: "Abyss Essentials v0.9.0 — Shifted to Supabase + New Abyss Accounts Portal"
+          tag_name: v0.9.1-multiversion
+          name: "Abyss Essentials v0.9.1 — Fix Glitched Skin & 3D Cosmetic Previews"
           body: |
-            ## Abyss Essentials `v0.9.0` — Shifted to Supabase (`ap-south-1` Mumbai)
+            ## Abyss Essentials `v0.9.1` — Clean 3D Cosmetic & Skin Previews (Title Screen + Studio)
 
-            - **Default Backend Shifted to Supabase:** `https://pxevwfkhrlesfsllsoqm.supabase.co/functions/v1/abyss-api` (`v0.5.0`) — replaces Google Cloud Run / Firestore so you never hit the 50k/day Firestore read cliff.
-            - **New Abyss Accounts Website:** https://abhayni.github.io/abyss-accounts/ — create your free account, sign in (Email / Username / Abyss ID), manage friends, and copy `session.json` on PC & Mobile.
-            - **Unified Login in Minecraft:** Sign in directly with **Email, Username, OR Abyss ID (`ABY-XXXX-XXXX`) + Password** via `abyss-api` v0.5.0.
-            - **Supabase Realtime P2P Signaling:** Automatically uses Supabase Realtime Broadcast WebSockets for P2P world invite signaling across all 7 versions (`1.20.1` – `1.21.11`).
-            - **Includes all `v0.8.1` & `v0.8.0` fixes:** `Software3DPreview` 4× atlas UV fix, upright cosmetic cards, outer skin UV clamp + alpha blending, `1.20.1`/`1.20.4` `PlayerNameTagMixin` crash fix, and invite/DM fixes.
+            - **Fixed 110/117 Baked-Alpha Cutout Cosmetics (`1.21.8` & `1.21.11`):** `Software3DPreview` now matches Minecraft's GPU `RenderLayers.entityCutoutNoCull` (`alpha >= 26` => solid opaque + full Z-buffer write) for all 103 non-translucent cosmetics — fixing overlapping wing feathers (`wings_celestial`), smeared pets (`pet_mini_chick`), fuzzy crowns (`hat_royal_crown`), and dark holes over the UI.
+            - **Eliminated Moiré Static & Lowered Android RAM:** Area-average alpha-weighted box filter downscales `512×512` / `1024×1024` cosmetic atlases to `128×128` on load (matching `.geo.json` UVs 1:1 and reducing preview texture RAM by 16×–64× on Android).
+            - **2× Supersampling (SSAA):** Crisp anti-aliased silhouettes across Player, Cosmetic Card, Pack+, and Emote previews via a single shared scratch buffer (~688 KB total) with premultiplied-alpha-safe 2×2 box downscale.
+            - **HD Skin (`128×128` / `256×256`), Legacy Skin (`64×32`), & HD Cape UV Scaling:** Prevents zoomed/glitched faces and outer layers on custom HD or legacy skins.
+            - **Translucent Cosmetics Preserved:** All 14 crystal/visor/aura cosmetics keep true `src-over` alpha blending using their exact authored alpha.
+            - **Includes everything from `v0.9.0`:** Default Supabase backend (`abyss-api` v0.5.0), new Abyss Accounts portal (https://abhayni.github.io/abyss-accounts/), unified login, and all `v0.8.x` invite/chat/P2P/mixin fixes.
 
-            > Every JAR includes verified `SHA256SUMS.txt`.
+            > **Note:** Make sure your launcher's `mods/` folder has **`v0.9.1`** installed (delete any older `v0.8.0`/`v0.8.1`/`v0.9.0` JARs). Every JAR includes verified `SHA256SUMS.txt`.
           files: |
             dist/abyss-essentials-*.jar
             dist/SHA256SUMS.txt
