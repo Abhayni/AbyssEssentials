@@ -160,7 +160,7 @@ public final class AbyssFriendsScreen extends Screen {
                 if (PartyApi.isEndpointMissing(failure)) {
                     partyState.markUnavailable();
                     error = "";
-                    notice = "Party API unavailable — check https://abyss-launcher.cloud.run in Abyss Login.";
+                    notice = "Party API unavailable — check Supabase URL in Abyss Login (abhayni.github.io/abyss-accounts).";
                 } else {
                     error = messageOf(failure);
                 }
@@ -805,7 +805,7 @@ public final class AbyssFriendsScreen extends Screen {
                 if (PartyApi.isEndpointMissing(failure)) {
                     partyState.markUnavailable();
                     error = "";
-                    notice = "Party API unavailable — check https://abyss-launcher.cloud.run in Abyss Login.";
+                    notice = "Party API unavailable — check Supabase URL in Abyss Login (abhayni.github.io/abyss-accounts).";
                 } else {
                     error = messageOf(failure);
                 }

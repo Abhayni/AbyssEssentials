@@ -256,7 +256,7 @@ public final class InviteFriendsModal extends Screen {
         if (!statusError.isBlank() && statusError.contains("Abyss Login")
                 && mouseX >= mx + 12 && mouseX <= mx + modalW - 12
                 && mouseY >= listBottom - 14 && mouseY <= listBottom + 2 && client != null) {
-            AbyssEssentialsClient.openLogin(client, this, "Sign in with https://abyss-launcher.cloud.run", s -> client.setScreen(new InviteFriendsModal(s, parent)));
+            AbyssEssentialsClient.openLogin(client, this, "Sign in at https://abhayni.github.io/abyss-accounts/", s -> client.setScreen(new InviteFriendsModal(s, parent)));
             return true;
         }
         if (mouseY < listTop || mouseY > listBottom || mouseX < mx + 12 || mouseX > mx + modalW - 12) return false;

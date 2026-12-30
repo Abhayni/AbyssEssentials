@@ -63,8 +63,8 @@ class PortalAuthAndSessionTest {
     @Test
     void detectsDefaultPortalAndOptionalSupabaseFunctionUrl() {
         URI defaultPortal = URI.create(PortalSession.DEFAULT_PORTAL_URL);
-        assertEquals("https://abyss-launcher.cloud.run", defaultPortal.toString());
-        assertFalse(PortalAuthClient.isSupabaseFunctionUrl(defaultPortal));
+        assertEquals("https://pxevwfkhrlesfsllsoqm.supabase.co/functions/v1/abyss-api", defaultPortal.toString());
+        assertTrue(PortalAuthClient.isSupabaseFunctionUrl(defaultPortal));
 
         URI sbFn = URI.create(PortalSession.DEFAULT_SUPABASE_URL + "/functions/v1/abyss-api");
         assertTrue(PortalAuthClient.isSupabaseFunctionUrl(sbFn));

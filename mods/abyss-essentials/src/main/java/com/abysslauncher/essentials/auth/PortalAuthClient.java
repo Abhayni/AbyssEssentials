@@ -57,14 +57,10 @@ public final class PortalAuthClient {
         }
         String id = identifier == null ? "" : identifier.trim();
         if (id.isEmpty()) {
-            return CompletableFuture.completedFuture(AuthResult.fail(
-                    isSupabaseFunctionUrl(base) ? "Enter your Supabase email address." : "Enter your Abyss ID, username, or email."));
+            return CompletableFuture.completedFuture(AuthResult.fail("Enter your Abyss ID, username, or email."));
         }
         if (password == null || password.isEmpty()) {
             return CompletableFuture.completedFuture(AuthResult.fail("Enter your Abyss password."));
-        }
-        if (isSupabaseFunctionUrl(base)) {
-            return loginWithSupabase(base, id, password);
         }
         URI target;
         try {
