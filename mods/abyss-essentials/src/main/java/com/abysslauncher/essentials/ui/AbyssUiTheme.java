@@ -249,6 +249,14 @@ public final class AbyssUiTheme {
      * 5. Falls back to DefaultSkinHelper only while loading or fully offline.
      */
     public static SkinTextures resolveRealPlayerSkin(MinecraftClient client, Session session) {
+        com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.poll(client);
+        Identifier launcherSkin = com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.activeSkinTexture();
+        Identifier launcherCape = com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.activeCapeTexture();
+        if (launcherSkin != null) {
+            SkinTextures.Model m = com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.isSlimModel()
+                    ? SkinTextures.Model.SLIM : SkinTextures.Model.WIDE;
+            return new SkinTextures(launcherSkin, null, launcherCape, launcherCape, m, true);
+        }
         if (client != null && client.player != null) {
             SkinTextures live = client.player.getSkinTextures();
             if (live != null && live.texture() != null) {
@@ -411,6 +419,12 @@ public final class AbyssUiTheme {
             model.leftArm.render(ms, vc, fullLight, overlay);
             model.rightLeg.render(ms, vc, fullLight, overlay);
             model.leftLeg.render(ms, vc, fullLight, overlay);
+
+            // Render live swaying launcher cape on the back (Title Screen, Pause Screen, Studio) unless a 3D cape is equipped!
+            if (com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer.ACTIVE_EQUIPPED.get("cape") == null) {
+                com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager
+                        .renderPreviewCape(ms, vertexConsumers, model.body, fullLight, t, walking);
+            }
 
             // Render ALL equipped 3D .geo.json cosmetics live on the Title Screen character!
             com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer

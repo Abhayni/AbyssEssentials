@@ -250,6 +250,15 @@ public final class AbyssUiTheme {
      * 5. Falls back to DefaultSkinHelper only while loading or fully offline.
      */
     public static SkinTextures resolveRealPlayerSkin(MinecraftClient client, Session session) {
+        com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.poll(client);
+        Identifier launcherSkin = com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.activeSkinTexture();
+        Identifier launcherCape = com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.activeCapeTexture();
+        if (launcherSkin != null) {
+            var b = new net.minecraft.util.AssetInfo.TextureAssetInfo(launcherSkin, launcherSkin);
+            var c = launcherCape != null ? new net.minecraft.util.AssetInfo.TextureAssetInfo(launcherCape, launcherCape) : null;
+            var m = com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.isSlimModel() ? PlayerSkinType.SLIM : PlayerSkinType.WIDE;
+            return new SkinTextures(b, c, c, m, true);
+        }
         if (client != null && client.player != null) {
             SkinTextures live = client.player.getSkin();
             if (live != null && live.body().texturePath() != null) {

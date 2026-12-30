@@ -250,6 +250,11 @@ public final class AbyssUiTheme {
      * 5. Falls back to DefaultSkinHelper only while loading or fully offline.
      */
     public static SkinInfo resolveRealPlayerSkin(MinecraftClient client, Session session) {
+        com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.poll(client);
+        Identifier launcherSkin = com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.activeSkinTexture();
+        if (launcherSkin != null) {
+            return new SkinInfo(launcherSkin, com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.isSlimModel());
+        }
         if (client != null && client.player != null) {
             Identifier liveTex = client.player.getSkinTexture();
             if (liveTex != null) {
@@ -402,7 +407,11 @@ public final class AbyssUiTheme {
         model.leftArm.render(ms, vc, fullLight, overlay); model.leftSleeve.render(ms, vc, fullLight, overlay);
         model.rightLeg.render(ms, vc, fullLight, overlay); model.rightPants.render(ms, vc, fullLight, overlay);
         model.leftLeg.render(ms, vc, fullLight, overlay); model.leftPants.render(ms, vc, fullLight, overlay);
-        com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer
+        if (com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer.ACTIVE_EQUIPPED.get("cape") == null) {
+                com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager
+                        .renderPreviewCape(ms, vertexConsumers, model.body, fullLight, t, walking);
+            }
+            com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer
                 .renderStandalonePreview(ms, vertexConsumers, model, fullLight);
         ctx.draw();
         ms.pop();

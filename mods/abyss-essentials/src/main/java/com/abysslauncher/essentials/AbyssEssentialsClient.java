@@ -58,6 +58,7 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
         openAccountSwitcherKey = registerKey("key.abyss_essentials.open_account_switcher", GLFW.GLFW_KEY_LEFT_BRACKET);
         toggleDndKey = registerKey("key.abyss_essentials.toggle_dnd", GLFW.GLFW_KEY_RIGHT_BRACKET);
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.release(client);
             com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer.releaseCaches();
             EssentialsConfig.save();
         });
@@ -65,6 +66,7 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             AccountSwitcherScreen.captureInitialSession(client.getSession());
             if (screen instanceof net.minecraft.client.gui.screen.TitleScreen || screen instanceof GameMenuScreen) {
+                com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.refreshNow(client);
                 com.abysslauncher.essentials.ui.MenuOverlayController.install(client, screen, scaledWidth, scaledHeight);
             } else if (screen instanceof MultiplayerScreen) {
                 ((ScreenInvoker) (Object) screen).abyssEssentials$addDrawableChild(
@@ -80,6 +82,7 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             AccountSwitcherScreen.captureInitialSession(client.getSession());
+            com.abysslauncher.essentials.cosmetics.LauncherSkinCapeManager.poll(client);
             NotificationService.tick(client);
             while (openFriendsKey.wasPressed()) {
                 open(client, "friends");

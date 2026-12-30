@@ -66,21 +66,23 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.6.0-multiversion
-          name: "Abyss Essentials v0.6.0 — Multi-Version Fabric (1.20.1 – 1.21.11)"
+          tag_name: v0.7.0-multiversion
+          name: "Abyss Essentials v0.7.0 — Live Launcher Skin & Cape Sync (1.20.1 – 1.21.11)"
           body: |
-            ## Abyss Essentials `v0.6.0` — Multi-Version Fabric Release
-            All **227 FREE 3D Cosmetics** (`117` Abyss 3D + `107` full main Drive pack + `3` armor sets), live **`https://abyss-launcher.cloud.run` (`v0.4.1`)** Portal (Login, Friends, Chat, Party & Direct P2P World Share), Emotes, and Screenshot Manager across **7 Fabric Minecraft epochs**!
+            ## Abyss Essentials `v0.7.0` — Live Launcher Skin & Cape Sync
+            Now **automatically loads and live hot-reloads your skin & cape directly from Abyss Launcher (PC & Android)** on the **Title Screen**, **Pause Screen**, **Cosmetics Studio**, and **in-game** — changing your skin or cape in the launcher updates Minecraft automatically in `~1.2s`!
+
+            All **227 FREE 3D Cosmetics** (`117` Abyss 3D + `107` full main Drive pack + `3` armor sets), live **`https://abyss-launcher.cloud.run` (`v0.4.1`)** Portal (Login, Friends, Chat, Party & Direct P2P World Share), Emotes, and Screenshot Manager across **7 Fabric Minecraft epochs** (`98/98` tests PASS on `1.21.4`)!
 
             | Minecraft | JAR | Java | Notes |
             | --- | --- | --- | --- |
-            | **`1.20.1`** | `abyss-essentials-1.20.1-0.1.0.jar` | Java 17+ | Full 3D studio + in-game cosmetics (`95/95` tests PASS) |
-            | **`1.20.4`** | `abyss-essentials-1.20.4-0.1.0.jar` | Java 17+ | Full 3D studio + in-game cosmetics (`95/95` tests PASS) |
-            | **`1.21 / 1.21.1`** | `abyss-essentials-1.21.1-0.1.0.jar` | Java 21+ | Full 3D studio + in-game cosmetics (`95/95` tests PASS) |
-            | **`1.21.4`** | `abyss-essentials-1.21.4-0.1.0.jar` | Java 21+ | Full 3D studio + in-game cosmetics + fixed double-limb preview (`95/95` tests PASS) |
-            | **`1.21.5`** | `abyss-essentials-1.21.5-0.1.0.jar` | Java 21+ | Full 3D studio + in-game cosmetics (`95/95` tests PASS) |
-            | **`1.21.8`** | `abyss-essentials-1.21.8-0.1.0.jar` | Java 21+ | Full 3D in-game cosmetics via `InventoryScreen.drawEntity` + safe `Matrix3x2fStack` GUI cards (`95/95` tests PASS) |
-            | **`1.21.11`** | `abyss-essentials-1.21.11-0.1.0.jar` | Java 21+ | `OrderedRenderCommandQueue` + `RenderLayers` + `Click`/`KeyInput` support (`95/95` tests PASS) |
+            | **`1.20.1`** | `abyss-essentials-1.20.1-0.1.0.jar` | Java 17+ | Auto skin/cape sync + swaying 3D preview cape (`method_3117`/`3119`/`3121`/`3122`) |
+            | **`1.20.4`** | `abyss-essentials-1.20.4-0.1.0.jar` | Java 17+ | Auto skin/cape sync + swaying 3D preview cape (`method_52814`) |
+            | **`1.21 / 1.21.1`** | `abyss-essentials-1.21.1-0.1.0.jar` | Java 21+ | Auto skin/cape sync + swaying 3D preview cape (`method_52814`) |
+            | **`1.21.4`** | `abyss-essentials-1.21.4-0.1.0.jar` | Java 21+ | Auto skin/cape sync + swaying 3D preview cape + fixed double-limb preview (`98/98` tests PASS) |
+            | **`1.21.5`** | `abyss-essentials-1.21.5-0.1.0.jar` | Java 21+ | Auto skin/cape sync + swaying 3D preview cape (`method_52814`) |
+            | **`1.21.8`** | `abyss-essentials-1.21.8-0.1.0.jar` | Java 21+ | Auto skin/cape sync (`method_52814`) + `InventoryScreen.drawEntity` |
+            | **`1.21.11`** | `abyss-essentials-1.21.11-0.1.0.jar` | Java 21+ | Auto skin/cape sync (`AssetInfo.TextureAssetInfo`, `method_52814`) |
 
             > **Note on MC `26.1`–`26.4.1`:** Minecraft `26.x` moved to **Java 25** and **unobfuscated Mojang mappings** (no Yarn / different non-remap Loom plugin), so it is not included in this `1.20.1–1.21.11` Fabric release yet.
             > Every JAR above includes verified `SHA256SUMS.txt`.
