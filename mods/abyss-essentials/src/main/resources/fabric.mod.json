@@ -13,8 +13,8 @@
   },
   "depends": {
     "fabricloader": ">=0.20.1",
-    "minecraft": "~${minecraft_version}",
-    "java": ">=21",
+    "minecraft": "${mc_compat}",
+    "java": ">=${java_version}",
     "fabric-api": "*"
   }
 }

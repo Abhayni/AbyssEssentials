@@ -297,7 +297,7 @@ public final class RealtimeSignalingClient implements AutoCloseable {
         httpClient = null;
         if (client != null) {
             try {
-                client.shutdown();
+                try { client.getClass().getMethod("shutdown").invoke(client); } catch (ReflectiveOperationException ignored) {}
             } catch (RuntimeException ignored) {}
         }
     }

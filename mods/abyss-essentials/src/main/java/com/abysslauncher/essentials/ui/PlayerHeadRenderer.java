@@ -121,7 +121,7 @@ public final class PlayerHeadRenderer {
 
     private static void startLoad(String cacheKey, JsonObject player, String portalHost) {
         MinecraftClient client = MinecraftClient.getInstance();
-        Thread.ofVirtual().name("abyss-head-loader").start(() -> {
+        Thread t = new Thread(() -> {
             try {
                 byte[] imageBytes;
                 boolean forceFullSquare;
@@ -166,7 +166,9 @@ public final class PlayerHeadRenderer {
                 if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
                 CACHE.put(cacheKey, CacheEntry.failed());
             }
-        });
+        }, "abyss-head-loader");
+        t.setDaemon(true);
+        t.start();
     }
 
     private static NativeImage prepareHeadImage(byte[] pngBytes, boolean forceFullSquare) throws IOException {

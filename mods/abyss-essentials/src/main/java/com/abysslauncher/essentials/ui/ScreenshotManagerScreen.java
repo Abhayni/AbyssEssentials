@@ -404,7 +404,7 @@ public final class ScreenshotManagerScreen extends Screen {
                 return true;
             }
             if (x >= right - 136 && x <= right - 74) {
-                Util.getOperatingSystem().open(entry.path());
+                Util.getOperatingSystem().open((entry.path()).toFile());
                 error = "";
                 notice = "Opened screenshot file.";
                 return true;
@@ -506,7 +506,7 @@ public final class ScreenshotManagerScreen extends Screen {
     private void openDirectory() {
         try {
             if (!Files.exists(screenshotsDir)) Files.createDirectories(screenshotsDir);
-            Util.getOperatingSystem().open(screenshotsDir);
+            Util.getOperatingSystem().open((screenshotsDir).toFile());
             error = "";
             notice = "Opened screenshots folder.";
         } catch (Exception ex) {

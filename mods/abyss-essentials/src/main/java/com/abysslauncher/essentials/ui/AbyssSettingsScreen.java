@@ -36,7 +36,7 @@ public final class AbyssSettingsScreen extends Screen {
         int my = (height - modalH) / 2;
 
         addDrawableChild(AbyssButton.icon(mx + modalW - 44, my + 6, 16, AbyssUiTheme.Icon.FOLDER,
-                b -> { if (client != null) Util.getOperatingSystem().open(client.runDirectory.toPath().resolve("config")); }));
+                b -> { if (client != null) Util.getOperatingSystem().open((client.runDirectory.toPath().resolve("config")).toFile()); }));
         addDrawableChild(AbyssButton.icon(mx + modalW - 24, my + 6, 16, AbyssUiTheme.Icon.CLOSE, b -> close()));
 
         // Left outside standing player + Wardrobe button only when room exists

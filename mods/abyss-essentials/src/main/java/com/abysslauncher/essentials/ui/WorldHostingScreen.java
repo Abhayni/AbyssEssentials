@@ -112,7 +112,7 @@ public final class WorldHostingScreen extends Screen {
         // Header Folder & Close buttons
         addDrawableChild(AbyssButton.icon(layout.folderBtn.x(), layout.folderBtn.y(), layout.folderBtn.w(),
                 AbyssUiTheme.Icon.FOLDER, b -> {
-                    if (client != null) Util.getOperatingSystem().open(client.runDirectory.toPath().resolve("saves"));
+                    if (client != null) Util.getOperatingSystem().open((client.runDirectory.toPath().resolve("saves")).toFile());
                 }));
         addDrawableChild(AbyssButton.icon(layout.closeBtn.x(), layout.closeBtn.y(), layout.closeBtn.w(),
                 AbyssUiTheme.Icon.CLOSE, b -> close()));

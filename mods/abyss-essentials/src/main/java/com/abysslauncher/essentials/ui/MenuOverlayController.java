@@ -153,7 +153,7 @@ public final class MenuOverlayController {
         // Bottom-right Folder + Settings
         int botRowY = sh - 54;
         inv.abyssEssentials$addDrawableChild(AbyssButton.icon(railX - 24, botRowY, 20, AbyssUiTheme.Icon.FOLDER,
-                b -> Util.getOperatingSystem().open(client.runDirectory.toPath().resolve("screenshots"))));
+                b -> Util.getOperatingSystem().open(client.runDirectory.toPath().resolve("screenshots").toFile())));
         inv.abyssEssentials$addDrawableChild(AbyssButton.rail(railX, botRowY, railW, btnH, "Settings",
                 AbyssUiTheme.Icon.SETTINGS, null,
                 b -> AbyssEssentialsClient.openSettings(client, screen)));

@@ -2,11 +2,71 @@ plugins {
     id 'net.fabricmc.fabric-loom-remap' version '1.16.3'
 }
 
+// Optional multi-version overlay: pass -PmcVersion=1.20.1|1.20.4|1.21.1|1.21.4|1.21.5|1.21.8|1.21.11
+def targetMc = (project.findProperty('mcVersion') ?: project.minecraft_version).toString()
+def versionDir = file("versions/${targetMc}")
+def versionProps = new Properties()
+def versionPropsFile = new File(versionDir, 'gradle.properties')
+if (versionPropsFile.isFile()) {
+    versionPropsFile.withInputStream { versionProps.load(it) }
+}
+
+def mcVer = versionProps.getProperty('minecraft_version', project.minecraft_version)
+def yarnVer = versionProps.getProperty('yarn_mappings', project.yarn_mappings)
+def loaderVer = versionProps.getProperty('loader_version', project.loader_version)
+def fabricVer = versionProps.getProperty('fabric_version', project.fabric_version)
+def javaRelease = Integer.parseInt(versionProps.getProperty('java_version', '21'))
+def mcCompat = versionProps.getProperty('mc_compat', "~${mcVer}")
+def baseName = versionProps.getProperty('archives_base_name', "abyss-essentials-${mcVer}")
+
 version = project.mod_version
 group = project.maven_group
 
 base {
-    archivesName = project.archives_base_name
+    archivesName = baseName
+}
+
+// Merge shared src/main + version overlay into build/merged-src/<mc> so overrides replace cleanly without excluding themselves.
+def overlayJavaDir = new File(versionDir, 'src/main/java')
+def overlayResDir = new File(versionDir, 'src/main/resources')
+if (overlayJavaDir.isDirectory() || overlayResDir.isDirectory()) {
+    def mergedRoot = layout.buildDirectory.dir("merged-src/${mcVer}").get().asFile
+    def mergedJava = new File(mergedRoot, 'java')
+    def mergedRes = new File(mergedRoot, 'resources')
+    if (overlayJavaDir.isDirectory()) {
+        delete(mergedJava)
+        copy {
+            from file('src/main/java')
+            into mergedJava
+        }
+        copy {
+            from overlayJavaDir
+            into mergedJava
+            duplicatesStrategy = DuplicatesStrategy.INCLUDE
+        }
+    }
+    if (overlayResDir.isDirectory()) {
+        delete(mergedRes)
+        copy {
+            from file('src/main/resources')
+            into mergedRes
+        }
+        copy {
+            from overlayResDir
+            into mergedRes
+            duplicatesStrategy = DuplicatesStrategy.INCLUDE
+        }
+    }
+    sourceSets {
+        main {
+            if (overlayJavaDir.isDirectory()) {
+                java.setSrcDirs([mergedJava])
+            }
+            if (overlayResDir.isDirectory()) {
+                resources.setSrcDirs([mergedRes])
+            }
+        }
+    }
 }
 
 repositories {
@@ -15,10 +75,10 @@ repositories {
 }
 
 dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    minecraft "com.mojang:minecraft:${mcVer}"
+    mappings "net.fabricmc:yarn:${yarnVer}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${loaderVer}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricVer}"
     testImplementation platform('org.junit:junit-bom:5.10.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -34,19 +94,20 @@ test {
 
 processResources {
     inputs.property 'version', project.version
-    inputs.property 'minecraft_version', project.minecraft_version
+    inputs.property 'mc_compat', mcCompat
+    inputs.property 'java_version', javaRelease
     filesMatching('fabric.mod.json') {
-        expand 'version': project.version, 'minecraft_version': project.minecraft_version
+        expand 'version': project.version, 'mc_compat': mcCompat, 'java_version': javaRelease
     }
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.toVersion(javaRelease)
+    targetCompatibility = JavaVersion.toVersion(javaRelease)
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 21
+    options.release = javaRelease
     options.encoding = 'UTF-8'
 }
 
