@@ -52,8 +52,53 @@ public final class UdpReliableStreamTransport implements ReliableStreamTransport
 
     private static final byte[] EOF_SENTINEL = new byte[0];
 
-    private final DatagramSocket socket;
-    private final InetSocketAddress peerAddr;
+    /**
+     * Minimal datagram packet transport abstraction allowing the exact same AES-256-GCM
+     * reliable stream to run over Direct UDP OR Cloudflare Realtime TURN ChannelData.
+     */
+    public interface PacketChannel extends AutoCloseable {
+        void send(byte[] data, int offset, int length) throws IOException;
+        /** Returns next received datagram bytes, or null on poll timeout. */
+        byte[] receive(int timeoutMs) throws IOException;
+        @Override
+        void close();
+    }
+
+    static final class DirectUdpChannel implements PacketChannel {
+        private final DatagramSocket socket;
+        private final InetSocketAddress peerAddr;
+        private final byte[] recvBuf = new byte[MAX_DATAGRAM];
+        private final DatagramPacket recvPacket = new DatagramPacket(recvBuf, recvBuf.length);
+
+        DirectUdpChannel(DatagramSocket socket, InetSocketAddress peerAddr) throws IOException {
+            this.socket = socket;
+            this.peerAddr = peerAddr;
+            this.socket.setSoTimeout(250);
+        }
+
+        @Override
+        public void send(byte[] data, int offset, int length) throws IOException {
+            socket.send(new DatagramPacket(data, offset, length, peerAddr));
+        }
+
+        @Override
+        public byte[] receive(int timeoutMs) throws IOException {
+            recvPacket.setLength(recvBuf.length);
+            try {
+                socket.receive(recvPacket);
+                return Arrays.copyOfRange(recvBuf, recvPacket.getOffset(), recvPacket.getOffset() + recvPacket.getLength());
+            } catch (SocketTimeoutException ignored) {
+                return null;
+            }
+        }
+
+        @Override
+        public void close() {
+            socket.close();
+        }
+    }
+
+    private final PacketChannel channel;
     private final SecretKeySpec sendKey;
     private final SecretKeySpec recvKey;
     private final int sendDirTag;
@@ -86,14 +131,19 @@ public final class UdpReliableStreamTransport implements ReliableStreamTransport
                                       PeerIdentityVerifier.SessionKeys keys,
                                       boolean isHost,
                                       ConnectionDiagnostics diagnostics) throws IOException {
-        this.socket = socket;
-        this.peerAddr = peerAddr;
+        this(new DirectUdpChannel(socket, peerAddr), keys, isHost, diagnostics);
+    }
+
+    public UdpReliableStreamTransport(PacketChannel channel,
+                                      PeerIdentityVerifier.SessionKeys keys,
+                                      boolean isHost,
+                                      ConnectionDiagnostics diagnostics) {
+        this.channel = channel;
         this.sendKey = new SecretKeySpec(isHost ? keys.hostToGuestKey() : keys.guestToHostKey(), "AES");
         this.recvKey = new SecretKeySpec(isHost ? keys.guestToHostKey() : keys.hostToGuestKey(), "AES");
         this.sendDirTag = isHost ? 0x48324731 : 0x47324831; // "H2G1" / "G2H1"
         this.recvDirTag = isHost ? 0x47324831 : 0x48324731;
         this.diagnostics = diagnostics == null ? new ConnectionDiagnostics() : diagnostics;
-        this.socket.setSoTimeout(250);
 
         this.recvThread = new Thread(this::receiveLoop, "Abyss-P2P-Recv");
         this.recvThread.setDaemon(true);
@@ -206,18 +256,15 @@ public final class UdpReliableStreamTransport implements ReliableStreamTransport
         ByteBuffer wire = ByteBuffer.allocate(OUTER_HEADER + ciphertext.length);
         wire.putLong(counter).put(ciphertext);
         byte[] bytes = wire.array();
-        socket.send(new DatagramPacket(bytes, bytes.length, peerAddr));
+        channel.send(bytes, 0, bytes.length);
     }
 
     private void receiveLoop() {
-        byte[] buf = new byte[MAX_DATAGRAM];
-        DatagramPacket dp = new DatagramPacket(buf, buf.length);
         while (open.get()) {
             try {
-                dp.setLength(buf.length);
-                socket.receive(dp);
-                if (dp.getLength() < OUTER_HEADER + INNER_HEADER + 16) continue;
-                ByteBuffer wire = ByteBuffer.wrap(dp.getData(), dp.getOffset(), dp.getLength());
+                byte[] pktBytes = channel.receive(250);
+                if (pktBytes == null || pktBytes.length < OUTER_HEADER + INNER_HEADER + 16) continue;
+                ByteBuffer wire = ByteBuffer.wrap(pktBytes);
                 long counter = wire.getLong();
                 if (!checkAndCheckReplayWindow(counter)) continue;
 
@@ -258,8 +305,6 @@ public final class UdpReliableStreamTransport implements ReliableStreamTransport
                     case TYPE_ACK -> { /* Handled above */ }
                     default -> { /* Ignore unknown */ }
                 }
-            } catch (SocketTimeoutException ignored) {
-                // Loop checks open flag
             } catch (IOException ex) {
                 if (!open.get()) break;
             }
@@ -384,7 +429,7 @@ public final class UdpReliableStreamTransport implements ReliableStreamTransport
     public void close() {
         if (!open.compareAndSet(true, false)) return;
         timer.shutdownNow();
-        socket.close();
+        channel.close();
         inboundQueue.offer(EOF_SENTINEL);
         synchronized (windowLock) {
             windowLock.notifyAll();

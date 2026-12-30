@@ -99,6 +99,7 @@ public final class WorldHostingHelper {
                 }
                 final String finalHostUid = hostUid;
                 var coord = new com.abysslauncher.essentials.p2p.DirectP2PHostCoordinator(sessionId, finalHostUid, HOST_P2P_MUX);
+                coord.setTurnCredsSupplier(() -> fetchTurnCredsSync(worldApi, sessionId));
                 final boolean useSupabaseRealtime = com.abysslauncher.essentials.p2p.SignalingClient.isSupabaseEdgePortal(session.portalUri());
                 final com.abysslauncher.essentials.p2p.SignalingClient httpsSig = new com.abysslauncher.essentials.p2p.SignalingClient(portalApi);
                 final com.abysslauncher.essentials.p2p.RealtimeSignalingClient rtSig = useSupabaseRealtime
@@ -385,7 +386,10 @@ public final class WorldHostingHelper {
                                 if (onError != null) onError.accept(err);
                             } else if (onStatus != null) {
                                 String label = result.mode() == com.abysslauncher.essentials.p2p.ConnectionDiagnostics.Mode.DIRECT_P2P
-                                        ? "Connected via Direct P2P!" : "Connected via Relay fallback!";
+                                        ? "Connected via Direct P2P!"
+                                        : (result.note() != null && result.note().contains("cloudflare_turn")
+                                                ? "Connected via Cloudflare TURN Relay!"
+                                                : "Connected via Relay fallback!");
                                 onStatus.accept(label);
                             }
                         } else if (onError != null) {
@@ -457,7 +461,12 @@ public final class WorldHostingHelper {
         }
 
         java.net.DatagramSocket udp = new java.net.DatagramSocket(0);
+        com.abysslauncher.essentials.p2p.TurnRelayClient turn = null;
         com.abysslauncher.essentials.p2p.RealtimeSignalingClient sig = null;
+        com.abysslauncher.essentials.p2p.SignalingClient httpsSig = null;
+        boolean directAttached = false;
+        boolean turnAttached = false;
+        com.abysslauncher.essentials.p2p.PeerIdentityVerifier.SessionKeys keys = null;
         try {
             long now = System.currentTimeMillis();
             java.util.List<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate> local =
@@ -468,6 +477,8 @@ public final class WorldHostingHelper {
 
             if (onStatus != null) onStatus.accept("Exchanging ICE candidates...");
             final boolean useSupabaseRealtime = com.abysslauncher.essentials.p2p.SignalingClient.isSupabaseEdgePortal(session.portalUri());
+            java.util.concurrent.CompletableFuture<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate> hostRelayFuture =
+                    new java.util.concurrent.CompletableFuture<>();
             java.util.List<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate> remote;
             if (useSupabaseRealtime) {
                 java.util.concurrent.CompletableFuture<java.util.List<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate>> remoteFuture =
@@ -483,6 +494,12 @@ public final class WorldHostingHelper {
                     if ("ice_candidate".equals(msg.event()) && hostUid.equals(msg.senderUid())
                             && msg.payload().has("candidates") && msg.payload().get("candidates").isJsonArray()) {
                         var list = com.abysslauncher.essentials.p2p.SignalingClient.parseCandidateArray(msg.payload().get("candidates"));
+                        for (var c : list) {
+                            if (c.type() == com.abysslauncher.essentials.p2p.IceSessionManager.CandidateType.RELAY) {
+                                hostRelayFuture.complete(c);
+                                break;
+                            }
+                        }
                         if (!list.isEmpty()) remoteFuture.complete(list);
                     }
                 });
@@ -494,7 +511,7 @@ public final class WorldHostingHelper {
                     throw new java.io.IOException(symmetric ? "symmetric_nat_no_candidates" : "no_candidates_from_host");
                 }
             } else {
-                var httpsSig = new com.abysslauncher.essentials.p2p.SignalingClient(new PortalApi(session));
+                httpsSig = new com.abysslauncher.essentials.p2p.SignalingClient(new PortalApi(session));
                 httpsSig.publishCandidates(sessionId, "guest", local).get(6, java.util.concurrent.TimeUnit.SECONDS);
                 remote = java.util.List.of();
                 long deadline = System.currentTimeMillis() + 10_000L;
@@ -503,6 +520,12 @@ public final class WorldHostingHelper {
                     if (resp != null && resp.isJsonObject() && resp.getAsJsonObject().has("hostCandidates")) {
                         var list = com.abysslauncher.essentials.p2p.SignalingClient.parseCandidateArray(
                                 resp.getAsJsonObject().get("hostCandidates"));
+                        for (var c : list) {
+                            if (c.type() == com.abysslauncher.essentials.p2p.IceSessionManager.CandidateType.RELAY) {
+                                hostRelayFuture.complete(c);
+                                break;
+                            }
+                        }
                         if (!list.isEmpty()) {
                             remote = list;
                             break;
@@ -515,49 +538,156 @@ public final class WorldHostingHelper {
                 }
             }
 
-            var pairs = com.abysslauncher.essentials.p2p.IceSessionManager.buildPairs(local, remote, false, System.currentTimeMillis());
-            if (pairs.isEmpty()) {
-                throw new java.io.IOException(symmetric ? "symmetric_nat" : "no_candidates");
-            }
-            if (onStatus != null) onStatus.accept("Testing direct P2P path...");
-            java.net.InetSocketAddress selected = null;
-            for (var pair : pairs) {
-                var target = pair.remote().toSocketAddress();
-                if (com.abysslauncher.essentials.p2p.IceSessionManager.checkConnectivity(udp, target, sessionKey, sessionId, ticketJti, 1800)) {
-                    selected = target;
-                    break;
+            java.util.List<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate> remoteDirect = new java.util.ArrayList<>();
+            com.abysslauncher.essentials.p2p.IceSessionManager.Candidate hostSrflxFallback = null;
+            for (var rc : remote) {
+                if (rc.type() == com.abysslauncher.essentials.p2p.IceSessionManager.CandidateType.RELAY) {
+                    hostRelayFuture.complete(rc);
+                } else {
+                    remoteDirect.add(rc);
+                    if (rc.type() == com.abysslauncher.essentials.p2p.IceSessionManager.CandidateType.SRFLX && hostSrflxFallback == null) {
+                        hostSrflxFallback = rc;
+                    }
                 }
             }
-            if (selected == null) {
-                throw new java.io.IOException(symmetric ? "symmetric_nat_probe_failed" : "probe_timeout");
+
+            java.net.InetSocketAddress selected = null;
+            var pairs = com.abysslauncher.essentials.p2p.IceSessionManager.buildPairs(local, remoteDirect, false, System.currentTimeMillis());
+            if (!pairs.isEmpty()) {
+                if (onStatus != null) onStatus.accept("Testing direct P2P path...");
+                int checked = 0;
+                for (var pair : pairs) {
+                    if (checked++ >= 3) break;
+                    var target = pair.remote().toSocketAddress();
+                    if (com.abysslauncher.essentials.p2p.IceSessionManager.checkConnectivity(udp, target, sessionKey, sessionId, ticketJti, 1800)) {
+                        selected = target;
+                        break;
+                    }
+                }
             }
 
             var verifier = new com.abysslauncher.essentials.p2p.PeerIdentityVerifier(sessionKey, sessionId, ticketJti, hostUid);
             byte[] hNonce = com.abysslauncher.essentials.p2p.IceSessionManager.deriveProbeKey(sessionKey, sessionId, "host-nonce-" + ticketJti);
             byte[] gNonce = com.abysslauncher.essentials.p2p.IceSessionManager.deriveProbeKey(sessionKey, sessionId, "guest-nonce-" + ticketJti);
-            var keys = verifier.deriveTransportKeys(
+            keys = verifier.deriveTransportKeys(
                     java.util.Arrays.copyOf(hNonce, com.abysslauncher.essentials.p2p.PeerIdentityVerifier.NONCE_BYTES),
                     java.util.Arrays.copyOf(gNonce, com.abysslauncher.essentials.p2p.PeerIdentityVerifier.NONCE_BYTES)
             );
             verifier.wipe();
+            java.util.Arrays.fill(hNonce, (byte) 0);
+            java.util.Arrays.fill(gNonce, (byte) 0);
+
             var diag = GUEST_P2P_MANAGER.diagnostics();
-            var transport = new com.abysslauncher.essentials.p2p.UdpReliableStreamTransport(udp, selected, keys, false, diag);
+            if (selected != null) {
+                var transport = new com.abysslauncher.essentials.p2p.UdpReliableStreamTransport(udp, selected, keys, false, diag);
+                directAttached = true;
+                var bridge = new com.abysslauncher.essentials.p2p.MinecraftTcpBridge(transport, diag);
+                bridge.startGuestListener(10_000);
+                if (sig != null) {
+                    sig.sendState("DIRECT_CONNECTED", "DIRECT_P2P");
+                } else {
+                    httpsSig.reportConnectionState(sessionId, "DIRECT_CONNECTED", "DIRECT_P2P");
+                }
+                return bridge;
+            }
+
+            // Direct P2P failed (e.g. Symmetric NAT / CGNAT) — try free Cloudflare Realtime TURN relay!
+            com.abysslauncher.essentials.p2p.TurnCredentials turnCreds = null;
+            if (p2pObj.has("turn") && p2pObj.get("turn").isJsonObject()) {
+                turnCreds = com.abysslauncher.essentials.p2p.TurnCredentials.parseFromJson(p2pObj.getAsJsonObject("turn"));
+            }
+            if (turnCreds == null || !turnCreds.isValid()) {
+                turnCreds = fetchTurnCredsSync(new WorldHostingApi(new PortalApi(session)), sessionId);
+            }
+            if (turnCreds == null || !turnCreds.isValid()) {
+                throw new java.io.IOException(symmetric ? "symmetric_nat_probe_failed" : "probe_timeout");
+            }
+
+            if (onStatus != null) onStatus.accept("Direct P2P blocked — connecting via Cloudflare TURN Relay...");
+            turn = new com.abysslauncher.essentials.p2p.TurnRelayClient(turnCreds, 3000);
+            turn.allocate();
+            var guestRelayCand = turn.relayCandidate(System.currentTimeMillis());
+            if (guestRelayCand != null) {
+                var withRelay = new java.util.ArrayList<>(local);
+                withRelay.add(guestRelayCand);
+                if (sig != null && sig.isConnected()) {
+                    sig.sendCandidates(withRelay).get(4, java.util.concurrent.TimeUnit.SECONDS);
+                } else if (httpsSig != null) {
+                    httpsSig.publishCandidates(sessionId, "guest", withRelay).get(5, java.util.concurrent.TimeUnit.SECONDS);
+                }
+            }
+
+            com.abysslauncher.essentials.p2p.IceSessionManager.Candidate hostTargetCand = null;
+            if (hostRelayFuture.isDone()) {
+                hostTargetCand = hostRelayFuture.getNow(null);
+            } else if (sig != null) {
+                try {
+                    hostTargetCand = hostRelayFuture.get(8, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (java.util.concurrent.TimeoutException ignored) {}
+            } else if (httpsSig != null) {
+                long turnWaitEnd = System.currentTimeMillis() + 8_000L;
+                while (System.currentTimeMillis() < turnWaitEnd) {
+                    var resp = httpsSig.fetchPeerCandidates(sessionId).get(4, java.util.concurrent.TimeUnit.SECONDS);
+                    if (resp != null && resp.isJsonObject() && resp.getAsJsonObject().has("hostCandidates")) {
+                        for (var c : com.abysslauncher.essentials.p2p.SignalingClient.parseCandidateArray(
+                                resp.getAsJsonObject().get("hostCandidates"))) {
+                            if (c.type() == com.abysslauncher.essentials.p2p.IceSessionManager.CandidateType.RELAY) {
+                                hostTargetCand = c;
+                                break;
+                            }
+                        }
+                        if (hostTargetCand != null) break;
+                    }
+                    Thread.sleep(600L);
+                }
+            }
+            if (hostTargetCand == null) hostTargetCand = hostSrflxFallback;
+            if (hostTargetCand == null) {
+                throw new java.io.IOException("turn_no_host_candidate");
+            }
+
+            var hostAddr = hostTargetCand.toSocketAddress();
+            turn.bindChannel(hostAddr);
+            if (!com.abysslauncher.essentials.p2p.IceSessionManager.checkConnectivityOverTurn(
+                    turn, hostAddr, sessionKey, sessionId, ticketJti, 5000)) {
+                throw new java.io.IOException("turn_probe_timeout");
+            }
+
+            diag.setMode(com.abysslauncher.essentials.p2p.ConnectionDiagnostics.Mode.RELAY_CONNECTED);
+            diag.recordRelayFallback("cloudflare_turn_relay");
+            var transport = new com.abysslauncher.essentials.p2p.UdpReliableStreamTransport(turn.asPacketChannel(), keys, false, diag);
+            turnAttached = true;
             var bridge = new com.abysslauncher.essentials.p2p.MinecraftTcpBridge(transport, diag);
             bridge.startGuestListener(10_000);
             if (sig != null) {
-                sig.sendState("DIRECT_CONNECTED", "DIRECT_P2P");
-            } else {
-                new com.abysslauncher.essentials.p2p.SignalingClient(new PortalApi(session))
-                        .reportConnectionState(sessionId, "DIRECT_CONNECTED", "DIRECT_P2P");
+                sig.sendState("RELAY_CONNECTED", "CLOUDFLARE_TURN");
+            } else if (httpsSig != null) {
+                httpsSig.reportConnectionState(sessionId, "RELAY_CONNECTED", "CLOUDFLARE_TURN");
             }
             return bridge;
         } catch (Exception ex) {
-            udp.close();
+            if (!directAttached && udp != null) udp.close();
+            if (!turnAttached && turn != null) turn.close();
+            if (!directAttached && !turnAttached && keys != null) keys.wipe();
             throw ex;
         } finally {
+            if (turnAttached && udp != null) udp.close();
             java.util.Arrays.fill(sessionKey, (byte) 0);
             if (sig != null) sig.close();
         }
+    }
+
+    private static com.abysslauncher.essentials.p2p.TurnCredentials fetchTurnCredsSync(WorldHostingApi api, String sessionId) {
+        if (api == null || sessionId == null || sessionId.isBlank()) return null;
+        try {
+            var el = api.fetchTurnCredentials(sessionId).get(6, java.util.concurrent.TimeUnit.SECONDS);
+            if (el != null && el.isJsonObject()) {
+                return com.abysslauncher.essentials.p2p.TurnCredentials.parseFromJson(el.getAsJsonObject());
+            }
+        } catch (Exception ignored) {
+            // TURN unavailable/unconfigured — fall back to honest error message.
+        }
+        return null;
     }
 
     /** Refreshes the hostToken and reopens the outbound relay TLS tunnel with bounded backoff (BUG-3). */

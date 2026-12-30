@@ -18,6 +18,60 @@ export interface MpCtx {
   getPresence: (ids: string[]) => Promise<Map<string, any>>;
   view: (user: any, presence: any, self?: boolean) => any;
   ticketSecret?: string;
+  turnKeyId?: string;
+  turnApiToken?: string;
+}
+
+// Per-isolate cookie cache for Cloudflare Realtime TURN k1 keys (per official CF docs).
+let cfTurnCookie: string | undefined;
+
+async function generateCloudflareTurnCreds(
+  turnKeyId: string,
+  turnApiToken: string,
+  ttlSec: number,
+  customIdentifier: string,
+): Promise<{ configured: boolean; provider: string; ttl?: number; iceServers: any[]; error?: string }> {
+  const fallbackStun = [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }];
+  const kid = String(turnKeyId || "").trim();
+  const tok = String(turnApiToken || "").trim();
+  if (!kid || !tok) {
+    return { configured: false, provider: "cloudflare-realtime", iceServers: fallbackStun };
+  }
+  const safeTtl = Math.max(60, Math.min(172800, Math.round(ttlSec || 3600)));
+  const safeCid = String(customIdentifier || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${tok}`,
+    "Content-Type": "application/json",
+  };
+  if (cfTurnCookie) headers["Cookie"] = cfTurnCookie;
+  try {
+    const res = await fetch(
+      `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(kid)}/credentials/generate-ice-servers`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify(safeCid ? { ttl: safeTtl, customIdentifier: safeCid } : { ttl: safeTtl }),
+        signal: AbortSignal.timeout(6_000),
+      },
+    );
+    const setCookie = res.headers.get("Set-Cookie");
+    if (setCookie) cfTurnCookie = setCookie.split(";")[0];
+    if (!res.ok) {
+      return { configured: false, provider: "cloudflare-realtime", iceServers: fallbackStun, error: `TURN API returned ${res.status}` };
+    }
+    const data = await res.json().catch(() => null);
+    const iceServers = Array.isArray(data?.iceServers)
+      ? data.iceServers
+      : (data?.iceServers ? [data.iceServers] : fallbackStun);
+    return { configured: true, provider: "cloudflare-realtime", ttl: safeTtl, iceServers };
+  } catch (err) {
+    return {
+      configured: false,
+      provider: "cloudflare-realtime",
+      iceServers: fallbackStun,
+      error: err instanceof Error ? err.message : "TURN API timeout",
+    };
+  }
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -282,18 +336,67 @@ export async function handleMultiplayerRoute(ctx: MpCtx): Promise<Response | nul
       expiresAt,
       consumed: false,
     });
+    const turnData = (ctx.turnKeyId && ctx.turnApiToken)
+      ? await generateCloudflareTurnCreds(ctx.turnKeyId, ctx.turnApiToken, 3600, `s_${s.id.slice(0, 12)}`)
+      : { configured: false, provider: "cloudflare-realtime", iceServers: [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }] };
     return response({
       ok: true, sessionId: s.id, hostUid, hostName: host?.username || "Host", worldName: s.world_name,
-      relayAvailable: false, relay: null,
+      relayAvailable: false, turnAvailable: turnData.configured, relay: null,
       p2p: {
         sessionId: s.id, ticketJti, ticketSig, ticketAlg: "HS256", hostUid, guestUid: me.id,
         sessionKeyB64, maxPlayers: Math.min(s.max_players, 5),
         realtimeChannel: `abyss-p2p:${s.id}`,
         expiresAt,
-        stunServers: ["stun.l.google.com:19302", "stun1.l.google.com:19302", "stun.cloudflare.com:3478"],
+        stunServers: ["stun.cloudflare.com:3478", "stun.l.google.com:19302", "stun1.l.google.com:19302"],
+        turn: turnData.configured ? turnData : null,
       },
-      message: "Direct connection unavailable. No free relay fallback is configured.",
+      message: turnData.configured
+        ? "Direct P2P + Cloudflare Realtime TURN fallback ready."
+        : "Direct connection unavailable. No free relay fallback is configured.",
     }, 200, cors);
+  }
+  if (method === "POST" && path === "/api/world-share/turn-creds") {
+    const b = await bodyJson(request);
+    const sid = String(b.sessionId || "").trim();
+    if (!isUuid(sid)) return fail("Invalid sessionId.", 400, cors);
+    const s = (await db("world_sessions", {
+      id: `eq.${sid}`,
+      status: "in.(starting,active,paused)",
+      expires_at: `gt.${nowIso()}`,
+      select: "id,host_uid,privacy,joins_paused",
+      limit: "1",
+    }))[0];
+    if (!s) return fail("Active world session not found.", 404, cors);
+    const isHost = s.host_uid === me.id;
+    if (!isHost) {
+      if (await isBlocked(me.id, s.host_uid)) return fail("Not authorized for this world session.", 403, cors);
+      const guestRow = (await db("world_session_guests", {
+        session_id: `eq.${sid}`,
+        guest_uid: `eq.${me.id}`,
+        state: "in.(joining,connected)",
+        select: "guest_uid",
+        limit: "1",
+      }))[0];
+      const invitedRow = !guestRow ? (await db("world_invitations", {
+        session_id: `eq.${sid}`,
+        recipient_uid: `eq.${me.id}`,
+        status: "in.(pending,accepted)",
+        expires_at: `gt.${nowIso()}`,
+        select: "id",
+        limit: "1",
+      }))[0] : null;
+      const friendOk = !guestRow && !invitedRow && s.privacy !== "invite-only" && (await isFriend(me.id, s.host_uid));
+      if (!guestRow && !invitedRow && !friendOk) {
+        return fail("Not authorized to request TURN credentials for this session.", 403, cors);
+      }
+    }
+    const creds = await generateCloudflareTurnCreds(
+      ctx.turnKeyId || "",
+      ctx.turnApiToken || "",
+      3600,
+      `s_${sid.slice(0, 12)}_${isHost ? "h" : "g"}`,
+    );
+    return response({ ok: true, ...creds }, 200, cors);
   }
   const redactSessionTicketKeys = async (sessionId: string, guestUid?: string) => {
     try {

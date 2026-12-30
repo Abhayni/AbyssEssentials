@@ -55,6 +55,8 @@ public final class DirectP2PHostCoordinator implements AutoCloseable {
     private final Map<String, PendingTicket> pendingTickets = new ConcurrentHashMap<>();
     private final Map<String, BufferedCandidates> bufferedCandidates = new ConcurrentHashMap<>();
     private final Set<String> inFlightGuests = ConcurrentHashMap.newKeySet();
+    private final Map<String, java.util.concurrent.CompletableFuture<IceSessionManager.Candidate>> pendingRelayByGuest =
+            new ConcurrentHashMap<>();
     private final AtomicBoolean closed = new AtomicBoolean(false);
     private final ExecutorService workers = Executors.newFixedThreadPool(HostP2PMultiplexer.MAX_GUESTS, r -> {
         Thread t = new Thread(r, "abyss-p2p-host-handshake");
@@ -66,6 +68,7 @@ public final class DirectP2PHostCoordinator implements AutoCloseable {
     private volatile Consumer<PendingTicket> onTicketConsumed;
     private volatile Consumer<String> onUnknownGuestCandidate;
     private volatile Consumer<String> onStatus;
+    private volatile java.util.function.Supplier<TurnCredentials> turnCredsSupplier;
 
     public DirectP2PHostCoordinator(String sessionId, String hostUid, HostP2PMultiplexer mux) {
         this(sessionId, hostUid, mux, true, false, 1800);
@@ -111,6 +114,10 @@ public final class DirectP2PHostCoordinator implements AutoCloseable {
         this.onStatus = listener;
     }
 
+    public void setTurnCredsSupplier(java.util.function.Supplier<TurnCredentials> supplier) {
+        this.turnCredsSupplier = supplier;
+    }
+
     /** Registers a host-authenticated guest ticket fetched from the backend HTTPS API. */
     public void registerTicket(String ticketJti, String guestUid, String guestName, byte[] sessionKey, long expiresAtMs) {
         if (closed.get() || ticketJti == null || ticketJti.isBlank() || guestUid == null || guestUid.isBlank()) return;
@@ -136,10 +143,13 @@ public final class DirectP2PHostCoordinator implements AutoCloseable {
     public void handleSignal(RealtimeSignalingClient.SignalMessage msg) {
         if (closed.get() || msg == null || msg.senderUid() == null || msg.senderUid().equals(hostUid)) return;
         sweepExpired();
+        String guestUid = msg.senderUid().trim();
         if ("cancel".equals(msg.event())) {
-            bufferedCandidates.remove(msg.senderUid());
-            PendingTicket removed = pendingTickets.remove(msg.senderUid());
+            bufferedCandidates.remove(guestUid);
+            PendingTicket removed = pendingTickets.remove(guestUid);
             if (removed != null) removed.wipe();
+            var rf = pendingRelayByGuest.remove(guestUid);
+            if (rf != null) rf.cancel(true);
             return;
         }
         if (!"ice_candidate".equals(msg.event()) || msg.payload() == null
@@ -150,7 +160,18 @@ public final class DirectP2PHostCoordinator implements AutoCloseable {
         List<IceSessionManager.Candidate> remote = parseCandidates(msg.payload());
         if (remote.isEmpty()) return;
 
-        String guestUid = msg.senderUid().trim();
+        // Always wake an in-flight TURN fallback waiting for the guest's RELAY candidate.
+        for (var c : remote) {
+            if (c.type() == IceSessionManager.CandidateType.RELAY) {
+                var rf = pendingRelayByGuest.computeIfAbsent(guestUid, k -> new java.util.concurrent.CompletableFuture<>());
+                rf.complete(c);
+                break;
+            }
+        }
+        if (inFlightGuests.contains(guestUid)) {
+            return;
+        }
+
         PendingTicket ticket = pendingTickets.get(guestUid);
         if (ticket == null || ticket.expiresAtMs() <= System.currentTimeMillis()) {
             if (ticket != null && pendingTickets.remove(guestUid, ticket)) ticket.wipe();
@@ -177,11 +198,14 @@ public final class DirectP2PHostCoordinator implements AutoCloseable {
 
     private void runHandshake(PendingTicket ticket, List<IceSessionManager.Candidate> remote) {
         DatagramSocket udp = null;
+        TurnRelayClient turn = null;
         byte[] keyCopy = ticket.sessionKey().clone();
         byte[] hNonce = null;
         byte[] gNonce = null;
         PeerIdentityVerifier verifier = null;
+        PeerIdentityVerifier.SessionKeys keys = null;
         boolean attached = false;
+        boolean turnAttached = false;
         try {
             long now = System.currentTimeMillis();
             udp = new DatagramSocket(0, allowLoopback ? java.net.InetAddress.getLoopbackAddress() : null);
@@ -203,52 +227,121 @@ public final class DirectP2PHostCoordinator implements AutoCloseable {
                 var srflx = IceSessionManager.queryAnyStunSrflx(udp, null, 1500, now);
                 if (srflx != null) local.add(srflx);
             }
-            if (local.isEmpty()) {
-                emitStatus("No local UDP candidates available for " + ticket.guestName() + ".");
-                return;
+
+            List<IceSessionManager.Candidate> remoteDirect = new ArrayList<>();
+            IceSessionManager.Candidate remoteSrflxFallback = null;
+            for (var rc : remote) {
+                if (rc.type() == IceSessionManager.CandidateType.RELAY) {
+                    var rf = pendingRelayByGuest.computeIfAbsent(ticket.guestUid(),
+                            k -> new java.util.concurrent.CompletableFuture<>());
+                    rf.complete(rc);
+                } else {
+                    remoteDirect.add(rc);
+                    if (rc.type() == IceSessionManager.CandidateType.SRFLX && remoteSrflxFallback == null) {
+                        remoteSrflxFallback = rc;
+                    }
+                }
             }
 
             BiConsumer<String, List<IceSessionManager.Candidate>> reply = replyCandidates;
-            if (reply != null) reply.accept(ticket.guestUid(), local);
+            if (reply != null && !local.isEmpty()) reply.accept(ticket.guestUid(), local);
 
-            List<IceSessionManager.CandidatePair> pairs =
-                    IceSessionManager.buildPairs(local, remote, true, System.currentTimeMillis());
             InetSocketAddress selected = null;
-            for (var pair : pairs) {
-                InetSocketAddress target = pair.remote().toSocketAddress();
-                if (IceSessionManager.checkConnectivity(udp, target, keyCopy, sessionId, ticket.ticketJti(), probeTimeoutMs)) {
-                    selected = target;
-                    break;
+            if (!local.isEmpty() && !remoteDirect.isEmpty()) {
+                List<IceSessionManager.CandidatePair> pairs =
+                        IceSessionManager.buildPairs(local, remoteDirect, true, System.currentTimeMillis());
+                int checked = 0;
+                for (var pair : pairs) {
+                    if (checked++ >= 3) break;
+                    InetSocketAddress target = pair.remote().toSocketAddress();
+                    if (IceSessionManager.checkConnectivity(udp, target, keyCopy, sessionId, ticket.ticketJti(), probeTimeoutMs)) {
+                        selected = target;
+                        break;
+                    }
                 }
-            }
-            if (selected == null) {
-                emitStatus("Direct P2P probe timed out for " + ticket.guestName() + ".");
-                return;
             }
 
             verifier = new PeerIdentityVerifier(keyCopy, sessionId, ticket.ticketJti(), ticket.guestUid());
             hNonce = IceSessionManager.deriveProbeKey(keyCopy, sessionId, "host-nonce-" + ticket.ticketJti());
             gNonce = IceSessionManager.deriveProbeKey(keyCopy, sessionId, "guest-nonce-" + ticket.ticketJti());
-            PeerIdentityVerifier.SessionKeys keys = verifier.deriveTransportKeys(
+            keys = verifier.deriveTransportKeys(
                     Arrays.copyOf(hNonce, PeerIdentityVerifier.NONCE_BYTES),
                     Arrays.copyOf(gNonce, PeerIdentityVerifier.NONCE_BYTES)
             );
-            mux.attachGuest(ticket.guestUid(), udp, selected, keys, 10_000);
-            attached = true;
+
+            if (selected != null) {
+                mux.attachGuest(ticket.guestUid(), udp, selected, keys, 10_000);
+                attached = true;
+                Consumer<PendingTicket> consumed = onTicketConsumed;
+                if (consumed != null) consumed.accept(ticket);
+                emitStatus("Guest connected via Direct P2P: " + ticket.guestName());
+                return;
+            }
+
+            // Direct P2P unavailable — attempt free Cloudflare Realtime TURN fallback if configured.
+            var supplier = turnCredsSupplier;
+            TurnCredentials turnCreds = supplier != null ? supplier.get() : null;
+            if (turnCreds == null || !turnCreds.isValid()) {
+                emitStatus("Direct P2P probe timed out for " + ticket.guestName() + " (TURN not configured).");
+                return;
+            }
+
+            emitStatus("Direct P2P blocked — connecting " + ticket.guestName() + " via Cloudflare TURN Relay...");
+            turn = new TurnRelayClient(turnCreds, 3000);
+            turn.allocate();
+            IceSessionManager.Candidate hostRelayCand = turn.relayCandidate(System.currentTimeMillis());
+            if (hostRelayCand != null && reply != null) {
+                List<IceSessionManager.Candidate> withRelay = new ArrayList<>(local);
+                withRelay.add(hostRelayCand);
+                reply.accept(ticket.guestUid(), withRelay);
+            }
+
+            var rf = pendingRelayByGuest.computeIfAbsent(ticket.guestUid(),
+                    k -> new java.util.concurrent.CompletableFuture<>());
+            IceSessionManager.Candidate peerTargetCand = null;
+            try {
+                peerTargetCand = rf.get(Math.max(5000, probeTimeoutMs * 3L), java.util.concurrent.TimeUnit.MILLISECONDS);
+            } catch (java.util.concurrent.TimeoutException | InterruptedException | java.util.concurrent.ExecutionException ignored) {
+                if (Thread.currentThread().isInterrupted()) Thread.currentThread().interrupt();
+            }
+            if (peerTargetCand == null) peerTargetCand = remoteSrflxFallback;
+            if (peerTargetCand == null) {
+                emitStatus("TURN fallback failed for " + ticket.guestName() + ": no relay/srflx candidate.");
+                return;
+            }
+
+            InetSocketAddress peerAddr = peerTargetCand.toSocketAddress();
+            turn.bindChannel(peerAddr);
+            int turnProbeMs = Math.max(4000, probeTimeoutMs * 2);
+            if (!IceSessionManager.checkConnectivityOverTurn(turn, peerAddr, keyCopy, sessionId, ticket.ticketJti(), turnProbeMs)) {
+                emitStatus("TURN relay probe timed out for " + ticket.guestName() + ".");
+                return;
+            }
+
+            mux.attachGuest(ticket.guestUid(), turn.asPacketChannel(), keys, 10_000,
+                    ConnectionDiagnostics.Mode.RELAY_CONNECTED);
+            turnAttached = true;
             Consumer<PendingTicket> consumed = onTicketConsumed;
             if (consumed != null) consumed.accept(ticket);
-            emitStatus("Guest connected via Direct P2P: " + ticket.guestName());
+            emitStatus("Guest connected via Cloudflare TURN Relay: " + ticket.guestName());
         } catch (IOException | RuntimeException ex) {
-            emitStatus("Direct P2P handshake failed for " + ticket.guestName() + ".");
+            emitStatus("P2P/TURN handshake failed for " + ticket.guestName() + ".");
         } finally {
             if (!attached && udp != null) {
                 try { udp.close(); } catch (RuntimeException ignored) {}
+            }
+            if (!turnAttached && turn != null) {
+                try { turn.close(); } catch (RuntimeException ignored) {}
+            }
+            if (!attached && !turnAttached && keys != null) {
+                keys.wipe();
             }
             if (verifier != null) verifier.wipe();
             if (hNonce != null) Arrays.fill(hNonce, (byte) 0);
             if (gNonce != null) Arrays.fill(gNonce, (byte) 0);
             Arrays.fill(keyCopy, (byte) 0);
             ticket.wipe();
+            pendingRelayByGuest.remove(ticket.guestUid());
             inFlightGuests.remove(ticket.guestUid());
         }
     }
@@ -299,6 +392,10 @@ public final class DirectP2PHostCoordinator implements AutoCloseable {
                 entry.getValue().wipe();
             }
         }
+        for (var rf : pendingRelayByGuest.values()) {
+            rf.cancel(true);
+        }
+        pendingRelayByGuest.clear();
         bufferedCandidates.clear();
         inFlightGuests.clear();
         workers.shutdownNow();

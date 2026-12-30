@@ -27,9 +27,9 @@ public final class IceSessionManager {
     public static final int MAX_CANDIDATES = 16;
     public static final long CANDIDATE_TTL_MS = 60_000L;
     public static final List<StunServer> DEFAULT_STUN_SERVERS = List.of(
+            new StunServer("stun.cloudflare.com", 3478),
             new StunServer("stun.l.google.com", 19302),
-            new StunServer("stun1.l.google.com", 19302),
-            new StunServer("stun.cloudflare.com", 3478)
+            new StunServer("stun1.l.google.com", 19302)
     );
     private static final int STUN_MAGIC_COOKIE = 0x2112A442;
     private static final int STUN_BINDING_REQUEST = 0x0001;
@@ -475,6 +475,56 @@ public final class IceSessionManager {
                 java.util.Arrays.fill(probeKey, (byte) 0);
             }
         } catch (IOException ignored) {
+            java.util.Arrays.fill(probeKey, (byte) 0);
+        }
+        return false;
+    }
+
+    /**
+     * Performs a bidirectional HMAC-SHA256 authenticated connectivity probe through an allocated
+     * {@link TurnRelayClient}. Sends ACK twice on receiving CHK to minimize asymmetric handshake loss.
+     */
+    public static boolean checkConnectivityOverTurn(TurnRelayClient turn, InetSocketAddress peerAddr,
+                                                    byte[] sessionKey, String sessionId, String ticketJti,
+                                                    int timeoutMs) {
+        if (turn == null || !turn.isOpen() || peerAddr == null) return false;
+        byte[] probeKey = deriveProbeKey(sessionKey, sessionId, ticketJti);
+        Set<String> replayCache = newProbeReplayCache();
+        long deadline = System.currentTimeMillis() + Math.max(400, timeoutMs);
+        try {
+            while (System.currentTimeMillis() < deadline && turn.isOpen()) {
+                long now = System.currentTimeMillis();
+                byte[] chkNonce = new byte[PROBE_NONCE_BYTES];
+                RNG.nextBytes(chkNonce);
+                byte[] reqBytes = encodeProbeFrame(probeKey, sessionId, ticketJti, "CHK", now, chkNonce);
+                turn.sendToPeer(peerAddr, reqBytes, 0, reqBytes.length);
+
+                long stepEnd = Math.min(deadline, System.currentTimeMillis() + 220L);
+                while (System.currentTimeMillis() < stepEnd && turn.isOpen()) {
+                    TurnRelayClient.InboundPacket pkt = turn.receiveFromPeer(110);
+                    if (pkt == null || pkt.data() == null || pkt.data().length == 0) continue;
+                    long rxNow = System.currentTimeMillis();
+                    VerifiedProbe vp = verifyProbeFrame(probeKey, sessionId, ticketJti,
+                            pkt.data(), 0, pkt.data().length, rxNow, replayCache);
+                    if (vp == null) continue;
+                    if ("CHK".equals(vp.kind())) {
+                        InetSocketAddress replyTo = pkt.from() != null ? pkt.from() : peerAddr;
+                        for (int i = 0; i < 2; i++) {
+                            byte[] ackNonce = new byte[PROBE_NONCE_BYTES];
+                            RNG.nextBytes(ackNonce);
+                            byte[] ackBytes = encodeProbeFrame(probeKey, sessionId, ticketJti, "ACK", rxNow, ackNonce);
+                            turn.sendToPeer(replyTo, ackBytes, 0, ackBytes.length);
+                        }
+                        return true;
+                    }
+                    if ("ACK".equals(vp.kind())) {
+                        return true;
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+            return false;
+        } finally {
             java.util.Arrays.fill(probeKey, (byte) 0);
         }
         return false;

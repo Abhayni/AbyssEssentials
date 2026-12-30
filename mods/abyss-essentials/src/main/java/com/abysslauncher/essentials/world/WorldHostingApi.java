@@ -114,6 +114,13 @@ public final class WorldHostingApi {
         return api.post("/api/world-share/tickets/ack", gson.toJson(body));
     }
 
+    /** Fetches short-lived (1h) Cloudflare Realtime TURN credentials for an authorized session. */
+    public CompletableFuture<JsonElement> fetchTurnCredentials(String sessionId) {
+        JsonObject body = new JsonObject();
+        body.addProperty("sessionId", sessionId == null ? "" : sessionId);
+        return api.post("/api/world-share/turn-creds", gson.toJson(body));
+    }
+
     public static ConnectionProvider.RelayCredentials parseRelayCredentials(JsonObject response, String sessionId, String tokenKey) {
         if (response == null || !response.has("relay") || !response.get("relay").isJsonObject()) return null;
         JsonObject r = response.getAsJsonObject("relay");

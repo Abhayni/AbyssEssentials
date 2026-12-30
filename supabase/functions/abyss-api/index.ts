@@ -317,24 +317,31 @@ Deno.serve(async (request: Request) => {
     // ---------- Public Health & Config ----------
     if (method === "GET" && (path === "/api/health" || path === "/health" || path === "" || path === "/")) {
       return response(
-        { ok: true, service: "abyss-social-api", provider: "supabase", version: "0.5.0", portalUrl: PORTAL_URL, webUrl: WEB_URL, free: true },
+        { ok: true, service: "abyss-social-api", provider: "supabase", version: "0.6.0", portalUrl: PORTAL_URL, webUrl: WEB_URL, free: true },
         200,
         cors,
       );
     }
     if (method === "GET" && path === "/api/world-share/health") {
+      const turnConfigured = Boolean(
+        (Deno.env.get("CLOUDFLARE_TURN_KEY_ID") || "").trim() &&
+        (Deno.env.get("CLOUDFLARE_TURN_API_TOKEN") || "").trim(),
+      );
       return response(
         {
           ok: true,
           service: "abyss-social-api",
           provider: "supabase",
-          version: "0.5.0",
+          version: "0.6.0",
           p2pEnabled: true,
           maxFreePlayers: 5,
           relayAvailable: false,
-          mode: "p2p-stun-only",
+          turnConfigured,
+          turnProvider: "cloudflare-realtime",
+          freeTurnGbPerMonth: 1000,
+          mode: turnConfigured ? "p2p-stun-turn" : "p2p-stun-only",
           signaling: "supabase-realtime-broadcast",
-          stunServers: ["stun.l.google.com:19302", "stun1.l.google.com:19302", "stun.cloudflare.com:3478"],
+          stunServers: ["stun.cloudflare.com:3478", "stun.l.google.com:19302", "stun1.l.google.com:19302"],
         },
         200,
         cors,
@@ -649,7 +656,9 @@ Deno.serve(async (request: Request) => {
     }
 
     const ticketSecret = Deno.env.get("ABYSS_P2P_TICKET_SECRET") || "";
-    const mpRes = await handleMultiplayerRoute({ method, path, me, cors, request, db, bodyJson, response, fail, nowIso, isFriend, notify, getUser, getPresence, view, ticketSecret });
+    const turnKeyId = Deno.env.get("CLOUDFLARE_TURN_KEY_ID") || "";
+    const turnApiToken = Deno.env.get("CLOUDFLARE_TURN_API_TOKEN") || "";
+    const mpRes = await handleMultiplayerRoute({ method, path, me, cors, request, db, bodyJson, response, fail, nowIso, isFriend, notify, getUser, getPresence, view, ticketSecret, turnKeyId, turnApiToken });
     if (mpRes) return mpRes;
 
     return fail("Not found.", 404, cors);

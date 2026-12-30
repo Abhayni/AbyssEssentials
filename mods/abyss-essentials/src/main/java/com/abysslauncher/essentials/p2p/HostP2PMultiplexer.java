@@ -58,41 +58,74 @@ public final class HostP2PMultiplexer implements AutoCloseable {
             PeerIdentityVerifier.SessionKeys keys,
             int connectTimeoutMs
     ) throws IOException {
+        if (socket == null || remoteAddr == null) {
+            safeCleanup((UdpReliableStreamTransport.PacketChannel) null, keys);
+            if (socket != null) try { socket.close(); } catch (RuntimeException ignored) {}
+            throw new IllegalArgumentException("socket and remoteAddr are required.");
+        }
+        return attachGuest(
+                guestUid,
+                new UdpReliableStreamTransport.DirectUdpChannel(socket, remoteAddr),
+                keys,
+                connectTimeoutMs,
+                ConnectionDiagnostics.Mode.DIRECT_P2P
+        );
+    }
+
+    /**
+     * Attaches an authenticated guest transport (Direct P2P UDP or Cloudflare TURN Relay)
+     * and bridges it to the host's local Minecraft LAN port (127.0.0.1:<lanPort>).
+     * Rejects a 5th guest (max 5 total players).
+     */
+    public synchronized GuestSlot attachGuest(
+            String guestUid,
+            UdpReliableStreamTransport.PacketChannel channel,
+            PeerIdentityVerifier.SessionKeys keys,
+            int connectTimeoutMs,
+            ConnectionDiagnostics.Mode mode
+    ) throws IOException {
         if (closed.get()) {
-            safeCleanup(socket, keys);
+            safeCleanup(channel, keys);
             throw new IllegalStateException("Host P2P multiplexer is closed.");
         }
         if (guestUid == null || guestUid.isBlank()) {
-            safeCleanup(socket, keys);
+            safeCleanup(channel, keys);
             throw new IllegalArgumentException("guestUid is required.");
         }
+        if (channel == null) {
+            safeCleanup(null, keys);
+            throw new IllegalArgumentException("channel is required.");
+        }
         if (localLanPort < 1 || localLanPort > 65535) {
-            safeCleanup(socket, keys);
+            safeCleanup(channel, keys);
             throw new IllegalStateException("Local Minecraft LAN port is not ready.");
         }
         if (!guests.containsKey(guestUid) && guests.size() >= MAX_GUESTS) {
-            safeCleanup(socket, keys);
+            safeCleanup(channel, keys);
             throw new IllegalStateException("World is full (max " + MAX_TOTAL_PLAYERS + " players).");
         }
         // Replace stale slot for the same guestUid cleanly on reconnect.
         kickGuest(guestUid);
 
         ConnectionDiagnostics diag = new ConnectionDiagnostics();
-        diag.setMode(ConnectionDiagnostics.Mode.DIRECT_P2P);
+        diag.setMode(mode == null ? ConnectionDiagnostics.Mode.DIRECT_P2P : mode);
+        if (mode == ConnectionDiagnostics.Mode.RELAY_CONNECTED) {
+            diag.recordRelayFallback("cloudflare_turn_relay");
+        }
         UdpReliableStreamTransport transport = null;
         MinecraftTcpBridge bridge = null;
         try {
-            transport = new UdpReliableStreamTransport(socket, remoteAddr, keys, true, diag);
+            transport = new UdpReliableStreamTransport(channel, keys, true, diag);
             bridge = new MinecraftTcpBridge(transport, diag);
             bridge.startHostConnectorAsync(localLanPort, connectTimeoutMs);
         } catch (IOException | RuntimeException ex) {
             if (bridge != null) bridge.close();
             else if (transport != null) transport.close();
-            else if (socket != null) socket.close();
+            else channel.close();
             if (keys != null) keys.wipe();
             throw ex;
         }
-        GuestSlot slot = new GuestSlot(guestUid, socket, keys, transport, bridge, diag);
+        GuestSlot slot = new GuestSlot(guestUid, channel, keys, transport, bridge, diag);
         guests.put(guestUid, slot);
         return slot;
     }
@@ -127,16 +160,16 @@ public final class HostP2PMultiplexer implements AutoCloseable {
         }
     }
 
-    private static void safeCleanup(DatagramSocket socket, PeerIdentityVerifier.SessionKeys keys) {
-        if (socket != null) {
-            try { socket.close(); } catch (RuntimeException ignored) {}
+    private static void safeCleanup(UdpReliableStreamTransport.PacketChannel channel, PeerIdentityVerifier.SessionKeys keys) {
+        if (channel != null) {
+            try { channel.close(); } catch (RuntimeException ignored) {}
         }
         if (keys != null) keys.wipe();
     }
 
     public static final class GuestSlot implements AutoCloseable {
         public final String guestUid;
-        private final DatagramSocket socket;
+        private final UdpReliableStreamTransport.PacketChannel channel;
         private final PeerIdentityVerifier.SessionKeys keys;
         public final UdpReliableStreamTransport transport;
         public final MinecraftTcpBridge bridge;
@@ -144,13 +177,13 @@ public final class HostP2PMultiplexer implements AutoCloseable {
         private final AtomicBoolean closed = new AtomicBoolean(false);
 
         GuestSlot(String guestUid,
-                  DatagramSocket socket,
+                  UdpReliableStreamTransport.PacketChannel channel,
                   PeerIdentityVerifier.SessionKeys keys,
                   UdpReliableStreamTransport transport,
                   MinecraftTcpBridge bridge,
                   ConnectionDiagnostics diagnostics) {
             this.guestUid = guestUid;
-            this.socket = socket;
+            this.channel = channel;
             this.keys = keys;
             this.transport = transport;
             this.bridge = bridge;
@@ -163,7 +196,7 @@ public final class HostP2PMultiplexer implements AutoCloseable {
         public void close() {
             if (!closed.compareAndSet(false, true)) return;
             try { bridge.close(); } catch (RuntimeException ignored) {}
-            try { socket.close(); } catch (RuntimeException ignored) {}
+            try { channel.close(); } catch (RuntimeException ignored) {}
             if (keys != null) keys.wipe();
         }
     }

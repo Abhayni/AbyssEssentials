@@ -112,8 +112,16 @@ public final class P2PConnectionManager implements AutoCloseable {
             try {
                 MinecraftTcpBridge bridge = directAttempt.connectDirect();
                 if (bridge != null) {
-                    transition(State.AUTHENTICATING_PEER);
                     this.activeBridge = bridge;
+                    if (diagnostics.mode() == ConnectionDiagnostics.Mode.RELAY_CONNECTED) {
+                        transition(State.RELAY_FALLBACK);
+                        transition(State.CONNECTED);
+                        diagnostics.setFailureReason(ConnectionDiagnostics.FailureReason.NONE);
+                        diagnostics.setConnectTimeMs((System.nanoTime() - startNs) / 1_000_000L);
+                        return new ConnectionResult(true, ConnectionDiagnostics.Mode.RELAY_CONNECTED,
+                                bridge.localConnectAddress(), diagnostics.snapshot().fallbackReason());
+                    }
+                    transition(State.AUTHENTICATING_PEER);
                     transition(State.DIRECT_CONNECTED);
                     transition(State.CONNECTED);
                     diagnostics.setMode(ConnectionDiagnostics.Mode.DIRECT_P2P);

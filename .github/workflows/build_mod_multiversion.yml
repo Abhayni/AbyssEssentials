@@ -66,19 +66,21 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.9.1-multiversion
-          name: "Abyss Essentials v0.9.1 — Fix Glitched Skin & 3D Cosmetic Previews"
+          tag_name: v0.10.0-multiversion
+          name: "Abyss Essentials v0.10.0 — Direct P2P + Cloudflare Realtime TURN Relay"
           body: |
-            ## Abyss Essentials `v0.9.1` — Clean 3D Cosmetic & Skin Previews (Title Screen + Studio)
+            ## Abyss Essentials `v0.10.0` — Automatic Internet Multiplayer (Direct P2P + Free Cloudflare TURN)
 
-            - **Fixed 110/117 Baked-Alpha Cutout Cosmetics (`1.21.8` & `1.21.11`):** `Software3DPreview` now matches Minecraft's GPU `RenderLayers.entityCutoutNoCull` (`alpha >= 26` => solid opaque + full Z-buffer write) for all 103 non-translucent cosmetics — fixing overlapping wing feathers (`wings_celestial`), smeared pets (`pet_mini_chick`), fuzzy crowns (`hat_royal_crown`), and dark holes over the UI.
-            - **Eliminated Moiré Static & Lowered Android RAM:** Area-average alpha-weighted box filter downscales `512×512` / `1024×1024` cosmetic atlases to `128×128` on load (matching `.geo.json` UVs 1:1 and reducing preview texture RAM by 16×–64× on Android).
-            - **2× Supersampling (SSAA):** Crisp anti-aliased silhouettes across Player, Cosmetic Card, Pack+, and Emote previews via a single shared scratch buffer (~688 KB total) with premultiplied-alpha-safe 2×2 box downscale.
-            - **HD Skin (`128×128` / `256×256`), Legacy Skin (`64×32`), & HD Cape UV Scaling:** Prevents zoomed/glitched faces and outer layers on custom HD or legacy skins.
-            - **Translucent Cosmetics Preserved:** All 14 crystal/visor/aura cosmetics keep true `src-over` alpha blending using their exact authored alpha.
-            - **Includes everything from `v0.9.0`:** Default Supabase backend (`abyss-api` v0.5.0), new Abyss Accounts portal (https://abhayni.github.io/abyss-accounts/), unified login, and all `v0.8.x` invite/chat/P2P/mixin fixes.
+            - **Cloudflare STUN Prioritized (Free & Unlimited):** `stun.cloudflare.com:3478` is now the primary STUN server (with Google STUN backups) for faster NAT discovery in India & globally.
+            - **Pure-Java RFC 5389/5766/8656 TURN Client (Windows + Android Safe):** New zero-dependency, zero-AWT `TurnRelayClient` + `TurnCredentials` supporting 401/438 challenge auth (MD5 + HMAC-SHA1 `MESSAGE-INTEGRITY`), IPv4/IPv6 `XOR-RELAYED-ADDRESS`, auto `Refresh`, `CreatePermission`, 4-byte `ChannelData` (`0x4000`) framing, `Data Indication` fallback, and clean `LIFETIME=0` deallocation on close.
+            - **End-to-End Encrypted Over TURN:** `UdpReliableStreamTransport` (AES-256-GCM ordered reliable stream) rides inside TURN `ChannelData` (`1189` bytes max wire frame, safe under Jio/Airtel 1200–1280 MTU). Cloudflare never sees plaintext Minecraft packets.
+            - **Automatic P2P-First Fallback (`DirectP2PHostCoordinator` + `WorldHostingHelper`):** Host & guest always try Direct P2P first (₹0, zero relay bandwidth). Only when Symmetric NAT / CGNAT blocks direct UDP does the mod automatically fetch short-lived (1h) credentials from Supabase `abyss-api` v0.6.0 (`POST /api/world-share/turn-creds` or `p2p.turn` on `/join`) and connect through Cloudflare Realtime TURN (**1,000 GB/month free**).
+            - **Honest Transport Status:** Displays `"Connected via Direct P2P!"` or `"Connected via Cloudflare TURN Relay!"` — never hides fallback mode.
+            - **Zero Client Secrets:** `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN` live solely in Supabase Edge Function secrets.
+            - **Includes all `v0.9.1` fixes:** Clean 3D cosmetic & skin previews, cutout Z-buffer parity, 2× SSAA, HD/legacy skin UV scaling, Supabase `abyss-api` v0.6.0 default backend, and `abyss-accounts` portal.
 
-            > **Note:** Make sure your launcher's `mods/` folder has **`v0.9.1`** installed (delete any older `v0.8.0`/`v0.8.1`/`v0.9.0` JARs). Every JAR includes verified `SHA256SUMS.txt`.
+            > **Activation Note:** Once the owner adds `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN` in Supabase Edge Function Secrets (`pxevwfkhrlesfsllsoqm`), `GET /api/world-share/health` flips to `"turnConfigured": true` automatically — no mod update or redeploy needed!
+            > **Upgrade Note:** Delete any older `abyss-essentials-*.jar` from your `mods/` folder before installing `v0.10.0`. Every JAR is verified in `SHA256SUMS.txt`.
           files: |
             dist/abyss-essentials-*.jar
             dist/SHA256SUMS.txt
