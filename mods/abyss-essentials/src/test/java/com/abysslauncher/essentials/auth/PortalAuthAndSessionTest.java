@@ -61,19 +61,21 @@ class PortalAuthAndSessionTest {
     }
 
     @Test
-    void detectsSupabaseFunctionUrlAndBuildsAuthTokenEndpoint() {
-        URI sbFn = URI.create(PortalSession.DEFAULT_PORTAL_URL);
+    void detectsDefaultPortalAndOptionalSupabaseFunctionUrl() {
+        URI defaultPortal = URI.create(PortalSession.DEFAULT_PORTAL_URL);
+        assertEquals("https://abyss-launcher.cloud.run", defaultPortal.toString());
+        assertFalse(PortalAuthClient.isSupabaseFunctionUrl(defaultPortal));
+
+        URI sbFn = URI.create(PortalSession.DEFAULT_SUPABASE_URL + "/functions/v1/abyss-api");
         assertTrue(PortalAuthClient.isSupabaseFunctionUrl(sbFn));
         assertEquals(
                 "https://pxevwfkhrlesfsllsoqm.supabase.co/auth/v1/token?grant_type=password",
                 PortalAuthClient.supabaseAuthTokenUri(sbFn).toString()
         );
-        URI legacy = URI.create(PortalSession.LEGACY_CLOUD_RUN_URL);
-        assertFalse(PortalAuthClient.isSupabaseFunctionUrl(legacy));
 
         PortalSession custom = new PortalSession(URI.create("https://staging-xyz.supabase.co/functions/v1/abyss-api"), "tok");
         assertEquals("https://staging-xyz.supabase.co", custom.supabaseBaseUrl());
-        PortalSession legacySession = new PortalSession(legacy, "tok");
-        assertEquals(PortalSession.DEFAULT_SUPABASE_URL, legacySession.supabaseBaseUrl());
+        PortalSession portalSession = new PortalSession(defaultPortal, "tok");
+        assertEquals(PortalSession.DEFAULT_SUPABASE_URL, portalSession.supabaseBaseUrl());
     }
 }

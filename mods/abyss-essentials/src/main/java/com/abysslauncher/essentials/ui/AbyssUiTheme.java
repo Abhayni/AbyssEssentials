@@ -382,13 +382,9 @@ public final class AbyssUiTheme {
             model.leftLeg.pivotY += dy;
         }
 
-        model.hat.copyTransform(model.head);
-        model.jacket.copyTransform(model.body);
-        model.rightSleeve.copyTransform(model.rightArm);
-        model.leftSleeve.copyTransform(model.leftArm);
-        model.rightPants.copyTransform(model.rightLeg);
-        model.leftPants.copyTransform(model.leftLeg);
-
+        // In MC 1.21.4, hat/jacket/rightSleeve/leftSleeve/rightPants/leftPants are CHILD ModelParts
+        // of head/body/rightArm/leftArm/rightLeg/leftLeg. Calling copyTransform or rendering them
+        // separately double-applies pivot offsets (causing floating double arms and lower legs!).
         // Soft ground shadow oval under feet
         int shadowW = Math.max(20, Math.round(scale * 1.25f));
         ctx.fill(centerX - shadowW / 2, bottomY - 2, centerX + shadowW / 2, bottomY + 2, 0x55000000);
@@ -408,18 +404,13 @@ public final class AbyssUiTheme {
         final Identifier tex = skin.texture();
         ctx.draw(vertexConsumers -> {
             var vc = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(tex));
+            // Each parent part automatically renders its outer layer child (hat/jacket/sleeve/pants) ONCE at exact offset!
             model.head.render(ms, vc, fullLight, overlay);
-            model.hat.render(ms, vc, fullLight, overlay);
             model.body.render(ms, vc, fullLight, overlay);
-            model.jacket.render(ms, vc, fullLight, overlay);
             model.rightArm.render(ms, vc, fullLight, overlay);
-            model.rightSleeve.render(ms, vc, fullLight, overlay);
             model.leftArm.render(ms, vc, fullLight, overlay);
-            model.leftSleeve.render(ms, vc, fullLight, overlay);
             model.rightLeg.render(ms, vc, fullLight, overlay);
-            model.rightPants.render(ms, vc, fullLight, overlay);
             model.leftLeg.render(ms, vc, fullLight, overlay);
-            model.leftPants.render(ms, vc, fullLight, overlay);
 
             // Render ALL equipped 3D .geo.json cosmetics live on the Title Screen character!
             com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer
@@ -466,13 +457,7 @@ public final class AbyssUiTheme {
                 model.rightArm.pivotY += dy; model.leftArm.pivotY += dy;
                 model.rightLeg.pivotY += dy; model.leftLeg.pivotY += dy;
             }
-            model.hat.copyTransform(model.head);
-            model.jacket.copyTransform(model.body);
-            model.rightSleeve.copyTransform(model.rightArm);
-            model.leftSleeve.copyTransform(model.leftArm);
-            model.rightPants.copyTransform(model.rightLeg);
-            model.leftPants.copyTransform(model.leftLeg);
-
+            // MC 1.21.4 outer skin layers are child ModelParts; parent .render() renders them once at exact offset.
             ctx.draw();
             net.minecraft.client.render.DiffuseLighting.method_34742();
             var ms = ctx.getMatrices();
@@ -489,17 +474,11 @@ public final class AbyssUiTheme {
             ctx.draw(vertexConsumers -> {
                 var vc = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(tex));
                 model.head.render(ms, vc, fullLight, overlay);
-                model.hat.render(ms, vc, fullLight, overlay);
                 model.body.render(ms, vc, fullLight, overlay);
-                model.jacket.render(ms, vc, fullLight, overlay);
                 model.rightArm.render(ms, vc, fullLight, overlay);
-                model.rightSleeve.render(ms, vc, fullLight, overlay);
                 model.leftArm.render(ms, vc, fullLight, overlay);
-                model.leftSleeve.render(ms, vc, fullLight, overlay);
                 model.rightLeg.render(ms, vc, fullLight, overlay);
-                model.rightPants.render(ms, vc, fullLight, overlay);
                 model.leftLeg.render(ms, vc, fullLight, overlay);
-                model.leftPants.render(ms, vc, fullLight, overlay);
             });
             ctx.draw();
             ms.pop();

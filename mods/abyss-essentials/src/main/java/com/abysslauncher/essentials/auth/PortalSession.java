@@ -20,7 +20,7 @@ import net.fabricmc.loader.api.FabricLoader;
  * SECURITY: Stores ONLY the HTTPS portal URL and issued session token — NEVER the user's password.
  */
 public record PortalSession(URI portalUri, String token) {
-    public static final String DEFAULT_PORTAL_URL = "https://pxevwfkhrlesfsllsoqm.supabase.co/functions/v1/abyss-api";
+    public static final String DEFAULT_PORTAL_URL = "https://abyss-launcher.cloud.run";
     public static final String DEFAULT_SUPABASE_URL = "https://pxevwfkhrlesfsllsoqm.supabase.co";
     public static final String DEFAULT_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_FD16I_-Chtq84rw60nj4lA_KmvRSwex";
     public static final String LEGACY_CLOUD_RUN_URL = "https://abyss-launcher.cloud.run";

@@ -121,8 +121,6 @@ public final class InviteFriendsModal extends Screen {
             client.execute(() -> {
                 if (err == null && data != null && data.isJsonObject()) {
                     worldState.updateFromResponse(data.getAsJsonObject());
-                } else if (WorldHostingApi.isEndpointMissing(err)) {
-                    worldState.markUnavailable();
                 }
             });
         });
@@ -258,7 +256,7 @@ public final class InviteFriendsModal extends Screen {
         if (!statusError.isBlank() && statusError.contains("Abyss Login")
                 && mouseX >= mx + 12 && mouseX <= mx + modalW - 12
                 && mouseY >= listBottom - 14 && mouseY <= listBottom + 2 && client != null) {
-            AbyssEssentialsClient.openLogin(client, this, "Switch to Supabase abyss-api.", s -> client.setScreen(new InviteFriendsModal(s, parent)));
+            AbyssEssentialsClient.openLogin(client, this, "Sign in with https://abyss-launcher.cloud.run", s -> client.setScreen(new InviteFriendsModal(s, parent)));
             return true;
         }
         if (mouseY < listTop || mouseY > listBottom || mouseX < mx + 12 || mouseX > mx + modalW - 12) return false;
@@ -341,12 +339,6 @@ public final class InviteFriendsModal extends Screen {
         }
         // Otherwise, if inside a singleplayer world, automatically start P2P hosting + invite in 1 click!
         if (local.inSingleplayer()) {
-            boolean isLegacyPortal = session != null && session.portalUri().toString().startsWith(PortalSession.LEGACY_CLOUD_RUN_URL);
-            if (isLegacyPortal || worldState.backendStatus == WorldHostingState.BackendStatus.UNAVAILABLE) {
-                statusError = "Switch to Supabase abyss-api in Abyss Login or save a tunnel address.";
-                pushSentToast("Re-login with abyss-api URL");
-                return;
-            }
             int port = local.lanPort();
             if (!local.lanOpen() || port <= 0) {
                 var opened = WorldHostingHelper.openLocalWorld(client, local.gameMode(), false);
@@ -367,11 +359,14 @@ public final class InviteFriendsModal extends Screen {
                         if (client == null) return;
                         client.execute(() -> {
                             if (err != null) {
-                                if (WorldHostingApi.isEndpointMissing(err)) {
-                                    worldState.markUnavailable();
-                                    statusError = "Switch to Supabase abyss-api in Abyss Login or save a tunnel address.";
+                                if (PortalApi.isAuthFailure(err)) {
+                                    statusError = "Session expired — click here for Abyss Login.";
+                                    pushSentToast("Click error to Login");
+                                } else if (WorldHostingApi.isEndpointMissing(err)) {
+                                    statusError = "World API 404 — check Abyss Login URL.";
+                                    pushSentToast("Check URL in Login");
                                 } else {
-                                    statusError = "P2P start failed: " + messageOf(err);
+                                    statusError = "P2P failed: " + messageOf(err);
                                 }
                                 return;
                             }

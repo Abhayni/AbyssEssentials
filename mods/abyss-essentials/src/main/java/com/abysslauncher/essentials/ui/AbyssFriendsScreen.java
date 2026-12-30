@@ -153,10 +153,7 @@ public final class AbyssFriendsScreen extends Screen {
                 if (PartyApi.isEndpointMissing(failure)) {
                     partyState.markUnavailable();
                     error = "";
-                    boolean isLegacy = session != null && session.portalUri().toString().startsWith(PortalSession.LEGACY_CLOUD_RUN_URL);
-                    notice = isLegacy
-                            ? "Party API needs Supabase abyss-api — re-login in Abyss Login."
-                            : "Party API is not deployed on this portal URL.";
+                    notice = "Party API unavailable — check https://abyss-launcher.cloud.run in Abyss Login.";
                 } else {
                     error = messageOf(failure);
                 }
@@ -761,7 +758,7 @@ public final class AbyssFriendsScreen extends Screen {
                 if (PartyApi.isEndpointMissing(failure)) {
                     partyState.markUnavailable();
                     error = "";
-                    notice = "Party API is not deployed on the portal yet.";
+                    notice = "Party API unavailable — check https://abyss-launcher.cloud.run in Abyss Login.";
                 } else {
                     error = messageOf(failure);
                 }

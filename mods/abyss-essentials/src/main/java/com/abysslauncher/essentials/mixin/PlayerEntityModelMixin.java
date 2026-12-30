@@ -45,7 +45,6 @@ public abstract class PlayerEntityModelMixin extends BipedEntityModel<PlayerEnti
         this.head.pitch = EmoteState.lerp(this.head.pitch, pose.headPitch(), w);
         this.head.yaw = EmoteState.lerp(this.head.yaw, pose.headYaw(), w);
         this.head.roll = EmoteState.lerp(this.head.roll, pose.headRoll(), w);
-        this.hat.copyTransform(this.head);
 
         this.body.pitch = EmoteState.lerp(this.body.pitch, pose.bodyPitch(), w);
         this.body.yaw = EmoteState.lerp(this.body.yaw, pose.bodyYaw(), w);
@@ -75,12 +74,7 @@ public abstract class PlayerEntityModelMixin extends BipedEntityModel<PlayerEnti
             this.leftLeg.pivotY += dy;
         }
 
-        PlayerEntityModel self = (PlayerEntityModel) (Object) this;
-        self.hat.copyTransform(this.head);
-        self.jacket.copyTransform(this.body);
-        self.rightSleeve.copyTransform(this.rightArm);
-        self.leftSleeve.copyTransform(this.leftArm);
-        self.rightPants.copyTransform(this.rightLeg);
-        self.leftPants.copyTransform(this.leftLeg);
+        // In MC 1.21.4, hat/jacket/rightSleeve/leftSleeve/rightPants/leftPants are child ModelParts
+        // of head/body/rightArm/leftArm/rightLeg/leftLeg, so they inherit parent transforms automatically.
     }
 }
