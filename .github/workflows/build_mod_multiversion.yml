@@ -66,31 +66,22 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.8.0-multiversion
-          name: "Abyss Essentials v0.8.0 — Invite/Chat/P2P Fixes, 1.20.x Mixin Fix & 1.21.8/11 3D Previews"
+          tag_name: v0.8.1-multiversion
+          name: "Abyss Essentials v0.8.1 — Fixed 1.21.8/1.21.11 3D Skin & Cosmetics Previews"
           body: |
-            ## Abyss Essentials `v0.8.0` — Multi-Version Bug Fixes (`1.20.1` – `1.21.11`)
+            ## Abyss Essentials `v0.8.1` — 3D Skin & Cosmetics Preview Fix (`1.21.8` & `1.21.11`)
 
-            ### What's Fixed
-            - **World Invite Delivery (ALL 7 versions incl. `1.21.4`)**: Polls `GET /api/world-share` (`incomingInvites` / `hostName`) when bootstrap invites are missing or empty, reduces poll interval `25s → 5s`, enables polling on all screens when signed in, extends popup TTL to `18s`, and fixes first-poll swallow bug so active invites pop up immediately.
-            - **Direct P2P Signaling on Cloud Run (ALL 7 versions)**: Switches non-Supabase-Edge portal URLs (`https://abyss-launcher.cloud.run`) from broken Supabase Realtime WebSockets to live `SignalingClient` HTTPS endpoints (`/api/world-share/signal/*`). Host invite modal now surfaces P2P listener status/errors as toasts.
-            - **In-Game Chat / DM Delivery & UX (ALL 7 versions)**: Faster refresh (`5s` global, `2.5s` active chat thread), immediate local echo + forced fetch on send (never dropped during `requestPending`), `Enter` key support for sending messages and searching players, and fallback JSON field parsing.
-            - **Shared Launcher Session Fallback**: Reads `~/.abysslauncher/session.json` with alternate key names (`portal_url`/`backend_url`/`accessToken`/`access_token`).
-            - **MC `1.20.1` & `1.20.4` Mixin Crash Fix**: Fixed `PlayerNameTagMixin` descriptor from `1.21.1`-only `renderLabelIfPresent(..., IF)V` to `I)V` (eliminates startup crash & `Cannot remap` warning).
-            - **MC `1.21.8` & `1.21.11` 3D Cosmetics & Previews**: Added zero-AWT (Android-safe) `Software3DPreview` Z-buffered rasterizer for 3D cosmetic cards, animated Drive Pack cards, and animated Title/Pause/Studio/Emote player previews (replacing flat 2D/square stubs). Fixed `1.21.11` `DeferredQueueVertexConsumer`, dead `SkinTextures` stub, and misplaced `@Override` annotations.
-
-            | Minecraft | JAR | Java | Notes |
-            | --- | --- | --- | --- |
-            | **`1.20.1`** | `abyss-essentials-1.20.1-0.1.0.jar` | Java 17+ | Invite/Chat/P2P fixes + fixed `PlayerNameTagMixin` (`I)V`) + auto skin/cape sync |
-            | **`1.20.4`** | `abyss-essentials-1.20.4-0.1.0.jar` | Java 17+ | Invite/Chat/P2P fixes + fixed `PlayerNameTagMixin` (`I)V`) + auto skin/cape sync |
-            | **`1.21 / 1.21.1`** | `abyss-essentials-1.21.1-0.1.0.jar` | Java 21+ | Invite/Chat/P2P fixes + auto skin/cape sync |
-            | **`1.21.4`** | `abyss-essentials-1.21.4-0.1.0.jar` | Java 21+ | Invite/Chat/P2P fixes + auto skin/cape sync + JUnit suite |
-            | **`1.21.5`** | `abyss-essentials-1.21.5-0.1.0.jar` | Java 21+ | Invite/Chat/P2P fixes + auto skin/cape sync |
-            | **`1.21.8`** | `abyss-essentials-1.21.8-0.1.0.jar` | Java 21+ | Invite/Chat/P2P fixes + new `Software3DPreview` 3D cosmetics & player |
-            | **`1.21.11`** | `abyss-essentials-1.21.11-0.1.0.jar` | Java 21+ | Invite/Chat/P2P fixes + new `Software3DPreview` + renderer/override fixes |
+            ### What's Fixed in `v0.8.1`
+            - **All 117 Cosmetic 4× Texture Atlas Fix (`1.21.8` & `1.21.11`)**: `Software3DPreview` now scales `.geo.json` UVs by `(pngW / geo.textureWidth, pngH / geo.textureHeight)` (all 117 cosmetics use `128×128` UVs on `512×512` 4-quadrant atlases). Crowns, horns, masks, wings, pets, and katanas now display all 4 texture regions (primary, secondary, accent, emissive) crisply instead of zoomed-in flat corners.
+            - **Upside-Down Cosmetic Cards Fixed (`1.21.8` & `1.21.11`)**: Corrected Bedrock Y-down coordinate orientation (`scale(px, +px, -px)`) and swapped `up`/`down` cube faces (`up = y1`, `down = y1 + h`) so all 117 cosmetic cards render right-side up with proper top/bottom shading.
+            - **Player Skin & Translucent Layer Fix (`1.21.8` & `1.21.11`)**:
+              - Separated inflated outer-layer box sizes (`9×9×9`, `8.5×12.5×4.5`, etc.) from exact integer UV dimensions (`8×8×8`, `8×12×4`, etc.) so `hat`/`jacket`/`sleeves`/`pants` never bleed into adjacent skin rows or wrap around `x=64`.
+              - Replaced `Math.floorMod` wrapping with strict per-face UV clamping.
+              - Added two-pass opaque-first rendering with true `src-over` alpha blending so translucent glasses/visors/hair blend smoothly over the face instead of becoming opaque flat blocks, and mannequin silhouettes never punch Z-buffer holes into cosmetic cards.
+            - **Full Parity & Sharper Resolution (`1.21.8` & `1.21.11`)**: Added bone hierarchy, negated `animPos.y`, `cc.scale()`, `PetMotionController` shoulder pet offsets, material variants, and equipped Deluxe Pack items on the 3D player preview. Upgraded preview canvases to `128×168` (player), `84×84` (cards), and `72×72` (emotes) with headroom for tall horns/crowns.
+            - **Includes all `v0.8.0` fixes**: Invite delivery (`GET /api/world-share`, `5s` poll, first-poll fix), Cloud Run HTTPS P2P signaling, faster in-game DM chat (`2.5s` poll + `Enter` send), `PortalSession` fallback, and `1.20.1`/`1.20.4` `PlayerNameTagMixin` crash fix.
 
             > Every JAR includes verified `SHA256SUMS.txt`.
-            > Automated build verification completed in CI; live two-account cross-network gameplay & in-client visual inspection on PC/Android still require manual testing.
           files: |
             dist/abyss-essentials-*.jar
             dist/SHA256SUMS.txt
