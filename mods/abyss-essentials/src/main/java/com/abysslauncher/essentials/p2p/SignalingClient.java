@@ -51,4 +51,60 @@ public final class SignalingClient {
         body.addProperty("mode", mode);
         return api.post("/api/world-share/signal/state", gson.toJson(body));
     }
+
+    /** Returns true when the portal URI is a Supabase Edge Function URL supporting Supabase Realtime Broadcast. */
+    public static boolean isSupabaseEdgePortal(java.net.URI portalUri) {
+        return portalUri != null
+                && portalUri.getPath() != null
+                && portalUri.getPath().startsWith("/functions/v1");
+    }
+
+    /** Parses a JSON array of ICE candidates returned by {@code GET /api/world-share/signal}. */
+    public static List<IceSessionManager.Candidate> parseCandidateArray(JsonElement el) {
+        List<IceSessionManager.Candidate> list = new java.util.ArrayList<>();
+        if (el == null || !el.isJsonArray()) return list;
+        long now = System.currentTimeMillis();
+        for (JsonElement item : el.getAsJsonArray()) {
+            if (!item.isJsonObject()) continue;
+            JsonObject o = item.getAsJsonObject();
+            if (!o.has("port") || o.get("port").isJsonNull()) continue;
+            try {
+                String id = o.has("id") && !o.get("id").isJsonNull() ? o.get("id").getAsString() : "";
+                String typeRaw = o.has("type") && !o.get("type").isJsonNull() ? o.get("type").getAsString() : "host";
+                String ip = o.has("ip") && !o.get("ip").isJsonNull() ? o.get("ip").getAsString() : "";
+                int port = o.get("port").getAsInt();
+                long prio = o.has("priority") && !o.get("priority").isJsonNull() ? o.get("priority").getAsLong() : 0L;
+                long exp = o.has("expiresAtMs") && !o.get("expiresAtMs").isJsonNull() ? o.get("expiresAtMs").getAsLong() : now + 60_000L;
+                if (!ip.isBlank() && port > 0 && port <= 65535 && exp > now) {
+                    list.add(new IceSessionManager.Candidate(
+                            id,
+                            IceSessionManager.CandidateType.valueOf(typeRaw.toUpperCase(java.util.Locale.ROOT)),
+                            ip,
+                            port,
+                            prio,
+                            exp
+                    ));
+                }
+            } catch (RuntimeException ignored) {}
+        }
+        return list;
+    }
+
+    /** Converts a list of candidates into the exact JSON payload expected by DirectP2PHostCoordinator. */
+    public static JsonObject candidatesToSignalPayload(List<IceSessionManager.Candidate> candidates) {
+        JsonObject payload = new JsonObject();
+        JsonArray arr = new JsonArray();
+        for (IceSessionManager.Candidate c : candidates) {
+            JsonObject o = new JsonObject();
+            o.addProperty("id", c.id());
+            o.addProperty("type", c.type().name().toLowerCase(java.util.Locale.ROOT));
+            o.addProperty("ip", c.ip());
+            o.addProperty("port", c.port());
+            o.addProperty("priority", c.priority());
+            o.addProperty("expiresAtMs", c.expiresAtMs());
+            arr.add(o);
+        }
+        payload.add("candidates", arr);
+        return payload;
+    }
 }

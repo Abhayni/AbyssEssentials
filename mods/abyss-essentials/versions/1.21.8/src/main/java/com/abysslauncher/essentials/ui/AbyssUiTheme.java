@@ -303,8 +303,14 @@ public final class AbyssUiTheme {
     private static void drawStandalone3DPlayer(DrawContext ctx, MinecraftClient client, Session session,
                                                  int centerX, int bottomY, int scale,
                                                  double mouseX, double mouseY, float overrideYawDeg) {
-        int px = Math.max(1, Math.round(scale / 16f));
-        drawSkinStandee(ctx, client, session, centerX, bottomY, px);
+        try {
+            SkinTextures skin = resolveRealPlayerSkin(client, session);
+            boolean slim = skin != null && skin.model() == SkinTextures.Model.SLIM;
+            Software3DPreview.drawPlayer3D(ctx, centerX, bottomY, scale, mouseX, mouseY, overrideYawDeg, slim);
+        } catch (RuntimeException ignored) {
+            int px = Math.max(1, Math.round(scale / 16f));
+            drawSkinStandee(ctx, client, session, centerX, bottomY, px);
+        }
     }
 
     /**
@@ -314,9 +320,16 @@ public final class AbyssUiTheme {
     public static void drawEmotePreviewCharacter(DrawContext ctx, MinecraftClient client, String emoteId,
                                                  int centerX, int centerY, int scale, float yawDeg) {
         if (emoteId == null || emoteId.isBlank()) return;
-        Session session = client != null ? client.getSession() : null;
-        int px = Math.max(1, Math.round(scale / 18f));
-        drawSkinStandee(ctx, client, session, centerX, centerY + px * 16, px);
+        try {
+            Session session = client != null ? client.getSession() : null;
+            SkinTextures skin = resolveRealPlayerSkin(client, session);
+            boolean slim = skin != null && skin.model() == SkinTextures.Model.SLIM;
+            Software3DPreview.drawEmotePlayer3D(ctx, emoteId, centerX, centerY, scale, yawDeg, slim);
+        } catch (RuntimeException ignored) {
+            Session session = client != null ? client.getSession() : null;
+            int px = Math.max(1, Math.round(scale / 18f));
+            drawSkinStandee(ctx, client, session, centerX, centerY + px * 16, px);
+        }
     }
 
     private static net.minecraft.client.render.entity.model.PlayerEntityModel getStandaloneModel(boolean slim) {

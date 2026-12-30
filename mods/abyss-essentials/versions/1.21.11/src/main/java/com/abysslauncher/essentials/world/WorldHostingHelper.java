@@ -97,14 +97,20 @@ public final class WorldHostingHelper {
                     if (onStatus != null) onStatus.accept("Direct P2P host listener skipped: profile UID unavailable.");
                     return;
                 }
-                var coord = new com.abysslauncher.essentials.p2p.DirectP2PHostCoordinator(sessionId, hostUid, HOST_P2P_MUX);
-                var sig = new com.abysslauncher.essentials.p2p.RealtimeSignalingClient(
-                        session.supabaseBaseUrl(),
-                        PortalSession.DEFAULT_SUPABASE_PUBLISHABLE_KEY,
-                        session.token(),
-                        sessionId,
-                        hostUid
-                );
+                final String finalHostUid = hostUid;
+                var coord = new com.abysslauncher.essentials.p2p.DirectP2PHostCoordinator(sessionId, finalHostUid, HOST_P2P_MUX);
+                final boolean useSupabaseRealtime = com.abysslauncher.essentials.p2p.SignalingClient.isSupabaseEdgePortal(session.portalUri());
+                final com.abysslauncher.essentials.p2p.SignalingClient httpsSig = new com.abysslauncher.essentials.p2p.SignalingClient(portalApi);
+                final com.abysslauncher.essentials.p2p.RealtimeSignalingClient rtSig = useSupabaseRealtime
+                        ? new com.abysslauncher.essentials.p2p.RealtimeSignalingClient(
+                                session.supabaseBaseUrl(),
+                                PortalSession.DEFAULT_SUPABASE_PUBLISHABLE_KEY,
+                                session.token(),
+                                sessionId,
+                                finalHostUid)
+                        : null;
+                final java.util.Map<String, String> lastGuestSigDigest = new java.util.concurrent.ConcurrentHashMap<>();
+
                 Runnable pollTickets = () -> {
                     if (coord.isClosed() || !sessionId.equals(activeRelaySessionId)) return;
                     worldApi.listHostTickets(sessionId).whenComplete((resp, err) -> {
@@ -139,25 +145,64 @@ public final class WorldHostingHelper {
                         }
                     });
                 };
+
+                Runnable pollSignals = () -> {
+                    if (useSupabaseRealtime || coord.isClosed() || !sessionId.equals(activeRelaySessionId)) return;
+                    httpsSig.fetchPeerCandidates(sessionId).whenComplete((resp, err) -> {
+                        if (err != null || resp == null || !resp.isJsonObject()) return;
+                        var obj = resp.getAsJsonObject();
+                        if (!obj.has("guestCandidates") || !obj.get("guestCandidates").isJsonObject()) return;
+                        for (var entry : obj.getAsJsonObject("guestCandidates").entrySet()) {
+                            String gUid = entry.getKey();
+                            if (gUid == null || gUid.isBlank() || gUid.equals(finalHostUid)) continue;
+                            var cands = com.abysslauncher.essentials.p2p.SignalingClient.parseCandidateArray(entry.getValue());
+                            if (cands.isEmpty()) continue;
+                            String digest = cands.get(0).id() + ":" + cands.size() + ":" + cands.get(0).port();
+                            if (digest.equals(lastGuestSigDigest.put(gUid, digest))) continue;
+                            var payload = com.abysslauncher.essentials.p2p.SignalingClient.candidatesToSignalPayload(cands);
+                            coord.handleSignal(new com.abysslauncher.essentials.p2p.RealtimeSignalingClient.SignalMessage(
+                                    "ice_candidate", gUid, payload));
+                        }
+                    });
+                };
+
                 coord.setReplyCandidates((guestUid, cands) -> {
-                    if (sig.isConnected()) sig.sendCandidates(cands);
+                    if (rtSig != null && rtSig.isConnected()) {
+                        rtSig.sendCandidates(cands);
+                    } else if (!useSupabaseRealtime) {
+                        httpsSig.publishCandidates(sessionId, "host", cands);
+                    }
                 });
-                coord.setOnTicketConsumed(ticket -> worldApi.ackHostTicket(sessionId, ticket.ticketJti()));
+                coord.setOnTicketConsumed(ticket -> {
+                    worldApi.ackHostTicket(sessionId, ticket.ticketJti());
+                    if (!useSupabaseRealtime) {
+                        httpsSig.reportConnectionState(sessionId, "DIRECT_CONNECTED", "DIRECT_P2P");
+                    }
+                });
                 coord.setOnUnknownGuestCandidate(guestUid -> pollTickets.run());
                 coord.setOnStatus(onStatus);
-                sig.setOnMessage(coord::handleSignal);
-                sig.connect().get(6, java.util.concurrent.TimeUnit.SECONDS);
+                if (rtSig != null) {
+                    rtSig.setOnMessage(coord::handleSignal);
+                    rtSig.connect().get(6, java.util.concurrent.TimeUnit.SECONDS);
+                }
 
                 activeHostCoordinator = coord;
-                activeHostSignaling = sig;
+                activeHostSignaling = rtSig;
                 var poller = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
                     Thread pt = new Thread(r, "abyss-p2p-ticket-poll");
                     pt.setDaemon(true);
                     return pt;
                 });
                 activeHostTicketPoller = poller;
-                poller.scheduleAtFixedRate(pollTickets, 0, 3, java.util.concurrent.TimeUnit.SECONDS);
-                if (onStatus != null) onStatus.accept("Direct P2P host listener active (5 max) — invite friends!");
+                poller.scheduleAtFixedRate(pollTickets, 0, 2, java.util.concurrent.TimeUnit.SECONDS);
+                if (!useSupabaseRealtime) {
+                    poller.scheduleAtFixedRate(pollSignals, 500, 1500, java.util.concurrent.TimeUnit.MILLISECONDS);
+                }
+                if (onStatus != null) {
+                    onStatus.accept(useSupabaseRealtime
+                            ? "Direct P2P listener active (Realtime, 5 max) — invite friends!"
+                            : "Direct P2P listener active (Portal HTTPS, 5 max) — invite friends!");
+                }
             } catch (Exception ex) {
                 stopDirectP2pHostResponder();
                 if (onStatus != null) onStatus.accept("Direct P2P listener unavailable: " + messageOf(ex));
@@ -422,46 +467,52 @@ public final class WorldHostingHelper {
             boolean symmetric = com.abysslauncher.essentials.p2p.IceSessionManager.detectSymmetricNat(udp, 1200);
 
             if (onStatus != null) onStatus.accept("Exchanging ICE candidates...");
-            java.util.concurrent.CompletableFuture<java.util.List<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate>> remoteFuture =
-                    new java.util.concurrent.CompletableFuture<>();
-            sig = new com.abysslauncher.essentials.p2p.RealtimeSignalingClient(
-                    session.supabaseBaseUrl(),
-                    PortalSession.DEFAULT_SUPABASE_PUBLISHABLE_KEY,
-                    session.token(),
-                    sessionId,
-                    guestUid
-            );
-            sig.setOnMessage(msg -> {
-                if ("ice_candidate".equals(msg.event()) && hostUid.equals(msg.senderUid())
-                        && msg.payload().has("candidates") && msg.payload().get("candidates").isJsonArray()) {
-                    java.util.List<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate> list = new java.util.ArrayList<>();
-                    for (var el : msg.payload().getAsJsonArray("candidates")) {
-                        if (!el.isJsonObject()) continue;
-                        var o = el.getAsJsonObject();
-                        if (!o.has("port") || o.get("port").isJsonNull()) continue;
-                        try {
-                            list.add(new com.abysslauncher.essentials.p2p.IceSessionManager.Candidate(
-                                    jsonString(o, "id", ""),
-                                    com.abysslauncher.essentials.p2p.IceSessionManager.CandidateType.valueOf(
-                                            jsonString(o, "type", "host").toUpperCase(java.util.Locale.ROOT)),
-                                    jsonString(o, "ip", ""),
-                                    o.get("port").getAsInt(),
-                                    o.has("priority") ? o.get("priority").getAsLong() : 0L,
-                                    o.has("expiresAtMs") ? o.get("expiresAtMs").getAsLong() : System.currentTimeMillis() + 60_000L
-                            ));
-                        } catch (RuntimeException ignored) {}
-                    }
-                    if (!list.isEmpty()) remoteFuture.complete(list);
-                }
-            });
-            sig.connect().get(6, java.util.concurrent.TimeUnit.SECONDS);
-            sig.sendCandidates(local).get(4, java.util.concurrent.TimeUnit.SECONDS);
-
+            final boolean useSupabaseRealtime = com.abysslauncher.essentials.p2p.SignalingClient.isSupabaseEdgePortal(session.portalUri());
             java.util.List<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate> remote;
-            try {
-                remote = remoteFuture.get(6, java.util.concurrent.TimeUnit.SECONDS);
-            } catch (java.util.concurrent.TimeoutException tex) {
-                throw new java.io.IOException(symmetric ? "symmetric_nat_no_candidates" : "no_candidates_from_host");
+            if (useSupabaseRealtime) {
+                java.util.concurrent.CompletableFuture<java.util.List<com.abysslauncher.essentials.p2p.IceSessionManager.Candidate>> remoteFuture =
+                        new java.util.concurrent.CompletableFuture<>();
+                sig = new com.abysslauncher.essentials.p2p.RealtimeSignalingClient(
+                        session.supabaseBaseUrl(),
+                        PortalSession.DEFAULT_SUPABASE_PUBLISHABLE_KEY,
+                        session.token(),
+                        sessionId,
+                        guestUid
+                );
+                sig.setOnMessage(msg -> {
+                    if ("ice_candidate".equals(msg.event()) && hostUid.equals(msg.senderUid())
+                            && msg.payload().has("candidates") && msg.payload().get("candidates").isJsonArray()) {
+                        var list = com.abysslauncher.essentials.p2p.SignalingClient.parseCandidateArray(msg.payload().get("candidates"));
+                        if (!list.isEmpty()) remoteFuture.complete(list);
+                    }
+                });
+                sig.connect().get(6, java.util.concurrent.TimeUnit.SECONDS);
+                sig.sendCandidates(local).get(4, java.util.concurrent.TimeUnit.SECONDS);
+                try {
+                    remote = remoteFuture.get(7, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (java.util.concurrent.TimeoutException tex) {
+                    throw new java.io.IOException(symmetric ? "symmetric_nat_no_candidates" : "no_candidates_from_host");
+                }
+            } else {
+                var httpsSig = new com.abysslauncher.essentials.p2p.SignalingClient(new PortalApi(session));
+                httpsSig.publishCandidates(sessionId, "guest", local).get(6, java.util.concurrent.TimeUnit.SECONDS);
+                remote = java.util.List.of();
+                long deadline = System.currentTimeMillis() + 10_000L;
+                while (System.currentTimeMillis() < deadline) {
+                    var resp = httpsSig.fetchPeerCandidates(sessionId).get(5, java.util.concurrent.TimeUnit.SECONDS);
+                    if (resp != null && resp.isJsonObject() && resp.getAsJsonObject().has("hostCandidates")) {
+                        var list = com.abysslauncher.essentials.p2p.SignalingClient.parseCandidateArray(
+                                resp.getAsJsonObject().get("hostCandidates"));
+                        if (!list.isEmpty()) {
+                            remote = list;
+                            break;
+                        }
+                    }
+                    Thread.sleep(750L);
+                }
+                if (remote.isEmpty()) {
+                    throw new java.io.IOException(symmetric ? "symmetric_nat_no_candidates" : "no_candidates_from_host");
+                }
             }
 
             var pairs = com.abysslauncher.essentials.p2p.IceSessionManager.buildPairs(local, remote, false, System.currentTimeMillis());
@@ -493,7 +544,12 @@ public final class WorldHostingHelper {
             var transport = new com.abysslauncher.essentials.p2p.UdpReliableStreamTransport(udp, selected, keys, false, diag);
             var bridge = new com.abysslauncher.essentials.p2p.MinecraftTcpBridge(transport, diag);
             bridge.startGuestListener(10_000);
-            sig.sendState("DIRECT_CONNECTED", "DIRECT_P2P");
+            if (sig != null) {
+                sig.sendState("DIRECT_CONNECTED", "DIRECT_P2P");
+            } else {
+                new com.abysslauncher.essentials.p2p.SignalingClient(new PortalApi(session))
+                        .reportConnectionState(sessionId, "DIRECT_CONNECTED", "DIRECT_P2P");
+            }
             return bridge;
         } catch (Exception ex) {
             udp.close();

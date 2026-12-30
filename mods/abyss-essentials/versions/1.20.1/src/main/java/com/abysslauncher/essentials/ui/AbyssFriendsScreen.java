@@ -25,7 +25,8 @@ import net.minecraft.text.Text;
 
 /** Obsidian themed social screen. Portal operations are always dispatched asynchronously. */
 public final class AbyssFriendsScreen extends Screen {
-    private static final int REFRESH_MS = 25_000;
+    private static final int REFRESH_MS = 5_000;
+    private static final int CHAT_POLL_MS = 2_500;
     private final PortalSession session;
     private final PortalApi api;
     private final LauncherApi launcherApi;
@@ -49,8 +50,10 @@ public final class AbyssFriendsScreen extends Screen {
     private ButtonWidget dndButton;
     private int scroll;
     private long nextRefreshAt;
+    private long nextChatPollAt;
     private int errorBackoff = 1;
     private boolean requestPending;
+    private boolean chatPollPending;
     private boolean partyRequestPending;
 
     public AbyssFriendsScreen(PortalSession session) {
@@ -117,7 +120,11 @@ public final class AbyssFriendsScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
-        if (!requestPending && System.currentTimeMillis() >= nextRefreshAt) refresh(false);
+        long now = System.currentTimeMillis();
+        if (!requestPending && now >= nextRefreshAt) refresh(false);
+        if ("chat".equals(tab) && !activePeer.isBlank() && !chatPollPending && now >= nextChatPollAt) {
+            fetchActiveChatMessages(false);
+        }
     }
 
     private void refresh(boolean immediate) {
@@ -249,30 +256,67 @@ public final class AbyssFriendsScreen extends Screen {
         activePeerObject = friend;
         confirmJoin = "";
         tab = "chat";
+        nextChatPollAt = 0L;
         if (!activePeer.isBlank()) {
-            chatApi.messages(activePeer).whenComplete((result, failure) -> client.execute(() -> {
-                if (failure != null) { error = messageOf(failure); return; }
-                if (result != null && result.isJsonObject()) {
-                    JsonObject messagesByPeer = object(snapshot.get("messagesByPeer"));
-                    if (messagesByPeer == null) { messagesByPeer = new JsonObject(); snapshot.add("messagesByPeer", messagesByPeer); }
-                    JsonElement messages = result.getAsJsonObject().get("messages");
-                    if (messages != null && messages.isJsonArray()) messagesByPeer.add(activePeer, messages.deepCopy());
-                }
-                chatApi.markRead(activePeer).whenComplete((ignored, readFailure) -> {
-                    if (readFailure == null) refresh(true);
-                    else client.execute(() -> error = messageOf(readFailure));
-                });
-            }));
+            fetchActiveChatMessages(true);
         }
+    }
+
+    private void fetchActiveChatMessages(boolean markReadAfter) {
+        final String peer = activePeer;
+        if (peer.isBlank() || chatPollPending) return;
+        chatPollPending = true;
+        chatApi.messages(peer).whenComplete((result, failure) -> client.execute(() -> {
+            chatPollPending = false;
+            nextChatPollAt = System.currentTimeMillis() + CHAT_POLL_MS;
+            if (failure != null) {
+                if (markReadAfter) error = messageOf(failure);
+                return;
+            }
+            if (result != null && result.isJsonObject()) {
+                JsonObject messagesByPeer = object(snapshot.get("messagesByPeer"));
+                if (messagesByPeer == null) { messagesByPeer = new JsonObject(); snapshot.add("messagesByPeer", messagesByPeer); }
+                JsonElement messages = result.getAsJsonObject().get("messages");
+                if (messages != null && messages.isJsonArray()) messagesByPeer.add(peer, messages.deepCopy());
+            }
+            if (markReadAfter) {
+                chatApi.markRead(peer).whenComplete((ignored, readFailure) -> {
+                    if (readFailure == null) client.execute(() -> refresh(true));
+                });
+            }
+        }));
     }
 
     private void sendMessage() {
         String body = messageField.getText().trim();
         if (activePeer.isBlank()) { error = "Select a friend before sending a message."; return; }
         if (body.isBlank()) return;
-        chatApi.send(activePeer, body).whenComplete((ignored, failure) -> client.execute(() -> {
-            if (failure != null) error = messageOf(failure);
-            else { messageField.setText(""); notice = "Message sent."; error = ""; refresh(true); }
+        final String peer = activePeer;
+        chatApi.send(peer, body).whenComplete((result, failure) -> client.execute(() -> {
+            if (failure != null) {
+                error = messageOf(failure);
+                return;
+            }
+            messageField.setText("");
+            notice = "Message sent.";
+            error = "";
+            // Append immediately into active thread so sender sees it right away (never dropped if refresh is in flight!)
+            JsonObject messagesByPeer = object(snapshot.get("messagesByPeer"));
+            if (messagesByPeer == null) { messagesByPeer = new JsonObject(); snapshot.add("messagesByPeer", messagesByPeer); }
+            JsonArray arr = messagesByPeer.has(peer) && messagesByPeer.get(peer).isJsonArray()
+                    ? messagesByPeer.getAsJsonArray(peer) : new JsonArray();
+            if (result != null && result.isJsonObject() && result.getAsJsonObject().has("message")
+                    && result.getAsJsonObject().get("message").isJsonObject()) {
+                arr.add(result.getAsJsonObject().getAsJsonObject("message").deepCopy());
+            } else {
+                JsonObject echo = new JsonObject();
+                echo.addProperty("fromUid", selfUid());
+                echo.addProperty("body", body);
+                arr.add(echo);
+            }
+            messagesByPeer.add(peer, arr);
+            nextChatPollAt = 0L;
+            fetchActiveChatMessages(false);
         }));
     }
 
@@ -427,7 +471,10 @@ public final class AbyssFriendsScreen extends Screen {
             JsonObject item = message.getAsJsonObject();
             String sender = senderId(item);
             int color = !myUid.isBlank() && sender.equals(myUid) ? 0xFFFFB687 : 0xFFE5DAD6;
-            context.drawTextWithShadow(textRenderer, trim(string(item, "body", ""), Math.max(12, (chatRight - chatLeft) / 6)), chatLeft + 8, msgY, color);
+            String bodyText = string(item, "body", "");
+            if (bodyText.isBlank()) bodyText = string(item, "text", "");
+            if (bodyText.isBlank()) bodyText = string(item, "message", "");
+            context.drawTextWithShadow(textRenderer, trim(bodyText, Math.max(12, (chatRight - chatLeft) / 6)), chatLeft + 8, msgY, color);
             msgY += 16;
         }
     }
@@ -800,6 +847,16 @@ public final class AbyssFriendsScreen extends Screen {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         boolean typing = (searchField != null && searchField.isFocused())
                 || (messageField != null && messageField.isFocused());
+        if (typing && (keyCode == 257 || keyCode == 335)) {
+            if (messageField != null && messageField.isFocused()) {
+                sendMessage();
+                return true;
+            }
+            if (searchField != null && searchField.isFocused()) {
+                search();
+                return true;
+            }
+        }
         if (!typing) {
             String targetTab = AbyssEssentialsClient.matchedTab(keyCode, scanCode);
             if (targetTab != null) {
@@ -851,7 +908,10 @@ public final class AbyssFriendsScreen extends Screen {
     }
     private static String senderId(JsonObject message) {
         String fromId = string(message, "fromId", "");
-        return fromId.isBlank() ? string(message, "fromUid", "") : fromId;
+        if (fromId.isBlank()) fromId = string(message, "fromUid", "");
+        if (fromId.isBlank()) fromId = string(message, "senderUid", "");
+        if (fromId.isBlank()) fromId = string(message, "senderId", "");
+        return fromId;
     }
     private void addPreferenceButton(String label, String key, int x) {
         var settings = EssentialsConfig.get();

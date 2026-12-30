@@ -383,7 +383,11 @@ public final class InviteFriendsModal extends Screen {
                             }
                             WorldHostingHelper.trackActiveRelaySession(sid, finalPort);
                             PortalSession.read().ifPresent(ps ->
-                                    WorldHostingHelper.startDirectP2pHostResponder(ps, sid, finalPort, null));
+                                    WorldHostingHelper.startDirectP2pHostResponder(ps, sid, finalPort, msg -> {
+                                        if (client != null && msg != null && !msg.isBlank()) {
+                                            client.execute(() -> pushSentToast(msg));
+                                        }
+                                    }));
                             worldApi.invite(sid, uid).whenComplete((ig, invErr) -> {
                                 if (client == null) return;
                                 client.execute(() -> {

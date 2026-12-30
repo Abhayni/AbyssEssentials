@@ -755,14 +755,11 @@ public final class AbyssCosmeticsFeatureRenderer
     }
 
     private static final class DeferredQueueVertexConsumer implements VertexConsumer {
-        private final OrderedRenderCommandQueue queue;
-        private final RenderLayer layer;
-        private final java.util.List<java.util.function.Consumer<VertexConsumer>> ops = new java.util.ArrayList<>();
+        private final java.util.List<java.util.function.Consumer<VertexConsumer>> ops = new java.util.ArrayList<>(128);
         DeferredQueueVertexConsumer(OrderedRenderCommandQueue queue, RenderLayer layer) {
-            this.queue = queue;
-            this.layer = layer;
             queue.submitCustom(new MatrixStack(), layer, (entry, vc) -> {
-                for (var op : ops) op.accept(vc);
+                if (ops.isEmpty()) return;
+                for (int i = 0, n = ops.size(); i < n; i++) ops.get(i).accept(vc);
             });
         }
         @Override public VertexConsumer vertex(float x, float y, float z) { ops.add(v -> v.vertex(x, y, z)); return this; }

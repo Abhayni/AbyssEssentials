@@ -70,12 +70,12 @@ public abstract class PlayerNameTagMixin
     }
 
     @Inject(
-            method = "renderLabelIfPresent(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/text/Text;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;IF)V",
+            method = "renderLabelIfPresent(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/text/Text;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
             at = @At("TAIL")
     )
     private void abyssEssentials$drawAbyssNameTagIcon(AbstractClientPlayerEntity player, Text text,
                                                       MatrixStack matrices, VertexConsumerProvider vertexConsumers,
-                                                      int light, float tickDelta, CallbackInfo ci) {
+                                                      int light, CallbackInfo ci) {
         if (player == null || text == null || player.isInvisible()) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!abyssEssentials$isAbyssUser(mc, player)) return;

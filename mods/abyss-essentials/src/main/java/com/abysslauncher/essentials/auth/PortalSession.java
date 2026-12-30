@@ -31,8 +31,18 @@ public record PortalSession(URI portalUri, String token) {
         return FabricLoader.getInstance().getGameDir().resolve("abyss_essentials").resolve("session.json");
     }
 
+    /** Shared session file written by Abyss Launcher PC/Desktop across all instances. */
+    public static Path sharedLauncherSessionFile() {
+        String home = System.getProperty("user.home", "");
+        if (home == null || home.isBlank()) return null;
+        return Path.of(home, ".abysslauncher", "session.json");
+    }
+
     public static Optional<PortalSession> read() {
-        return readFrom(sessionFile());
+        Optional<PortalSession> local = readFrom(sessionFile());
+        if (local.isPresent()) return local;
+        Path shared = sharedLauncherSessionFile();
+        return shared != null ? readFrom(shared) : Optional.empty();
     }
 
     public static Optional<PortalSession> readFrom(Path file) {
@@ -40,8 +50,8 @@ public record PortalSession(URI portalUri, String token) {
         try {
             if (Files.size(file) > 32 * 1024) return Optional.empty();
             JsonObject json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
-            String portalUrl = json.has("portalUrl") ? json.get("portalUrl").getAsString() : "";
-            String token = json.has("token") ? json.get("token").getAsString() : "";
+            String portalUrl = firstString(json, "portalUrl", "portal_url", "backend_url", "backendUrl");
+            String token = firstString(json, "token", "accessToken", "access_token");
             URI uri = validatePortalUri(portalUrl);
             if (uri == null) return Optional.empty();
             String cleanToken = token == null ? "" : token.trim();
@@ -50,6 +60,16 @@ public record PortalSession(URI portalUri, String token) {
         } catch (IOException | IllegalStateException | IllegalArgumentException ex) {
             return Optional.empty();
         }
+    }
+
+    private static String firstString(JsonObject json, String... keys) {
+        for (String key : keys) {
+            if (json.has(key) && json.get(key).isJsonPrimitive()) {
+                String v = json.get(key).getAsString().trim();
+                if (!v.isEmpty()) return v;
+            }
+        }
+        return "";
     }
 
     public static boolean save(URI portalUri, String token) {

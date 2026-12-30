@@ -20,8 +20,8 @@ import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.render.RenderTickCounter;
 
 public final class NotificationService {
-    private static final long POLL_INTERVAL_MS = 25_000;
-    private static final long INVITE_POPUP_TTL_MS = 15_000;
+    private static final long POLL_INTERVAL_MS = 5_000;
+    private static final long INVITE_POPUP_TTL_MS = 18_000;
     private static final ArrayDeque<Toast> TOASTS = new ArrayDeque<>();
     private static final ArrayDeque<InvitePopup> INVITE_POPUPS = new ArrayDeque<>();
     private static final Map<String, Boolean> ONLINE = new HashMap<>();
@@ -41,8 +41,7 @@ public final class NotificationService {
     }
 
     public static void tick(MinecraftClient client) {
-        boolean activeContext = client.player != null || client.currentScreen instanceof MultiplayerScreen;
-        if (!activeContext || pending || System.currentTimeMillis() < nextPoll) return;
+        if (client == null || pending || System.currentTimeMillis() < nextPoll) return;
         if (!NotificationPrefs.hasEnabledCategory()) { nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS; return; }
         var optional = PortalSession.read();
         if (optional.isEmpty()) {
@@ -55,21 +54,50 @@ public final class NotificationService {
         }
         pending = true;
         PortalSession session = optional.get();
-        new LauncherApi(new PortalApi(session)).bootstrap().whenComplete((data, failure) -> client.execute(() -> {
-            pending = false;
-            nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS;
-            if (failure == null && data != null && data.isJsonObject()) {
-                errorBackoff = 1;
-                observe(data.getAsJsonObject());
-            } else if (PortalApi.isAuthFailure(failure)) {
-                errorBackoff = 12;
-                nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS * errorBackoff;
-                push("Abyss session expired", "Sign in again in-game ([O]) or in Abyss Launcher", 0xFFD12F2F);
-            } else {
-                errorBackoff = Math.min(errorBackoff * 2, 12);
-                nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS * errorBackoff;
+        PortalApi portalApi = new PortalApi(session);
+        new LauncherApi(portalApi).bootstrap().whenComplete((data, failure) -> {
+            if (failure != null || data == null || !data.isJsonObject()) {
+                client.execute(() -> {
+                    pending = false;
+                    if (PortalApi.isAuthFailure(failure)) {
+                        errorBackoff = 12;
+                        nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS * errorBackoff;
+                        push("Abyss session expired", "Sign in again in-game ([O]) or in Abyss Launcher", 0xFFD12F2F);
+                    } else {
+                        errorBackoff = Math.min(errorBackoff * 2, 12);
+                        nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS * errorBackoff;
+                    }
+                });
+                return;
             }
-        }));
+            JsonObject snap = data.getAsJsonObject();
+            boolean hasNonEmptyWorldInvites = snap.has("worldInvites")
+                    && snap.get("worldInvites").isJsonArray()
+                    && !snap.getAsJsonArray("worldInvites").isEmpty();
+            if (!hasNonEmptyWorldInvites) {
+                new com.abysslauncher.essentials.world.WorldHostingApi(portalApi).getStatus().whenComplete((wsData, wsErr) -> client.execute(() -> {
+                    pending = false;
+                    nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS;
+                    errorBackoff = 1;
+                    if (wsErr == null && wsData != null && wsData.isJsonObject()) {
+                        JsonObject wsObj = wsData.getAsJsonObject();
+                        if (wsObj.has("incomingInvites") && wsObj.get("incomingInvites").isJsonArray()) {
+                            snap.add("worldInvites", wsObj.get("incomingInvites"));
+                        } else if (wsObj.has("worldInvites") && wsObj.get("worldInvites").isJsonArray()) {
+                            snap.add("worldInvites", wsObj.get("worldInvites"));
+                        }
+                    }
+                    observe(snap);
+                }));
+            } else {
+                client.execute(() -> {
+                    pending = false;
+                    nextPoll = System.currentTimeMillis() + POLL_INTERVAL_MS;
+                    errorBackoff = 1;
+                    observe(snap);
+                });
+            }
+        });
     }
 
     public static void observeSnapshot(JsonObject data) {
@@ -107,6 +135,7 @@ public final class NotificationService {
         JsonObject profile = data.has("profile") && data.get("profile").isJsonObject() ? data.getAsJsonObject("profile") : null;
         String myUid = string(profile, "uid");
         if (myUid.isBlank()) myUid = string(profile, "id");
+        boolean showedUnprimedMsg = false;
         for (Map.Entry<String, JsonElement> peer : peers.entrySet()) {
             if (!peer.getValue().isJsonArray()) continue;
             for (JsonElement messageEl : peer.getValue().getAsJsonArray()) {
@@ -115,7 +144,11 @@ public final class NotificationService {
                 String id = string(message, "id");
                 String sender = string(message, "fromId");
                 if (sender.isBlank()) sender = string(message, "fromUid");
+                if (sender.isBlank()) sender = string(message, "senderUid");
+                if (sender.isBlank()) sender = string(message, "senderId");
                 String body = string(message, "body");
+                if (body.isBlank()) body = string(message, "text");
+                if (body.isBlank()) body = string(message, "message");
                 boolean inbound = !myUid.isBlank() && !sender.isBlank() && !sender.equals(myUid);
                 if (inbound) {
                     JsonObject friendObj = friendsByUid.get(sender);
@@ -135,8 +168,15 @@ public final class NotificationService {
                         }
                     }
                 }
-                if (primed && inbound && !id.isBlank() && MESSAGES.add(id) && !NotificationPrefs.isMuted(NotificationPrefs.Kind.MESSAGE)) {
-                    push("New message", body, 0xFFFFA263);
+                boolean unread = !message.has("readAt") || message.get("readAt").isJsonNull()
+                        || string(message, "readAt").isBlank() || "0".equals(string(message, "readAt"));
+                if (inbound && !id.isBlank() && MESSAGES.add(id) && !NotificationPrefs.isMuted(NotificationPrefs.Kind.MESSAGE)) {
+                    if (primed) {
+                        push("New message", body, 0xFF3BA4FF);
+                    } else if (unread && !showedUnprimedMsg) {
+                        showedUnprimedMsg = true;
+                        push("Unread message", body, 0xFF3BA4FF);
+                    }
                 } else if (!id.isBlank()) MESSAGES.add(id);
             }
         }
@@ -147,6 +187,7 @@ public final class NotificationService {
             String id = string(invite, "id");
             if (id.isBlank()) id = string(invite, "inviteId");
             String fromName = string(invite, "fromUsername");
+            if (fromName.isBlank()) fromName = string(invite, "hostName");
             if (fromName.isBlank()) fromName = "A friend";
             if (primed && !id.isBlank() && PARTY_INVITES.add(id) && !NotificationPrefs.isMuted(NotificationPrefs.Kind.PARTY_INVITE)) {
                 push("Party invite", fromName + " invited you to a party", 0xFF3BA4FF);
@@ -162,7 +203,8 @@ public final class NotificationService {
             String id = string(invite, "id");
             if (id.isBlank()) id = string(invite, "inviteId");
             if (id.isBlank()) continue;
-            String fromName = string(invite, "fromUsername");
+            String fromName = string(invite, "hostName");
+            if (fromName.isBlank()) fromName = string(invite, "fromUsername");
             if (fromName.isBlank()) fromName = "A friend";
             String worldName = string(invite, "worldName");
             if (worldName.isBlank()) worldName = "Friend's World";
@@ -179,16 +221,18 @@ public final class NotificationService {
             if (!expIso.isBlank()) {
                 try { expMs = java.time.Instant.parse(expIso).toEpochMilli(); }
                 catch (RuntimeException ignored) {}
+            } else if (invite.has("expiresAtMs") && !invite.get("expiresAtMs").isJsonNull()) {
+                try { expMs = invite.get("expiresAtMs").getAsLong(); }
+                catch (RuntimeException ignored) {}
             }
             if (expMs <= nowMs) continue;
             activeRelayIds.add(id);
             WorldInviteInbox.RelayInvite relayEntry = new WorldInviteInbox.RelayInvite(
                     id, fromName, worldName, directAddr, maxP, nowMs, expMs);
             parsedRelay.add(relayEntry);
-            if (primed && WORLD_INVITES.add(id) && !NotificationPrefs.isMuted(NotificationPrefs.Kind.WORLD_INVITE)) {
+            // Always pop active non-expired world invites on first discovery (even if unprimed!).
+            if (WORLD_INVITES.add(id) && !NotificationPrefs.isMuted(NotificationPrefs.Kind.WORLD_INVITE)) {
                 pushRelayPopup(relayEntry);
-            } else {
-                WORLD_INVITES.add(id);
             }
         }
         WorldInviteInbox.updateRelayInvites(parsedRelay, nowMs);
