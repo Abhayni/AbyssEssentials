@@ -102,6 +102,7 @@ jobs:
           merge-multiple: true
       - name: Generate SHA-256 checksums
         run: |
+          find dist -mindepth 2 -type f -name '*.jar' -exec mv -f {} dist/ \;
           cd dist
           sha256sum abyss-essentials-*.jar AbyssAuth-*.jar AbyssVelocityAuth-*.jar AbyssPaperGuard-*.jar > SHA256SUMS.txt
           cat SHA256SUMS.txt
