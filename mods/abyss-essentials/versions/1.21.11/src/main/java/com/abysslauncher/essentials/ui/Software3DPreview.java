@@ -52,11 +52,12 @@ import net.minecraft.util.Identifier;
  * - Scales skin UVs for HD skins (128x128 / 256x256) and legacy 64x32 skins, and HD capes.
  */
 public final class Software3DPreview {
-    private static final int SSAA = 2;
-    private static final int CARD_RES = 84;
-    private static final int PLAYER_W = 128;
-    private static final int PLAYER_H = 168;
-    private static final int EMOTE_RES = 72;
+    // Native crisp resolution with SSAA=1 (zero 2x2 box-filter blur!) — same 256x336 scratch RAM, 4x sharper pixels.
+    private static final int SSAA = 1;
+    private static final int CARD_RES = 128;
+    private static final int PLAYER_W = 256;
+    private static final int PLAYER_H = 336;
+    private static final int EMOTE_RES = 128;
     private static final long CARD_REFRESH_MS = 85L;
     private static final long PLAYER_REFRESH_MS = 55L;
     private static final int MAX_CACHED_TEXTURES = 64;
@@ -78,7 +79,7 @@ public final class Software3DPreview {
         }
     };
 
-    // Single reusable 2x SSAA scratch surface (max 256x336 => ~688 KB total across ALL slots)
+    // Single reusable scratch surface (max 256x336 => ~688 KB total across ALL slots)
     private static float[] ssaaZbuf = new float[PLAYER_W * SSAA * PLAYER_H * SSAA];
     private static int[] ssaaPixels = new int[PLAYER_W * SSAA * PLAYER_H * SSAA];
 
@@ -161,10 +162,20 @@ public final class Software3DPreview {
             }
         }
 
-        /** Premultiplied-alpha-safe 2x2 box downsample from SSAA scratch buffer into NativeImage. */
+        /** Direct crisp pixel copy into NativeImage (SSAA=1 avoids blurry 2x2 averaging on Minecraft skins!). */
         void flushFromSsaa(RenderTarget rt) {
-            int sw = rt.w;
             int[] sp = rt.pixels;
+            if (SSAA == 1 && rt.w == w && rt.h == h) {
+                for (int y = 0; y < h; y++) {
+                    int row = y * w;
+                    for (int x = 0; x < w; x++) {
+                        image.setColorArgb(x, y, sp[row + x]);
+                    }
+                }
+                texture.upload();
+                return;
+            }
+            int sw = rt.w;
             for (int y = 0; y < h; y++) {
                 int sy0 = y * SSAA;
                 for (int x = 0; x < w; x++) {
@@ -212,6 +223,8 @@ public final class Software3DPreview {
         for (CachedSlot slot : SLOT_CACHE.values()) destroySlot(slot);
         SLOT_CACHE.clear();
         RAW_TEX_CACHE.clear();
+        lastWardrobeFp = LauncherWardrobeState.SnapshotFingerprint.EMPTY;
+        lastSkinCheckMs = 0L;
     }
 
     private static void destroySlot(CachedSlot slot) {
@@ -381,7 +394,7 @@ public final class Software3DPreview {
         if (texChanged || !frameKey.equals(slot.key) || now - slot.lastRenderMs >= PLAYER_REFRESH_MS) {
             RenderTarget rt = beginSsaa(PLAYER_W, PLAYER_H);
 
-            float pxScale = 3.25f * SSAA;
+            float pxScale = 6.50f;
             Mat4 root = Mat4.identity()
                     .translate(rt.w * 0.5f, rt.h * 0.60f, 0f)
                     .scale(pxScale, -pxScale, pxScale)
@@ -417,7 +430,7 @@ public final class Software3DPreview {
         if (texChanged || now - slot.lastRenderMs >= 75L) {
             RenderTarget rt = beginSsaa(EMOTE_RES, EMOTE_RES);
             float t = (now % 100_000L) / 1000.0f;
-            float pxScale = 1.90f * SSAA;
+            float pxScale = 3.40f;
             Mat4 root = Mat4.identity()
                     .translate(rt.w * 0.5f, rt.h * 0.56f, 0f)
                     .scale(pxScale, -pxScale, pxScale)

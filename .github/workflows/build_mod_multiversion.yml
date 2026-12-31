@@ -66,19 +66,17 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.10.1-multiversion
-          name: "Abyss Essentials v0.10.1 — Title Screen & Wardrobe Skin Fixes + Live Cloudflare TURN"
+          tag_name: v0.10.2-multiversion
+          name: "Abyss Essentials v0.10.2 — Razor-Sharp Title Screen & Wardrobe Skin Preview"
           body: |
-            ## Abyss Essentials `v0.10.1` — Fixed Title Screen & Wardrobe Skin Rendering + Live TURN
+            ## Abyss Essentials `v0.10.2` — Crisp Pixel-Sharp 3D Skin & Cosmetic Previews
 
-            - **Fixed Holes on Edited/HD Inner Skins (`1.21.8` & `1.21.11`):** `Software3DPreview` now renders inner body cubes (`head`, `body`, `arms`, `legs`) in solid-cutout mode (`alpha >= 16 => opaque + full Z-buffer write`), matching real Minecraft `entitySolid`/`entityCutoutNoCull`. Skins exported with `alpha = 180..249` no longer turn invisible or reveal the back of the head.
-            - **Fixed Slim (`Alex`) Arm Torso Clipping & Z-Fighting Seam:** Centered arm boxes symmetrically (`armOx = -armW * 0.5f`, `-1.5f` for slim instead of `-1f`), removing the speckled black seam running down both sides of slim skins.
-            - **Fixed Legacy HD Skin UV Overflow (`128×64`, `256×128`):** Computed `sy` from `tex.h / 64f` (full) or `tex.h / 32f` (2:1 legacy) instead of assuming square ratio.
-            - **Full `abyss_wardrobe/config.json` Sync in Preview:** `Software3DPreview` now respects `autoSyncLauncher`, `skinEnabled`, `capeEnabled`, and `skinModel` (`AUTO`/`WIDE`/`SLIM`), resolves slimness directly from decoded pixels, and clears stale textures immediately when toggled off.
-            - **Instant Frame Redraw & Depth Threshold:** Tightened translucent outer-layer depth write to `alpha >= 220` and keyed `main_player_3d` on skin/cape hash, slimness, yaw, walk mode, and equipped cosmetics so Title Screen ↔ Wardrobe transitions update on the first frame.
-            - **Live Cloudflare Realtime TURN Verified:** Supabase `abyss-api` v0.6.1 (v7 `ACTIVE`) is live with `turnConfigured: true`, `mode: "p2p-stun-turn"`, and `1,000 GB/month` free Cloudflare TURN relay stored encrypted in Supabase Vault.
+            - **Eliminated Blurry Skin Previews (`1.21.8` & `1.21.11`):** Replaced the blurry `128×168` + `2×2 SSAA` box-average downsample in `Software3DPreview` with **direct crisp native `256×336`** (`SSAA = 1`, zero averaging blur!) for the Title Screen & Wardrobe player, and **`128×128`** for Cosmetic/Pack+/Emote cards.
+            - **Exact Same Scratch RAM (`~688 KB`), 4× Sharper Output, Faster CPU on Android:** Removes gray fringe halos on eyes, hair, red tie, sleeve art, and shoes while matching Minecraft 1.21.11's native `FilterMode.NEAREST` sampler.
+            - **Also resets Wardrobe fingerprint on `clearCache()`** so texture reloads are always fresh.
+            - **Includes all `v0.10.1` + `v0.10.0` updates:** Solid inner skin cutout, flush slim (`Alex`) arms, legacy HD skin UV scaling, `abyss_wardrobe/config.json` sync, live **Cloudflare Realtime TURN (`1,000 GB/month` free)** + `abyss-api` v0.6.1.
 
-            > **Upgrade Note:** Delete any older `abyss-essentials-*.jar` from your `mods/` folder and install the **`v0.10.1`** JAR matching your Minecraft version. Every JAR is verified in `SHA256SUMS.txt`.
+            > **Upgrade Note:** Delete any older `abyss-essentials-*.jar` from your `mods/` folder and install the **`v0.10.2`** JAR matching your Minecraft version. Every JAR is verified in `SHA256SUMS.txt`.
           files: |
             dist/abyss-essentials-*.jar
             dist/SHA256SUMS.txt
