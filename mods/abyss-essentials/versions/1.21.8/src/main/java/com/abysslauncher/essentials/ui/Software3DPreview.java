@@ -83,8 +83,11 @@ public final class Software3DPreview {
     private static int[] ssaaPixels = new int[PLAYER_W * SSAA * PLAYER_H * SSAA];
 
     private static volatile long lastSkinCheckMs;
+    private static volatile LauncherWardrobeState.SnapshotFingerprint lastWardrobeFp =
+            LauncherWardrobeState.SnapshotFingerprint.EMPTY;
     private static volatile String lastSkinHash = "";
     private static volatile PixelTex cachedLauncherSkin;
+    private static volatile boolean cachedSkinSlim;
     private static volatile String lastCapeHash = "";
     private static volatile PixelTex cachedLauncherCape;
 
@@ -363,14 +366,20 @@ public final class Software3DPreview {
         boolean texChanged = refreshLauncherTextures();
         long now = System.currentTimeMillis();
         CachedSlot slot = getSlot("main_player_3d", PLAYER_W, PLAYER_H);
-        if (texChanged || now - slot.lastRenderMs >= PLAYER_REFRESH_MS) {
+        boolean walking = AbyssCosmeticsFeatureRenderer.PREVIEW_WALK_MODE;
+        float t = (now % 100_000L) / 1000.0f;
+        float swayYaw = (float) Math.sin(t * 0.9f) * 14f;
+        float relX = (float) Math.max(-1.0, Math.min(1.0, (mouseX - centerX) / 90.0));
+        float relY = (float) Math.max(-1.0, Math.min(1.0, (mouseY - (bottomY - scale * 1.6)) / 90.0));
+        float bodyYaw = Float.isNaN(overrideYawDeg) ? (swayYaw + relX * 18f) : overrideYawDeg;
+        boolean slim = cachedLauncherSkin != null ? cachedSkinSlim : slimFallback;
+        String ovId = AbyssCosmeticsFeatureRenderer.PREVIEW_OVERRIDE_ID;
+        String frameKey = lastSkinHash + "|" + lastCapeHash + "|" + slim + "|" + walking
+                + "|" + Math.round(bodyYaw / 2f) + "|" + (ovId == null ? "" : ovId)
+                + "|" + AbyssCosmeticsFeatureRenderer.ACTIVE_EQUIPPED.hashCode()
+                + "|" + AbyssCosmeticsFeatureRenderer.ACTIVE_PACK_EQUIPPED.hashCode();
+        if (texChanged || !frameKey.equals(slot.key) || now - slot.lastRenderMs >= PLAYER_REFRESH_MS) {
             RenderTarget rt = beginSsaa(PLAYER_W, PLAYER_H);
-            float t = (now % 100_000L) / 1000.0f;
-            float swayYaw = (float) Math.sin(t * 0.9f) * 14f;
-            float relX = (float) Math.max(-1.0, Math.min(1.0, (mouseX - centerX) / 90.0));
-            float relY = (float) Math.max(-1.0, Math.min(1.0, (mouseY - (bottomY - scale * 1.6)) / 90.0));
-            float bodyYaw = Float.isNaN(overrideYawDeg) ? (swayYaw + relX * 18f) : overrideYawDeg;
-            boolean walking = AbyssCosmeticsFeatureRenderer.PREVIEW_WALK_MODE;
 
             float pxScale = 3.25f * SSAA;
             Mat4 root = Mat4.identity()
@@ -381,7 +390,6 @@ public final class Software3DPreview {
                     .translate(0f, -13f, 0f);
 
             PixelTex skin = cachedLauncherSkin != null ? cachedLauncherSkin : defaultSteveSkin();
-            boolean slim = cachedLauncherSkin != null ? LauncherSkinCapeManager.isSlimModel() : slimFallback;
 
             EmoteState.EmotePose ep = EmoteState.sampleLocal(now);
             Pose pose = buildPose(t, walking, relX, relY, !Float.isNaN(overrideYawDeg), ep);
@@ -389,6 +397,7 @@ public final class Software3DPreview {
 
             slot.flushFromSsaa(rt);
             slot.lastRenderMs = now;
+            slot.key = frameKey;
         }
         int shadowW = Math.max(20, Math.round(scale * 1.25f));
         ctx.fill(centerX - shadowW / 2, bottomY - 2, centerX + shadowW / 2, bottomY + 2, 0x55000000);
@@ -416,7 +425,7 @@ public final class Software3DPreview {
                     .rotateY(yawDeg)
                     .translate(0f, -12f, 0f);
             PixelTex skin = cachedLauncherSkin != null ? cachedLauncherSkin : defaultSteveSkin();
-            boolean slim = cachedLauncherSkin != null ? LauncherSkinCapeManager.isSlimModel() : slimFallback;
+            boolean slim = cachedLauncherSkin != null ? cachedSkinSlim : slimFallback;
             EmoteState.EmotePose ep = EmoteState.sampleEmotePreview(emoteId, now);
             Pose pose = buildPose(t, false, 0f, 0f, true, ep);
             renderPlayerRig(rt, root, skin, null, slim, pose, t, now, false, false);
@@ -482,7 +491,8 @@ public final class Software3DPreview {
                                         boolean slim, Pose p, float t, long nowMs, boolean walking, boolean withCosmetics) {
         final float rad = 57.2957795f;
         float armW = slim ? 3f : 4f;
-        float armOx = slim ? -1f : -2f;
+        // Center arm box symmetrically on its pivot so slim (3px) arms sit flush at ±4.0 without clipping torso!
+        float armOx = -armW * 0.5f;
         boolean hasFull64 = skin.h >= skin.w;
 
         // Player rig uses Y-UP (head Y=24..32, torso Y=12..24, legs Y=0..12), front faces +Z.
@@ -499,25 +509,26 @@ public final class Software3DPreview {
         Mat4 lLegM = root.copy().translate(2f, 12f - p.dy, 0f)
                 .rotateX(-p.lLegPitch * rad).rotateZ(-p.lLegRoll * rad);
 
-        // Pass 1: Inner opaque skin cubes (UVs auto-scaled for 64x32, 64x64, 128x128, 256x256 skins)
-        drawSkinBox(slot, headM, skin, -4f, 0f, -4f, 8f, 8f, 8f, 8f, 8f, 8f, 0f, 0f, false);
-        drawSkinBox(slot, bodyM, skin, -4f, -12f, -2f, 8f, 12f, 4f, 8f, 12f, 4f, 16f, 16f, false);
-        drawSkinBox(slot, rArmM, skin, armOx, -10f, -2f, armW, 12f, 4f, armW, 12f, 4f, 40f, 16f, false);
-        drawSkinBox(slot, lArmM, skin, -armW - armOx, -10f, -2f, armW, 12f, 4f, armW, 12f, 4f,
-                hasFull64 ? 32f : 40f, hasFull64 ? 48f : 16f, false);
-        drawSkinBox(slot, rLegM, skin, -2f, -12f, -2f, 4f, 12f, 4f, 4f, 12f, 4f, 0f, 16f, false);
+        // Pass 1: Inner skin cubes rendered solid-cutout (alpha >= 16 => opaque + Z write)
+        // matching real Minecraft entitySolid/entityCutoutNoCull so edited skins with alpha 180..249 never show holes!
+        drawSkinBox(slot, headM, skin, -4f, 0f, -4f, 8f, 8f, 8f, 8f, 8f, 8f, 0f, 0f, false, true);
+        drawSkinBox(slot, bodyM, skin, -4f, -12f, -2f, 8f, 12f, 4f, 8f, 12f, 4f, 16f, 16f, false, true);
+        drawSkinBox(slot, rArmM, skin, armOx, -10f, -2f, armW, 12f, 4f, armW, 12f, 4f, 40f, 16f, false, true);
+        drawSkinBox(slot, lArmM, skin, armOx, -10f, -2f, armW, 12f, 4f, armW, 12f, 4f,
+                hasFull64 ? 32f : 40f, hasFull64 ? 48f : 16f, false, true);
+        drawSkinBox(slot, rLegM, skin, -2f, -12f, -2f, 4f, 12f, 4f, 4f, 12f, 4f, 0f, 16f, false, true);
         drawSkinBox(slot, lLegM, skin, -2f, -12f, -2f, 4f, 12f, 4f, 4f, 12f, 4f,
-                hasFull64 ? 16f : 0f, hasFull64 ? 48f : 16f, false);
+                hasFull64 ? 16f : 0f, hasFull64 ? 48f : 16f, false, true);
 
         // Pass 1b: Opaque pixels of outer layers (hat always exists on 64x32 & 64x64; jacket/sleeves/pants on full-ratio)
         // Geometry is inflated (+0.5 / +0.25), while UV stays EXACT integer (8,8,8 / 8,12,4 / armW,12,4 / 4,12,4)!
-        drawSkinBox(slot, headM, skin, -4.5f, -0.5f, -4.5f, 9f, 9f, 9f, 8f, 8f, 8f, 32f, 0f, false);
+        drawSkinBox(slot, headM, skin, -4.5f, -0.5f, -4.5f, 9f, 9f, 9f, 8f, 8f, 8f, 32f, 0f, false, false);
         if (hasFull64) {
-            drawSkinBox(slot, bodyM, skin, -4.25f, -12.25f, -2.25f, 8.5f, 12.5f, 4.5f, 8f, 12f, 4f, 16f, 32f, false);
-            drawSkinBox(slot, rArmM, skin, armOx - 0.25f, -10.25f, -2.25f, armW + 0.5f, 12.5f, 4.5f, armW, 12f, 4f, 40f, 32f, false);
-            drawSkinBox(slot, lArmM, skin, -armW - armOx - 0.25f, -10.25f, -2.25f, armW + 0.5f, 12.5f, 4.5f, armW, 12f, 4f, 48f, 48f, false);
-            drawSkinBox(slot, rLegM, skin, -2.25f, -12.25f, -2.25f, 4.5f, 12.5f, 4.5f, 4f, 12f, 4f, 0f, 32f, false);
-            drawSkinBox(slot, lLegM, skin, -2.25f, -12.25f, -2.25f, 4.5f, 12.5f, 4.5f, 4f, 12f, 4f, 0f, 48f, false);
+            drawSkinBox(slot, bodyM, skin, -4.25f, -12.25f, -2.25f, 8.5f, 12.5f, 4.5f, 8f, 12f, 4f, 16f, 32f, false, false);
+            drawSkinBox(slot, rArmM, skin, armOx - 0.25f, -10.25f, -2.25f, armW + 0.5f, 12.5f, 4.5f, armW, 12f, 4f, 40f, 32f, false, false);
+            drawSkinBox(slot, lArmM, skin, armOx - 0.25f, -10.25f, -2.25f, armW + 0.5f, 12.5f, 4.5f, armW, 12f, 4f, 48f, 48f, false, false);
+            drawSkinBox(slot, rLegM, skin, -2.25f, -12.25f, -2.25f, 4.5f, 12.5f, 4.5f, 4f, 12f, 4f, 0f, 32f, false, false);
+            drawSkinBox(slot, lLegM, skin, -2.25f, -12.25f, -2.25f, 4.5f, 12.5f, 4.5f, 4f, 12f, 4f, 0f, 48f, false, false);
         }
 
         // Swaying Launcher Cape (unless a 3D cape cosmetic is equipped)
@@ -539,13 +550,13 @@ public final class Software3DPreview {
                 boolean transPass = (pass == 1);
                 if (transPass) {
                     // Blend semi-transparent outer skin layer pixels cleanly over inner face/body
-                    drawSkinBox(slot, headM, skin, -4.5f, -0.5f, -4.5f, 9f, 9f, 9f, 8f, 8f, 8f, 32f, 0f, true);
+                    drawSkinBox(slot, headM, skin, -4.5f, -0.5f, -4.5f, 9f, 9f, 9f, 8f, 8f, 8f, 32f, 0f, true, false);
                     if (hasFull64) {
-                        drawSkinBox(slot, bodyM, skin, -4.25f, -12.25f, -2.25f, 8.5f, 12.5f, 4.5f, 8f, 12f, 4f, 16f, 32f, true);
-                        drawSkinBox(slot, rArmM, skin, armOx - 0.25f, -10.25f, -2.25f, armW + 0.5f, 12.5f, 4.5f, armW, 12f, 4f, 40f, 32f, true);
-                        drawSkinBox(slot, lArmM, skin, -armW - armOx - 0.25f, -10.25f, -2.25f, armW + 0.5f, 12.5f, 4.5f, armW, 12f, 4f, 48f, 48f, true);
-                        drawSkinBox(slot, rLegM, skin, -2.25f, -12.25f, -2.25f, 4.5f, 12.5f, 4.5f, 4f, 12f, 4f, 0f, 32f, true);
-                        drawSkinBox(slot, lLegM, skin, -2.25f, -12.25f, -2.25f, 4.5f, 12.5f, 4.5f, 4f, 12f, 4f, 0f, 48f, true);
+                        drawSkinBox(slot, bodyM, skin, -4.25f, -12.25f, -2.25f, 8.5f, 12.5f, 4.5f, 8f, 12f, 4f, 16f, 32f, true, false);
+                        drawSkinBox(slot, rArmM, skin, armOx - 0.25f, -10.25f, -2.25f, armW + 0.5f, 12.5f, 4.5f, armW, 12f, 4f, 40f, 32f, true, false);
+                        drawSkinBox(slot, lArmM, skin, armOx - 0.25f, -10.25f, -2.25f, armW + 0.5f, 12.5f, 4.5f, armW, 12f, 4f, 48f, 48f, true, false);
+                        drawSkinBox(slot, rLegM, skin, -2.25f, -12.25f, -2.25f, 4.5f, 12.5f, 4.5f, 4f, 12f, 4f, 0f, 32f, true, false);
+                        drawSkinBox(slot, lLegM, skin, -2.25f, -12.25f, -2.25f, 4.5f, 12.5f, 4.5f, 4f, 12f, 4f, 0f, 48f, true, false);
                     }
                 }
                 for (var entry : equipped.entrySet()) {
@@ -595,13 +606,13 @@ public final class Software3DPreview {
             }
         } else {
             // Even without cosmetics (e.g. emote preview), blend translucent outer skin layer cleanly
-            drawSkinBox(slot, headM, skin, -4.5f, -0.5f, -4.5f, 9f, 9f, 9f, 8f, 8f, 8f, 32f, 0f, true);
+            drawSkinBox(slot, headM, skin, -4.5f, -0.5f, -4.5f, 9f, 9f, 9f, 8f, 8f, 8f, 32f, 0f, true, false);
             if (hasFull64) {
-                drawSkinBox(slot, bodyM, skin, -4.25f, -12.25f, -2.25f, 8.5f, 12.5f, 4.5f, 8f, 12f, 4f, 16f, 32f, true);
-                drawSkinBox(slot, rArmM, skin, armOx - 0.25f, -10.25f, -2.25f, armW + 0.5f, 12.5f, 4.5f, armW, 12f, 4f, 40f, 32f, true);
-                drawSkinBox(slot, lArmM, skin, -armW - armOx - 0.25f, -10.25f, -2.25f, armW + 0.5f, 12.5f, 4.5f, armW, 12f, 4f, 48f, 48f, true);
-                drawSkinBox(slot, rLegM, skin, -2.25f, -12.25f, -2.25f, 4.5f, 12.5f, 4.5f, 4f, 12f, 4f, 0f, 32f, true);
-                drawSkinBox(slot, lLegM, skin, -2.25f, -12.25f, -2.25f, 4.5f, 12.5f, 4.5f, 4f, 12f, 4f, 0f, 48f, true);
+                drawSkinBox(slot, bodyM, skin, -4.25f, -12.25f, -2.25f, 8.5f, 12.5f, 4.5f, 8f, 12f, 4f, 16f, 32f, true, false);
+                drawSkinBox(slot, rArmM, skin, armOx - 0.25f, -10.25f, -2.25f, armW + 0.5f, 12.5f, 4.5f, armW, 12f, 4f, 40f, 32f, true, false);
+                drawSkinBox(slot, lArmM, skin, armOx - 0.25f, -10.25f, -2.25f, armW + 0.5f, 12.5f, 4.5f, armW, 12f, 4f, 48f, 48f, true, false);
+                drawSkinBox(slot, rLegM, skin, -2.25f, -12.25f, -2.25f, 4.5f, 12.5f, 4.5f, 4f, 12f, 4f, 0f, 32f, true, false);
+                drawSkinBox(slot, lLegM, skin, -2.25f, -12.25f, -2.25f, 4.5f, 12.5f, 4.5f, 4f, 12f, 4f, 0f, 48f, true, false);
             }
         }
     }
@@ -782,34 +793,35 @@ public final class Software3DPreview {
 
     /**
      * Separates inflated box geometry (gw, gh, gd) from exact UV region dimensions (uw, uh, ud)
-     * and auto-scales UVs for 64x32, 64x64, 128x128, and 256x256 skins so outer layers never bleed or zoom.
+     * and auto-scales UVs for 64x32, 64x64, 128x64, 128x128, 256x128, and 256x256 skins.
      */
     private static void drawSkinBox(RenderTarget slot, Mat4 m, PixelTex tex,
                                     float x, float y, float z,
                                     float gw, float gh, float gd,
                                     float uw, float uh, float ud,
-                                    float u, float v, boolean transPass) {
+                                    float u, float v, boolean transPass, boolean solidInner) {
+        boolean hasFull64 = tex.h >= tex.w;
         float sx = tex.w / 64f;
-        float sy = (tex.h == 32 && tex.w == 64) ? 1f : sx;
+        float sy = hasFull64 ? (tex.h / 64f) : (tex.h / 32f);
         u *= sx; v *= sy; uw *= sx; uh *= sy; ud *= sx;
         // Front (+Z)
         drawQuad(slot, m, tex, x, y + gh, z + gd, x + gw, y + gh, z + gd, x + gw, y, z + gd, x, y, z + gd,
-                u + ud, v + ud, u + ud + uw, v + ud + uh, 0.98f, 0xFFFFFFFF, 255, transPass, true, true, false);
+                u + ud, v + ud, u + ud + uw, v + ud + uh, 0.98f, 0xFFFFFFFF, 255, transPass, true, true, solidInner);
         // Back (-Z)
         drawQuad(slot, m, tex, x + gw, y + gh, z, x, y + gh, z, x, y, z, x + gw, y, z,
-                u + ud * 2 + uw, v + ud, u + ud * 2 + uw * 2, v + ud + uh, 0.84f, 0xFFFFFFFF, 255, transPass, true, true, false);
+                u + ud * 2 + uw, v + ud, u + ud * 2 + uw * 2, v + ud + uh, 0.84f, 0xFFFFFFFF, 255, transPass, true, true, solidInner);
         // Left of player (+X)
         drawQuad(slot, m, tex, x + gw, y + gh, z + gd, x + gw, y + gh, z, x + gw, y, z, x + gw, y, z + gd,
-                u + ud + uw, v + ud, u + ud * 2 + uw, v + ud + uh, 0.86f, 0xFFFFFFFF, 255, transPass, true, true, false);
+                u + ud + uw, v + ud, u + ud * 2 + uw, v + ud + uh, 0.86f, 0xFFFFFFFF, 255, transPass, true, true, solidInner);
         // Right of player (-X)
         drawQuad(slot, m, tex, x, y + gh, z, x, y + gh, z + gd, x, y, z + gd, x, y, z,
-                u, v + ud, u + ud, v + ud + uh, 0.86f, 0xFFFFFFFF, 255, transPass, true, true, false);
+                u, v + ud, u + ud, v + ud + uh, 0.86f, 0xFFFFFFFF, 255, transPass, true, true, solidInner);
         // Top (+Y)
         drawQuad(slot, m, tex, x, y + gh, z, x + gw, y + gh, z, x + gw, y + gh, z + gd, x, y + gh, z + gd,
-                u + ud, v, u + ud + uw, v + ud, 1.00f, 0xFFFFFFFF, 255, transPass, true, true, false);
+                u + ud, v, u + ud + uw, v + ud, 1.00f, 0xFFFFFFFF, 255, transPass, true, true, solidInner);
         // Bottom (-Y)
         drawQuad(slot, m, tex, x, y, z + gd, x + gw, y, z + gd, x + gw, y, z, x, y, z,
-                u + ud + uw, v, u + ud + uw * 2, v + ud, 0.72f, 0xFFFFFFFF, 255, transPass, true, true, false);
+                u + ud + uw, v, u + ud + uw * 2, v + ud, 0.72f, 0xFFFFFFFF, 255, transPass, true, true, solidInner);
     }
 
     private static void drawCapeBox(RenderTarget slot, Mat4 m, PixelTex tex,
@@ -935,7 +947,7 @@ public final class Software3DPreview {
                     int outG = Math.min(255, Math.round(g * af + dg * invA));
                     int outB = Math.min(255, Math.round(b * af + db * invA));
                     slot.pixels[idx] = (outA << 24) | (outR << 16) | (outG << 8) | outB;
-                    if (writeDepth && a >= 200) slot.zbuf[idx] = z;
+                    if (writeDepth && a >= 220) slot.zbuf[idx] = z;
                 } else {
                     if (writeDepth) slot.zbuf[idx] = z;
                     slot.pixels[idx] = (a << 24) | (r << 16) | (g << 8) | b;
@@ -1049,39 +1061,94 @@ public final class Software3DPreview {
 
     private static boolean refreshLauncherTextures() {
         long now = System.currentTimeMillis();
-        if (now - lastSkinCheckMs < 1200L) return false;
+        if (lastSkinCheckMs != 0L && now - lastSkinCheckMs < 1200L) return false;
         lastSkinCheckMs = now;
         boolean changed = false;
         try {
             Path gameDir = FabricLoader.getInstance().getGameDir();
-            byte[] skinBytes = LauncherWardrobeState.readValidatedSkinBytes(LauncherWardrobeState.skinFile(gameDir));
-            if (skinBytes != null) {
-                String hash = LauncherWardrobeState.sha256Hex(skinBytes);
-                if (!hash.equals(lastSkinHash)) {
-                    lastSkinHash = hash;
-                    cachedLauncherSkin = decodeNativeImage(null, new ByteArrayInputStream(skinBytes));
+            LauncherWardrobeState.SnapshotFingerprint fp = LauncherWardrobeState.fingerprint(gameDir);
+            if (fp.equals(lastWardrobeFp)) return false;
+            lastWardrobeFp = fp;
+
+            LauncherWardrobeState.WardrobeConfig cfg =
+                    LauncherWardrobeState.readConfig(LauncherWardrobeState.configFile(gameDir));
+            if (!cfg.autoSyncLauncher()) {
+                if (cachedLauncherSkin != null || !lastSkinHash.isEmpty()) {
+                    cachedLauncherSkin = null;
+                    lastSkinHash = "";
+                    cachedSkinSlim = false;
                     changed = true;
                 }
-            } else if (!lastSkinHash.isEmpty()) {
+                if (cachedLauncherCape != null || !lastCapeHash.isEmpty()) {
+                    cachedLauncherCape = null;
+                    lastCapeHash = "";
+                    changed = true;
+                }
+                return changed;
+            }
+
+            if (cfg.skinEnabled() && fp.skin().exists()) {
+                byte[] skinBytes = LauncherWardrobeState.readValidatedSkinBytes(LauncherWardrobeState.skinFile(gameDir));
+                if (skinBytes != null) {
+                    String hash = LauncherWardrobeState.sha256Hex(skinBytes);
+                    if (!hash.equals(lastSkinHash) || cachedLauncherSkin == null) {
+                        lastSkinHash = hash;
+                        cachedLauncherSkin = decodeNativeImage(null, new ByteArrayInputStream(skinBytes));
+                        changed = true;
+                    }
+                    boolean nextSlim = resolveSlim(cachedLauncherSkin, cfg.skinModel());
+                    if (nextSlim != cachedSkinSlim) {
+                        cachedSkinSlim = nextSlim;
+                        changed = true;
+                    }
+                } else if (cachedLauncherSkin != null || !lastSkinHash.isEmpty()) {
+                    lastSkinHash = "";
+                    cachedLauncherSkin = null;
+                    cachedSkinSlim = false;
+                    changed = true;
+                }
+            } else if (cachedLauncherSkin != null || !lastSkinHash.isEmpty()) {
                 lastSkinHash = "";
                 cachedLauncherSkin = null;
+                cachedSkinSlim = false;
                 changed = true;
             }
-            byte[] capeBytes = LauncherWardrobeState.readValidatedCapeBytes(LauncherWardrobeState.capeFile(gameDir));
-            if (capeBytes != null) {
-                String hash = LauncherWardrobeState.sha256Hex(capeBytes);
-                if (!hash.equals(lastCapeHash)) {
-                    lastCapeHash = hash;
-                    cachedLauncherCape = decodeNativeImage(null, new ByteArrayInputStream(capeBytes));
+
+            if (cfg.capeEnabled() && fp.cape().exists()) {
+                byte[] capeBytes = LauncherWardrobeState.readValidatedCapeBytes(LauncherWardrobeState.capeFile(gameDir));
+                if (capeBytes != null) {
+                    String hash = LauncherWardrobeState.sha256Hex(capeBytes);
+                    if (!hash.equals(lastCapeHash) || cachedLauncherCape == null) {
+                        lastCapeHash = hash;
+                        cachedLauncherCape = decodeNativeImage(null, new ByteArrayInputStream(capeBytes));
+                        changed = true;
+                    }
+                } else if (cachedLauncherCape != null || !lastCapeHash.isEmpty()) {
+                    lastCapeHash = "";
+                    cachedLauncherCape = null;
                     changed = true;
                 }
-            } else if (!lastCapeHash.isEmpty()) {
+            } else if (cachedLauncherCape != null || !lastCapeHash.isEmpty()) {
                 lastCapeHash = "";
                 cachedLauncherCape = null;
                 changed = true;
             }
         } catch (RuntimeException ignored) {}
         return changed;
+    }
+
+    private static boolean resolveSlim(PixelTex skin, LauncherWardrobeState.SkinModel configured) {
+        if (configured == LauncherWardrobeState.SkinModel.SLIM) return true;
+        if (configured == LauncherWardrobeState.SkinModel.WIDE) return false;
+        if (skin == null || skin.h < skin.w || skin.w < 64) return false;
+        int x1 = (54 * skin.w) / 64;
+        int x2 = (55 * skin.w) / 64;
+        int y1 = (20 * skin.h) / 64;
+        int y2 = (31 * skin.h) / 64;
+        int a1 = (skin.argb[y1 * skin.w + x1] >>> 24) & 0xFF;
+        int a2 = (skin.argb[y1 * skin.w + x2] >>> 24) & 0xFF;
+        int a3 = (skin.argb[y2 * skin.w + x1] >>> 24) & 0xFF;
+        return a1 == 0 && a2 == 0 && a3 == 0;
     }
 
     private static PixelTex defaultSteveSkin() {

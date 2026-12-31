@@ -66,21 +66,19 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.10.0-multiversion
-          name: "Abyss Essentials v0.10.0 — Direct P2P + Cloudflare Realtime TURN Relay"
+          tag_name: v0.10.1-multiversion
+          name: "Abyss Essentials v0.10.1 — Title Screen & Wardrobe Skin Fixes + Live Cloudflare TURN"
           body: |
-            ## Abyss Essentials `v0.10.0` — Automatic Internet Multiplayer (Direct P2P + Free Cloudflare TURN)
+            ## Abyss Essentials `v0.10.1` — Fixed Title Screen & Wardrobe Skin Rendering + Live TURN
 
-            - **Cloudflare STUN Prioritized (Free & Unlimited):** `stun.cloudflare.com:3478` is now the primary STUN server (with Google STUN backups) for faster NAT discovery in India & globally.
-            - **Pure-Java RFC 5389/5766/8656 TURN Client (Windows + Android Safe):** New zero-dependency, zero-AWT `TurnRelayClient` + `TurnCredentials` supporting 401/438 challenge auth (MD5 + HMAC-SHA1 `MESSAGE-INTEGRITY`), IPv4/IPv6 `XOR-RELAYED-ADDRESS`, auto `Refresh`, `CreatePermission`, 4-byte `ChannelData` (`0x4000`) framing, `Data Indication` fallback, and clean `LIFETIME=0` deallocation on close.
-            - **End-to-End Encrypted Over TURN:** `UdpReliableStreamTransport` (AES-256-GCM ordered reliable stream) rides inside TURN `ChannelData` (`1189` bytes max wire frame, safe under Jio/Airtel 1200–1280 MTU). Cloudflare never sees plaintext Minecraft packets.
-            - **Automatic P2P-First Fallback (`DirectP2PHostCoordinator` + `WorldHostingHelper`):** Host & guest always try Direct P2P first (₹0, zero relay bandwidth). Only when Symmetric NAT / CGNAT blocks direct UDP does the mod automatically fetch short-lived (1h) credentials from Supabase `abyss-api` v0.6.0 (`POST /api/world-share/turn-creds` or `p2p.turn` on `/join`) and connect through Cloudflare Realtime TURN (**1,000 GB/month free**).
-            - **Honest Transport Status:** Displays `"Connected via Direct P2P!"` or `"Connected via Cloudflare TURN Relay!"` — never hides fallback mode.
-            - **Zero Client Secrets:** `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN` live solely in Supabase Edge Function secrets.
-            - **Includes all `v0.9.1` fixes:** Clean 3D cosmetic & skin previews, cutout Z-buffer parity, 2× SSAA, HD/legacy skin UV scaling, Supabase `abyss-api` v0.6.0 default backend, and `abyss-accounts` portal.
+            - **Fixed Holes on Edited/HD Inner Skins (`1.21.8` & `1.21.11`):** `Software3DPreview` now renders inner body cubes (`head`, `body`, `arms`, `legs`) in solid-cutout mode (`alpha >= 16 => opaque + full Z-buffer write`), matching real Minecraft `entitySolid`/`entityCutoutNoCull`. Skins exported with `alpha = 180..249` no longer turn invisible or reveal the back of the head.
+            - **Fixed Slim (`Alex`) Arm Torso Clipping & Z-Fighting Seam:** Centered arm boxes symmetrically (`armOx = -armW * 0.5f`, `-1.5f` for slim instead of `-1f`), removing the speckled black seam running down both sides of slim skins.
+            - **Fixed Legacy HD Skin UV Overflow (`128×64`, `256×128`):** Computed `sy` from `tex.h / 64f` (full) or `tex.h / 32f` (2:1 legacy) instead of assuming square ratio.
+            - **Full `abyss_wardrobe/config.json` Sync in Preview:** `Software3DPreview` now respects `autoSyncLauncher`, `skinEnabled`, `capeEnabled`, and `skinModel` (`AUTO`/`WIDE`/`SLIM`), resolves slimness directly from decoded pixels, and clears stale textures immediately when toggled off.
+            - **Instant Frame Redraw & Depth Threshold:** Tightened translucent outer-layer depth write to `alpha >= 220` and keyed `main_player_3d` on skin/cape hash, slimness, yaw, walk mode, and equipped cosmetics so Title Screen ↔ Wardrobe transitions update on the first frame.
+            - **Live Cloudflare Realtime TURN Verified:** Supabase `abyss-api` v0.6.1 (v7 `ACTIVE`) is live with `turnConfigured: true`, `mode: "p2p-stun-turn"`, and `1,000 GB/month` free Cloudflare TURN relay stored encrypted in Supabase Vault.
 
-            > **Activation Note:** Once the owner adds `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN` in Supabase Edge Function Secrets (`pxevwfkhrlesfsllsoqm`), `GET /api/world-share/health` flips to `"turnConfigured": true` automatically — no mod update or redeploy needed!
-            > **Upgrade Note:** Delete any older `abyss-essentials-*.jar` from your `mods/` folder before installing `v0.10.0`. Every JAR is verified in `SHA256SUMS.txt`.
+            > **Upgrade Note:** Delete any older `abyss-essentials-*.jar` from your `mods/` folder and install the **`v0.10.1`** JAR matching your Minecraft version. Every JAR is verified in `SHA256SUMS.txt`.
           files: |
             dist/abyss-essentials-*.jar
             dist/SHA256SUMS.txt
