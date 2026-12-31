@@ -6,11 +6,11 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.Identifier;
 
-/**
- * Automatic Paper AbyssAuth challenge-response handler (MC 1.20.4 overlay).
- */
+/** Dual-Source Abyss Auth Bridge client handler (MC 1.20.4 overlay). */
 public final class AbyssServerAuthClient {
-    private static final Identifier CHANNEL = new Identifier("abyss", "auth");
+    private static final Identifier CH_V1 = new Identifier("abyss", "auth");
+    private static final Identifier CH_LAUNCHER = new Identifier("abyss", "auth_launcher");
+    private static final Identifier CH_MOD = new Identifier("abyss", "auth_mod");
     private static volatile boolean registered = false;
 
     private AbyssServerAuthClient() {}
@@ -18,7 +18,13 @@ public final class AbyssServerAuthClient {
     public static void registerClientHooks() {
         if (registered) return;
         registered = true;
-        ClientPlayNetworking.registerGlobalReceiver(CHANNEL, (client, handler, buf, responseSender) -> {
+        register(CH_V1, false, "mod");
+        register(CH_LAUNCHER, true, "launcher");
+        register(CH_MOD, true, "mod");
+    }
+
+    private static void register(Identifier channel, boolean isV2, String sourceMethod) {
+        ClientPlayNetworking.registerGlobalReceiver(channel, (client, handler, buf, responseSender) -> {
             int len = buf.readableBytes();
             if (len <= 0 || len > AbyssServerAuthProtocol.MAX_PACKET_BYTES) return;
             byte[] raw = new byte[len];
@@ -27,17 +33,17 @@ public final class AbyssServerAuthClient {
             String mcUuid = client.getSession() != null && client.getSession().getUuidOrNull() != null
                     ? client.getSession().getUuidOrNull().toString() : "";
             CompletableFuture.runAsync(() -> {
-                byte[] reply = AbyssServerAuthProtocol.answerChallenge(raw, mcUsername, mcUuid);
+                byte[] reply = isV2
+                        ? AbyssServerAuthProtocol.answerV2Challenge(raw, sourceMethod, mcUsername, mcUuid)
+                        : AbyssServerAuthProtocol.answerChallenge(raw, mcUsername, mcUuid);
                 client.execute(() -> {
                     try {
-                        if (client.getNetworkHandler() != null && ClientPlayNetworking.canSend(CHANNEL)) {
+                        if (client.getNetworkHandler() != null && ClientPlayNetworking.canSend(channel)) {
                             PacketByteBuf out = PacketByteBufs.create();
                             out.writeBytes(reply);
-                            ClientPlayNetworking.send(CHANNEL, out);
+                            ClientPlayNetworking.send(channel, out);
                         }
-                    } catch (IllegalStateException ignored) {
-                        // Player disconnected before ticket fetch completed.
-                    }
+                    } catch (IllegalStateException ignored) {}
                 });
             });
         });

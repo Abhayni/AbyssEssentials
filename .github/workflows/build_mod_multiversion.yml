@@ -6,6 +6,7 @@ on:
     paths:
       - "mods/abyss-essentials/**"
       - "plugins/abyss-auth-paper/**"
+      - "plugins/abyss-secureauth/**"
       - ".github/workflows/build_mod_multiversion.yml"
   workflow_dispatch:
 
@@ -70,8 +71,29 @@ jobs:
           name: abyss-auth-paper
           path: plugins/abyss-auth-paper/build/libs/AbyssAuth-*.jar
 
+  build-secureauth-plugins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build & test Abyss SecureAuth (core + Velocity + PaperGuard)
+        run: |
+          chmod +x mods/abyss-essentials/gradlew
+          ./mods/abyss-essentials/gradlew -p plugins/abyss-secureauth clean test jar --no-daemon
+      - name: Upload SecureAuth plugin JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: abyss-secureauth-plugins
+          path: |
+            plugins/abyss-secureauth/velocity/build/libs/AbyssVelocityAuth-*.jar
+            plugins/abyss-secureauth/paper-guard/build/libs/AbyssPaperGuard-*.jar
+
   publish-release:
-    needs: [build-mod, build-paper-plugin]
+    needs: [build-mod, build-paper-plugin, build-secureauth-plugins]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -81,33 +103,29 @@ jobs:
       - name: Generate SHA-256 checksums
         run: |
           cd dist
-          sha256sum abyss-essentials-*.jar AbyssAuth-*.jar > SHA256SUMS.txt
+          sha256sum abyss-essentials-*.jar AbyssAuth-*.jar AbyssVelocityAuth-*.jar AbyssPaperGuard-*.jar > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.10.3-multiversion
-          name: "Abyss Essentials v0.10.3 + AbyssAuth v1.0.0 (Paper Anti-Spoof Plugin)"
+          tag_name: v0.11.0-secureauth
+          name: "Abyss SecureAuth v1.0.0 + Abyss Essentials v0.11.0 (Universal Dual-Source Auth)"
           body: |
-            ## Abyss Essentials `v0.10.3` + `AbyssAuth v1.0.0` (Paper / Purpur / Spigot)
+            ## Abyss SecureAuth v1.0.0 — Complete Universal Authentication Ecosystem
 
-            ### New: End-to-End AbyssAuth Anti-Spoof Server Protection (100% Free)
-            - **Paper Plugin (`AbyssAuth-1.0.0.jar`):** Drop into your Paper/Purpur/Spigot `plugins/` folder (works `1.20.1`–`1.21.11`, zero extra plugins, zero NMS, zero secrets on the server!).
-            - **Cryptographic Ed25519 Verification:** Signing private key lives ONLY in Supabase Vault (AES-256 encrypted, never exposed). Server verifies every join ticket locally using the pinned Ed25519 public key (`fp=40:10:31:7f:60:43`).
-            - **Anti-Spoof Username Binding (`public.server_auth_bindings`):** Blocks anyone from joining using another player's Abyss account name, and locks each username per server to one verified Abyss account.
-            - **Full Pre-Auth Quarantine + Duplicate Session Block:** Unverified players are hidden, join messages are silenced, and all movement/chat/commands/inventory/blocks/damage are blocked until verified. Attackers trying to join as an online verified player are rejected in `AsyncPlayerPreLoginEvent`.
-            - **Persistent 3-Strike IP Ban (`plugins/AbyssAuth/bans.json`):** Default `escalating` mode (`30m → 2h → 24h`, safe for India Jio/Airtel/Wi-Fi shared IPs), or set `ban_mode: "permanent"` in `config.yml`. Admin commands: `/abyssauth status|bans|strikes <ip>|unban <ip>|reload`.
-            - **Automatic Mod Handshake (`1.20.1`–`1.21.11`):** Signed-in Abyss Launcher/Essentials players answer the `abyss:auth` challenge automatically — zero passwords to type!
-            - **Supabase Edge Function:** `abyss-api v0.7.0` (`GET /api/server-auth/public-key`, `POST /api/server-auth/ticket`) live with Vault-backed Ed25519 signing.
+            ### New Components
+            - **`AbyssVelocityAuth-1.0.0.jar`** (Velocity 3.3+ proxy): Parallel dual-source authentication (`abyss:auth_launcher` + `abyss:auth_mod`, first valid wins atomically!), Route A official Microsoft preservation, and **Auth Limbo** with Title/ActionBar/BossBar countdown + clickable `OPEN_URL` website connection-code flow for OptiFine / Vanilla clients.
+            - **`AbyssPaperGuard-1.0.0.jar`** (Paper backend): Proxy-only trusted connection enforcement blocking direct backend bypass attempts + async security event reporting.
+            - **`AbyssAuth-1.0.0.jar`** (Standalone Paper without Velocity): Ed25519 verification + pre-auth quarantine + persistent 3-strike IP ban.
+            - **Fabric Mod Dual-Source Auth Bridge (`1.20.1`–`1.21.11`):** Automatically responds on `abyss:auth_launcher`, `abyss:auth_mod`, and legacy `abyss:auth` using existing Launcher/Mod sessions — zero second login!
+            - **Supabase Backend (`abyss-api v0.8.0` live):** 9 new RLS-locked `auth_*` tables + atomic single-use `consume_auth_credential` / `consume_auth_challenge` RPCs + Vault-backed Ed25519 signing with `kid` key rotation (`/auth/jwks`).
+            - **Website (`https://abhayni.github.io/abyss-accounts/`):** Connection-code verification page (`?code=ABYS-XXXX`), device/session revocation manager, and RBAC Admin Security Dashboard.
 
-            ### Also Includes Everything from `v0.10.2`
-            - Crisp pixel-sharp `256×336` Title Screen & Wardrobe skin previews (`SSAA = 1`), solid inner skin cutout, flush slim (`Alex`) arms, legacy HD skin UV scaling, and live **Cloudflare Realtime TURN (`1,000 GB/mo` free)**.
-
-            > **Install:**
-            > - **Players (Windows/Android):** Replace older `abyss-essentials-*.jar` in `mods/` with the `v0.10.3` JAR matching your Minecraft version.
-            > - **Paper Server Owner:** Place `AbyssAuth-1.0.0.jar` into `plugins/` and restart.
+            > All player-facing features remain **100% FREE**.
           files: |
             dist/abyss-essentials-*.jar
             dist/AbyssAuth-*.jar
+            dist/AbyssVelocityAuth-*.jar
+            dist/AbyssPaperGuard-*.jar
             dist/SHA256SUMS.txt
           make_latest: "true"

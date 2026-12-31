@@ -1,5 +1,6 @@
 import { handleMultiplayerRoute } from "./multiplayer.ts";
 import { handleServerAuthPublicKey, handleServerAuthTicket } from "./server_auth.ts";
+import { handleSecureAuthPublic, handleSecureAuthAuthenticated } from "./secure_auth.ts";
 
 const TTL = 75_000;
 const BASE = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
@@ -31,7 +32,7 @@ function corsHeaders(origin: string): Record<string, string> {
   if (!allowed) return {};
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Headers": "Authorization, Content-Type, apikey, x-client-info",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, apikey, x-client-info, x-abyss-poll-token",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Vary": "Origin",
   };
@@ -85,7 +86,8 @@ async function db(table: string, query: Record<string, string> = {}, method = "G
     throw new Error(`Database request failed (${res.status}): ${errText.slice(0, 160)}`);
   }
   if (res.status === 204) return [];
-  return await res.json();
+  const text = await res.text();
+  return text ? JSON.parse(text) : [];
 }
 
 let cachedTurnCfg: { keyId: string; apiToken: string; expiresAt: number } | null = null;
@@ -349,7 +351,7 @@ Deno.serve(async (request: Request) => {
     // ---------- Public Health & Config ----------
     if (method === "GET" && (path === "/api/health" || path === "/health" || path === "" || path === "/")) {
       return response(
-        { ok: true, service: "abyss-social-api", provider: "supabase", version: "0.7.0", portalUrl: PORTAL_URL, webUrl: WEB_URL, free: true },
+        { ok: true, service: "abyss-social-api", provider: "supabase", version: "0.8.0", portalUrl: PORTAL_URL, webUrl: WEB_URL, free: true },
         200,
         cors,
       );
@@ -362,7 +364,7 @@ Deno.serve(async (request: Request) => {
           ok: true,
           service: "abyss-social-api",
           provider: "supabase",
-          version: "0.7.0",
+          version: "0.8.0",
           p2pEnabled: true,
           maxFreePlayers: 5,
           relayAvailable: false,
@@ -379,6 +381,13 @@ Deno.serve(async (request: Request) => {
     }
     if (method === "GET" && path === "/api/server-auth/public-key") {
       return await handleServerAuthPublicKey({ baseUrl: BASE, serviceSecret: SECRET, cors, db, bodyJson, response, fail, nowIso });
+    }
+    if (path.startsWith("/auth/")) {
+      const pubAuthRes = await handleSecureAuthPublic({
+        baseUrl: BASE, serviceSecret: SECRET, cors, db, bodyJson, response, fail, nowIso,
+        method, path, url, request, identity, getUser, authFetch,
+      });
+      if (pubAuthRes) return pubAuthRes;
     }
     if (method === "GET" && path === "/api/public/config") {
       return response({ ok: true, provider: "supabase", portalUrl: PORTAL_URL, supabaseUrl: BASE, webUrl: WEB_URL, free: true, downloads: {} }, 200, cors);
@@ -690,6 +699,14 @@ Deno.serve(async (request: Request) => {
 
     if (method === "POST" && path === "/api/server-auth/ticket") {
       return await handleServerAuthTicket({ baseUrl: BASE, serviceSecret: SECRET, cors, db, bodyJson, response, fail, nowIso }, request, me);
+    }
+
+    if (path.startsWith("/auth/")) {
+      const authRes = await handleSecureAuthAuthenticated({
+        baseUrl: BASE, serviceSecret: SECRET, cors, db, bodyJson, response, fail, nowIso,
+        method, path, request, me, who,
+      });
+      if (authRes) return authRes;
     }
 
     const ticketSecret = Deno.env.get("ABYSS_P2P_TICKET_SECRET") || "";

@@ -1,0 +1,15 @@
+# AbyssPaperGuard — Paper Backend Proxy-Only Protection
+# Blocks direct backend connections bypassing Velocity + AbyssVelocityAuth.
+
+server_id: "abyss-paper-backend"
+api_base_url: "https://pxevwfkhrlesfsllsoqm.supabase.co/functions/v1/abyss-api"
+
+# Only connections originating from these trusted proxy IPs are permitted.
+allowed_proxy_ips:
+  - "127.0.0.1"
+  - "::1"
+  - "0:0:0:0:0:0:0:1"
+
+# Reject direct backend attempts immediately at AsyncPlayerPreLoginEvent.
+block_direct_connections: true
+report_security_events: true
