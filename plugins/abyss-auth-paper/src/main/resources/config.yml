@@ -1,0 +1,42 @@
+# AbyssAuth Configuration (100% Free — Zero Secrets Required on Server)
+# Drop AbyssAuth-1.0.0.jar into your Paper/Purpur/Spigot plugins/ folder.
+
+# Unique ID for this server (auto-generated on first boot if left as "auto").
+server_id: "auto"
+
+# Supabase abyss-api endpoint (used only if public_key is blank, to fetch public key once).
+api_base_url: "https://pxevwfkhrlesfsllsoqm.supabase.co/functions/v1/abyss-api"
+
+# Pinned Ed25519 SPKI public key from abyss-api (safe to share — private key stays in Supabase Vault).
+public_key: "MCowBQYDK2VwAyEAEc+UZz6Xypp9g9Fa0nTyh/N5+dUFXSHM/6B2e/See0M="
+
+# Seconds a joining player has to answer the AbyssAuth challenge before kick + strike.
+auth_timeout_seconds: 10
+
+# Maximum clock skew and ticket lifetime bounds.
+clock_skew_seconds: 15
+max_ticket_age_seconds: 120
+
+# Strict identity checks
+enforce_exact_name_match: true
+block_duplicate_online_session: true
+
+# 3-Strike IP Ban Protection
+max_strikes: 3
+strike_window_minutes: 10
+
+# Ban mode:
+#   "escalating" -> 30m, 2h, 24h (Recommended for India Jio/Airtel/Wi-Fi shared IPs)
+#   "permanent"  -> permanent IP ban on 3rd strike
+ban_mode: "escalating"
+escalating_minutes:
+  - 30
+  - 120
+  - 1440
+
+# Keep false so you never accidentally lock yourself out while testing on localhost.
+allow_localhost_ban: false
+
+# Messages
+kick_prefix: "§8[§bAbyssAuth§8] §c"
+verified_message: "§8[§bAbyssAuth§8] §aVerified as §f%abyss_user%§a! Welcome."

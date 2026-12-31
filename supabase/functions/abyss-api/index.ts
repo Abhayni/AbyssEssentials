@@ -1,4 +1,5 @@
 import { handleMultiplayerRoute } from "./multiplayer.ts";
+import { handleServerAuthPublicKey, handleServerAuthTicket } from "./server_auth.ts";
 
 const TTL = 75_000;
 const BASE = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
@@ -348,7 +349,7 @@ Deno.serve(async (request: Request) => {
     // ---------- Public Health & Config ----------
     if (method === "GET" && (path === "/api/health" || path === "/health" || path === "" || path === "/")) {
       return response(
-        { ok: true, service: "abyss-social-api", provider: "supabase", version: "0.6.1", portalUrl: PORTAL_URL, webUrl: WEB_URL, free: true },
+        { ok: true, service: "abyss-social-api", provider: "supabase", version: "0.7.0", portalUrl: PORTAL_URL, webUrl: WEB_URL, free: true },
         200,
         cors,
       );
@@ -361,7 +362,7 @@ Deno.serve(async (request: Request) => {
           ok: true,
           service: "abyss-social-api",
           provider: "supabase",
-          version: "0.6.1",
+          version: "0.7.0",
           p2pEnabled: true,
           maxFreePlayers: 5,
           relayAvailable: false,
@@ -375,6 +376,9 @@ Deno.serve(async (request: Request) => {
         200,
         cors,
       );
+    }
+    if (method === "GET" && path === "/api/server-auth/public-key") {
+      return await handleServerAuthPublicKey({ baseUrl: BASE, serviceSecret: SECRET, cors, db, bodyJson, response, fail, nowIso });
     }
     if (method === "GET" && path === "/api/public/config") {
       return response({ ok: true, provider: "supabase", portalUrl: PORTAL_URL, supabaseUrl: BASE, webUrl: WEB_URL, free: true, downloads: {} }, 200, cors);
@@ -682,6 +686,10 @@ Deno.serve(async (request: Request) => {
     if (method === "POST" && path === "/api/notifications/read") {
       await db("notifications", { user_id: `eq.${me.id}`, read_at: "is.null" }, "PATCH", { read_at: nowIso() }, "return=minimal");
       return response({ ok: true }, 200, cors);
+    }
+
+    if (method === "POST" && path === "/api/server-auth/ticket") {
+      return await handleServerAuthTicket({ baseUrl: BASE, serviceSecret: SECRET, cors, db, bodyJson, response, fail, nowIso }, request, me);
     }
 
     const ticketSecret = Deno.env.get("ABYSS_P2P_TICKET_SECRET") || "";

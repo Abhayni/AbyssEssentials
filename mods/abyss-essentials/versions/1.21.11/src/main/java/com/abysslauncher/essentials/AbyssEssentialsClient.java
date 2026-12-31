@@ -44,6 +44,7 @@ public final class AbyssEssentialsClient implements ClientModInitializer {
     public void onInitializeClient() {
         EssentialsConfig.load();
         ServerJoinHelper.registerClientHooks();
+        com.abysslauncher.essentials.auth.AbyssServerAuthClient.registerClientHooks();
         WorldHostingHelper.registerServerHooks();
         com.abysslauncher.essentials.cosmetics.AbyssCosmeticsFeatureRenderer.register();
         openFriendsKey = registerKey("key.abyss_essentials.open_friends", GLFW.GLFW_KEY_O);

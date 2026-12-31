@@ -1,0 +1,15 @@
+name: AbyssAuth
+version: '1.0.0'
+main: com.abysslauncher.auth.AbyssAuthPlugin
+api-version: '1.20'
+author: Abhayni
+description: Zero-cost Abyss Launcher identity verification and 3-strike IP ban protection for Paper/Spigot/Purpur servers.
+commands:
+  abyssauth:
+    description: Manage AbyssAuth verification, strikes, and IP bans.
+    usage: /abyssauth <status|bans|strikes <ip>|unban <ip>|reload>
+    permission: abyssauth.admin
+permissions:
+  abyssauth.admin:
+    description: Allows managing AbyssAuth bans, strikes, and configuration.
+    default: op
