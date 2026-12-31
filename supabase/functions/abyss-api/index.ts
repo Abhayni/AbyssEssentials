@@ -87,6 +87,37 @@ async function db(table: string, query: Record<string, string> = {}, method = "G
   return await res.json();
 }
 
+let cachedTurnCfg: { keyId: string; apiToken: string; expiresAt: number } | null = null;
+async function loadTurnConfig(): Promise<{ keyId: string; apiToken: string }> {
+  const envId = (Deno.env.get("CLOUDFLARE_TURN_KEY_ID") || "").trim();
+  const envTok = (Deno.env.get("CLOUDFLARE_TURN_API_TOKEN") || "").trim();
+  if (envId && envTok) return { keyId: envId, apiToken: envTok };
+  if (cachedTurnCfg && Date.now() < cachedTurnCfg.expiresAt) {
+    return { keyId: cachedTurnCfg.keyId, apiToken: cachedTurnCfg.apiToken };
+  }
+  try {
+    const res = await fetch(`${BASE}/rest/v1/rpc/get_abyss_turn_config`, {
+      method: "POST",
+      headers: { apikey: SECRET, Authorization: `Bearer ${SECRET}`, "Content-Type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(4_000),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const keyId = String(data?.keyId || "").trim();
+      const apiToken = String(data?.apiToken || "").trim();
+      if (data?.configured && keyId && apiToken) {
+        cachedTurnCfg = { keyId, apiToken, expiresAt: Date.now() + 5 * 60_000 };
+        return { keyId, apiToken };
+      }
+    }
+  } catch {
+    // Vault fallback unavailable — treat TURN as unconfigured cleanly.
+  }
+  cachedTurnCfg = { keyId: "", apiToken: "", expiresAt: Date.now() + 30_000 };
+  return { keyId: "", apiToken: "" };
+}
+
 async function authFetch(subPath: string, method = "GET", body?: unknown, bearerToken?: string) {
   const headers: Record<string, string> = {
     apikey: PUBLISHABLE,
@@ -317,22 +348,20 @@ Deno.serve(async (request: Request) => {
     // ---------- Public Health & Config ----------
     if (method === "GET" && (path === "/api/health" || path === "/health" || path === "" || path === "/")) {
       return response(
-        { ok: true, service: "abyss-social-api", provider: "supabase", version: "0.6.0", portalUrl: PORTAL_URL, webUrl: WEB_URL, free: true },
+        { ok: true, service: "abyss-social-api", provider: "supabase", version: "0.6.1", portalUrl: PORTAL_URL, webUrl: WEB_URL, free: true },
         200,
         cors,
       );
     }
     if (method === "GET" && path === "/api/world-share/health") {
-      const turnConfigured = Boolean(
-        (Deno.env.get("CLOUDFLARE_TURN_KEY_ID") || "").trim() &&
-        (Deno.env.get("CLOUDFLARE_TURN_API_TOKEN") || "").trim(),
-      );
+      const turnCfg = await loadTurnConfig();
+      const turnConfigured = Boolean(turnCfg.keyId && turnCfg.apiToken);
       return response(
         {
           ok: true,
           service: "abyss-social-api",
           provider: "supabase",
-          version: "0.6.0",
+          version: "0.6.1",
           p2pEnabled: true,
           maxFreePlayers: 5,
           relayAvailable: false,
@@ -656,8 +685,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const ticketSecret = Deno.env.get("ABYSS_P2P_TICKET_SECRET") || "";
-    const turnKeyId = Deno.env.get("CLOUDFLARE_TURN_KEY_ID") || "";
-    const turnApiToken = Deno.env.get("CLOUDFLARE_TURN_API_TOKEN") || "";
+    const { keyId: turnKeyId, apiToken: turnApiToken } = await loadTurnConfig();
     const mpRes = await handleMultiplayerRoute({ method, path, me, cors, request, db, bodyJson, response, fail, nowIso, isFriend, notify, getUser, getPresence, view, ticketSecret, turnKeyId, turnApiToken });
     if (mpRes) return mpRes;
 
