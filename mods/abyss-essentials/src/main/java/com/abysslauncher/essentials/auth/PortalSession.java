@@ -2,13 +2,16 @@ package com.abysslauncher.essentials.auth;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.EnumSet;
 import java.util.Optional;
@@ -17,9 +20,12 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /**
  * Local HTTPS Abyss portal session reader/writer (<gameDir>/abyss_essentials/session.json).
- * SECURITY: Stores ONLY the HTTPS portal URL and issued session token — NEVER the user's password.
+ * Persists portalUrl + access token + rotating refreshToken + expiresAt so players stay signed in
+ * across game restarts and 1-hour JWT expirations until they sign out, revoke, or change password.
+ *
+ * SECURITY: NEVER stores the user's password. Uses atomic writes with owner-only POSIX perms.
  */
-public record PortalSession(URI portalUri, String token) {
+public record PortalSession(URI portalUri, String token, String refreshToken, long expiresAtEpochSec) {
     public static final String DEFAULT_PORTAL_URL = "https://pxevwfkhrlesfsllsoqm.supabase.co/functions/v1/abyss-api";
     public static final String DEFAULT_WEB_URL = "https://abhayni.github.io/abyss-accounts/";
     public static final String DEFAULT_SUPABASE_URL = "https://pxevwfkhrlesfsllsoqm.supabase.co";
@@ -27,6 +33,27 @@ public record PortalSession(URI portalUri, String token) {
     public static final String LEGACY_CLOUD_RUN_URL = "https://abyss-launcher.cloud.run";
     public static final int MAX_TOKEN_LEN = 8192;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    public PortalSession(URI portalUri, String token) {
+        this(portalUri, token, "", 0L);
+    }
+
+    public PortalSession {
+        refreshToken = refreshToken == null ? "" : refreshToken.trim();
+        if (expiresAtEpochSec < 0L) expiresAtEpochSec = 0L;
+        // Normalize millisecond timestamps (13 digits) into epoch seconds.
+        if (expiresAtEpochSec > 10_000_000_000L) expiresAtEpochSec = expiresAtEpochSec / 1000L;
+    }
+
+    public boolean hasRefreshToken() {
+        return refreshToken != null && !refreshToken.isEmpty() && refreshToken.length() <= MAX_TOKEN_LEN;
+    }
+
+    public boolean isExpiringSoon(long leewaySeconds) {
+        if (expiresAtEpochSec <= 0L) return false;
+        long nowSec = System.currentTimeMillis() / 1000L;
+        return nowSec + Math.max(0L, leewaySeconds) >= expiresAtEpochSec;
+    }
 
     public static Path sessionFile() {
         return FabricLoader.getInstance().getGameDir().resolve("abyss_essentials").resolve("session.json");
@@ -53,11 +80,14 @@ public record PortalSession(URI portalUri, String token) {
             JsonObject json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
             String portalUrl = firstString(json, "portalUrl", "portal_url", "backend_url", "backendUrl");
             String token = firstString(json, "token", "accessToken", "access_token");
+            String refresh = firstString(json, "refreshToken", "refresh_token");
+            long expiresAt = firstLong(json, "expiresAt", "expires_at");
             URI uri = validatePortalUri(portalUrl);
             if (uri == null) return Optional.empty();
             String cleanToken = token == null ? "" : token.trim();
             if (cleanToken.isEmpty() || cleanToken.length() > MAX_TOKEN_LEN) return Optional.empty();
-            return Optional.of(new PortalSession(uri, cleanToken));
+            if (refresh.length() > MAX_TOKEN_LEN) refresh = "";
+            return Optional.of(new PortalSession(uri, cleanToken, refresh, expiresAt));
         } catch (IOException | IllegalStateException | IllegalArgumentException ex) {
             return Optional.empty();
         }
@@ -73,14 +103,37 @@ public record PortalSession(URI portalUri, String token) {
         return "";
     }
 
+    private static long firstLong(JsonObject json, String... keys) {
+        for (String key : keys) {
+            if (json.has(key) && json.get(key).isJsonPrimitive()) {
+                JsonElement el = json.get(key);
+                try {
+                    long v = el.getAsLong();
+                    if (v > 0L) return v;
+                } catch (NumberFormatException ignored) {
+                    // Ignore non-numeric expiry values.
+                }
+            }
+        }
+        return 0L;
+    }
+
+    public static boolean save(PortalSession session) {
+        return saveTo(sessionFile(), session);
+    }
+
     public static boolean save(URI portalUri, String token) {
-        return saveTo(sessionFile(), portalUri, token);
+        return saveTo(sessionFile(), new PortalSession(portalUri, token, "", 0L));
     }
 
     public static boolean saveTo(Path file, URI portalUri, String token) {
-        if (file == null || portalUri == null || token == null) return false;
-        URI safeUri = validatePortalUri(portalUri.toString());
-        String cleanToken = token.trim();
+        return saveTo(file, new PortalSession(portalUri, token, "", 0L));
+    }
+
+    public static boolean saveTo(Path file, PortalSession session) {
+        if (file == null || session == null || session.portalUri() == null || session.token() == null) return false;
+        URI safeUri = validatePortalUri(session.portalUri().toString());
+        String cleanToken = session.token().trim();
         if (safeUri == null || cleanToken.isEmpty() || cleanToken.length() > MAX_TOKEN_LEN) {
             return false;
         }
@@ -89,10 +142,45 @@ public record PortalSession(URI portalUri, String token) {
             JsonObject json = new JsonObject();
             json.addProperty("portalUrl", safeUri.toString().replaceAll("/+$", ""));
             json.addProperty("token", cleanToken);
-            Files.writeString(file, GSON.toJson(json), StandardCharsets.UTF_8);
+            if (session.hasRefreshToken()) {
+                json.addProperty("refreshToken", session.refreshToken());
+            }
+            if (session.expiresAtEpochSec() > 0L) {
+                json.addProperty("expiresAt", session.expiresAtEpochSec());
+            }
+            Path tmp = file.resolveSibling(file.getFileName().toString() + ".tmp");
+            Files.writeString(tmp, GSON.toJson(json), StandardCharsets.UTF_8);
+            trySetOwnerOnly(tmp);
+            try {
+                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+            }
             trySetOwnerOnly(file);
             return true;
         } catch (IOException ex) {
+            return false;
+        }
+    }
+
+    /** Updates whichever session file currently stores the matching refresh token (or local sessionFile). */
+    public static boolean persistRefreshed(PortalSession previous, PortalSession refreshed) {
+        if (refreshed == null) return false;
+        try {
+            Path local = sessionFile();
+            Optional<PortalSession> localCur = readFrom(local);
+            if (localCur.isPresent() && previous != null && localCur.get().refreshToken().equals(previous.refreshToken())) {
+                return saveTo(local, refreshed);
+            }
+            Path shared = sharedLauncherSessionFile();
+            if (shared != null) {
+                Optional<PortalSession> sharedCur = readFrom(shared);
+                if (sharedCur.isPresent() && previous != null && sharedCur.get().refreshToken().equals(previous.refreshToken())) {
+                    return saveTo(shared, refreshed);
+                }
+            }
+            return saveTo(local, refreshed);
+        } catch (RuntimeException ex) {
             return false;
         }
     }

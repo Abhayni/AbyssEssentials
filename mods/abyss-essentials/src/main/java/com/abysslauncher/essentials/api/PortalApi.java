@@ -1,5 +1,6 @@
 package com.abysslauncher.essentials.api;
 
+import com.abysslauncher.essentials.auth.PortalAuthClient;
 import com.abysslauncher.essentials.auth.PortalSession;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -16,13 +17,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * HTTPS client for the Abyss Portal with strict host pinning, bounded GET retries,
- * Retry-After support, explicit timeout errors, and 401 auth-expiry tracking.
+ * Retry-After support, explicit timeout errors, and automatic refresh-token rotation
+ * so players stay signed in until their password changes or the session is revoked.
  */
 public final class PortalApi {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final int MAX_GET_RETRIES = 1;
     private static final long DEFAULT_RETRY_DELAY_MS = 1_200L;
     private static final long MAX_RETRY_DELAY_MS = 10_000L;
+    private static final long REFRESH_LEEWAY_SECONDS = 90L;
     private static final AtomicBoolean AUTH_EXPIRED = new AtomicBoolean(false);
     private static volatile String LAST_TOKEN = "";
 
@@ -30,7 +33,7 @@ public final class PortalApi {
             .connectTimeout(TIMEOUT)
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
-    private final PortalSession session;
+    private volatile PortalSession session;
 
     public PortalApi(PortalSession session) {
         this.session = session;
@@ -45,23 +48,55 @@ public final class PortalApi {
 
     public static void clearAuthExpired() { AUTH_EXPIRED.set(false); }
 
-    public CompletableFuture<JsonElement> get(String path) { return request("GET", path, null, 0); }
-    public CompletableFuture<JsonElement> post(String path, String jsonBody) { return request("POST", path, jsonBody, 0); }
+    public CompletableFuture<JsonElement> get(String path) { return requestWithRefresh("GET", path, null, 0, false); }
+    public CompletableFuture<JsonElement> post(String path, String jsonBody) { return requestWithRefresh("POST", path, jsonBody, 0, false); }
 
-    private CompletableFuture<JsonElement> request(String method, String path, String jsonBody, int attempt) {
+    private CompletableFuture<JsonElement> requestWithRefresh(String method, String path, String jsonBody, int attempt, boolean refreshed) {
+        PortalSession cur = this.session;
+        if (cur != null && !refreshed && cur.hasRefreshToken() && cur.isExpiringSoon(REFRESH_LEEWAY_SECONDS)) {
+            return PortalAuthClient.refreshSession(cur).thenCompose(rr -> {
+                if (rr.ok()) {
+                    adoptSession(rr.session());
+                    return request(method, path, jsonBody, attempt, true, false);
+                }
+                if (rr.revoked()) {
+                    AUTH_EXPIRED.set(true);
+                    return CompletableFuture.failedFuture(new PortalException(401,
+                            "Your Abyss login expired or your password changed. Sign in again."));
+                }
+                // Transient failure: NEVER log the player out during a temporary outage.
+                if (cur.isExpiringSoon(0L)) {
+                    return CompletableFuture.failedFuture(new PortalException(503,
+                            "Could not refresh login right now. Check your internet connection."));
+                }
+                return request(method, path, jsonBody, attempt, true, true);
+            });
+        }
+        return request(method, path, jsonBody, attempt, refreshed, false);
+    }
+
+    private void adoptSession(PortalSession next) {
+        if (next == null) return;
+        this.session = next;
+        LAST_TOKEN = next.token();
+        AUTH_EXPIRED.set(false);
+    }
+
+    private CompletableFuture<JsonElement> request(String method, String path, String jsonBody, int attempt, boolean refreshed, boolean transientRefreshFailed) {
+        PortalSession cur = this.session;
         URI uri;
         try {
-            uri = validateAndResolve(session.portalUri(), path);
+            uri = validateAndResolve(cur.portalUri(), path);
         } catch (RuntimeException ex) {
             return CompletableFuture.failedFuture(new PortalException("Portal URL is invalid or unsafe.", ex));
         }
-        if (AUTH_EXPIRED.get()) {
+        if (AUTH_EXPIRED.get() && !cur.hasRefreshToken()) {
             return CompletableFuture.failedFuture(new PortalException(401, "Your Abyss session expired. Sign in again in-game or in the launcher."));
         }
         HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
                 .timeout(TIMEOUT)
                 .header("Accept", "application/json")
-                .header("Authorization", "Bearer " + session.token());
+                .header("Authorization", "Bearer " + cur.token());
         if (jsonBody == null) builder.method(method, HttpRequest.BodyPublishers.noBody());
         else builder.header("Content-Type", "application/json").method(method, HttpRequest.BodyPublishers.ofString(jsonBody));
 
@@ -72,20 +107,40 @@ public final class PortalApi {
                         Throwable cause = unwrap(error);
                         boolean timeout = cause instanceof HttpTimeoutException;
                         if (canRetry) {
-                            return retryAfter(method, path, jsonBody, attempt + 1, DEFAULT_RETRY_DELAY_MS);
+                            return retryAfter(method, path, jsonBody, attempt + 1, DEFAULT_RETRY_DELAY_MS, refreshed, transientRefreshFailed);
                         }
                         throw new CompletionException(new PortalException(
                                 timeout ? "Portal request timed out." : "Portal is offline or unreachable.", error));
                     }
                     int code = response.statusCode();
                     if (code == 401) {
+                        if (transientRefreshFailed) {
+                            return CompletableFuture.<JsonElement>failedFuture(new PortalException(503,
+                                    "Could not refresh login right now. Check your internet connection."));
+                        }
+                        if (!refreshed && cur.hasRefreshToken()) {
+                            return PortalAuthClient.refreshSession(cur).thenCompose(rr -> {
+                                if (rr.ok()) {
+                                    adoptSession(rr.session());
+                                    return request(method, path, jsonBody, attempt, true, false);
+                                }
+                                if (rr.revoked()) {
+                                    AUTH_EXPIRED.set(true);
+                                    return CompletableFuture.<JsonElement>failedFuture(new PortalException(401,
+                                            "Your Abyss login expired or your password changed. Sign in again."));
+                                }
+                                // Keep player logged in across temporary outages.
+                                return CompletableFuture.<JsonElement>failedFuture(new PortalException(503,
+                                        "Could not refresh login right now. Check your internet connection."));
+                            });
+                        }
                         AUTH_EXPIRED.set(true);
                         throw new CompletionException(new PortalException(401, "Your Abyss session expired. Sign in again in-game or in the launcher."));
                     }
                     if (code == 429 || code == 502 || code == 503 || code == 504) {
                         if (canRetry) {
                             long delayMs = parseRetryAfterMs(response.headers().firstValue("Retry-After").orElse(""));
-                            return retryAfter(method, path, jsonBody, attempt + 1, delayMs);
+                            return retryAfter(method, path, jsonBody, attempt + 1, delayMs, refreshed, transientRefreshFailed);
                         }
                         throw new CompletionException(new PortalException(code,
                                 code == 429 ? "Portal rate limit reached. Please wait." : "Portal temporarily unavailable (HTTP " + code + ")."));
@@ -125,11 +180,12 @@ public final class PortalApi {
         return "Portal request failed (HTTP " + code + ").";
     }
 
-    private CompletableFuture<JsonElement> retryAfter(String method, String path, String jsonBody, int nextAttempt, long delayMs) {
+    private CompletableFuture<JsonElement> retryAfter(
+            String method, String path, String jsonBody, int nextAttempt, long delayMs, boolean refreshed, boolean transientRefreshFailed) {
         long safeDelay = Math.max(200L, Math.min(MAX_RETRY_DELAY_MS, delayMs));
         return CompletableFuture.supplyAsync(() -> null,
                 CompletableFuture.delayedExecutor(safeDelay, TimeUnit.MILLISECONDS))
-                .thenCompose(ignored -> request(method, path, jsonBody, nextAttempt));
+                .thenCompose(ignored -> request(method, path, jsonBody, nextAttempt, refreshed, transientRefreshFailed));
     }
 
     public static URI validateAndResolve(URI base, String path) {

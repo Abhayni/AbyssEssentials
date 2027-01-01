@@ -176,7 +176,7 @@ public final class AbyssLoginScreen extends Screen {
                 if (passwordField != null) passwordField.setText("");
 
                 PortalSession s = result.session();
-                boolean saved = PortalSession.save(s.portalUri(), s.token());
+                boolean saved = PortalSession.save(s);
                 if (!saved) {
                     statusText = "";
                     errorText = "Could not save session.json in abyss_essentials/.";

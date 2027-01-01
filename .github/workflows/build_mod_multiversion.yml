@@ -109,17 +109,21 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.11.0-secureauth
-          name: "Abyss SecureAuth v1.0.0 + Abyss Essentials v0.11.0 (Universal Dual-Source Auth)"
+          tag_name: v0.11.1-secureauth
+          name: "Abyss Essentials v0.11.1 (Persistent Login + Auto Token Refresh) + SecureAuth v1.0.0"
           body: |
-            ## Abyss SecureAuth v1.0.0 — Complete Universal Authentication Ecosystem
+            ## Abyss Essentials v0.11.1 — Persistent Login (Auto Refresh-Token Rotation)
 
-            ### New Components
+            ### What's New in v0.11.1
+            - **Stay logged in across restarts & 1-hour JWT expirations:** `PortalSession` now atomically persists `refreshToken` and `expiresAt` (owner-only `0600` permissions on POSIX, zero passwords stored).
+            - **Single-flight automatic refresh (`POST /api/launcher/refresh`):** `PortalApi` and `AbyssServerAuthProtocol` (v1 & v2) proactively refresh expiring access tokens (90s leeway) and transparently retry once on HTTP `401`.
+            - **No accidental logouts on Wi-Fi hiccups:** Transient network/5xx/429 refresh errors never clear or invalidate the saved session — players are only asked to sign in again if they sign out, revoke the session, or change their password.
+            - **All 7 Minecraft versions (`1.20.1`–`1.21.11`) + all 3 SecureAuth plugins included.**
+
+            ### Previous v0.11.0 (Abyss SecureAuth v1.0.0)
             - **`AbyssVelocityAuth-1.0.0.jar`** (Velocity 3.3+ proxy): Parallel dual-source authentication (`abyss:auth_launcher` + `abyss:auth_mod`, first valid wins atomically!), Route A official Microsoft preservation, and **Auth Limbo** with Title/ActionBar/BossBar countdown + clickable `OPEN_URL` website connection-code flow for OptiFine / Vanilla clients.
             - **`AbyssPaperGuard-1.0.0.jar`** (Paper backend): Proxy-only trusted connection enforcement blocking direct backend bypass attempts + async security event reporting.
             - **`AbyssAuth-1.0.0.jar`** (Standalone Paper without Velocity): Ed25519 verification + pre-auth quarantine + persistent 3-strike IP ban.
-            - **Fabric Mod Dual-Source Auth Bridge (`1.20.1`–`1.21.11`):** Automatically responds on `abyss:auth_launcher`, `abyss:auth_mod`, and legacy `abyss:auth` using existing Launcher/Mod sessions — zero second login!
-            - **Supabase Backend (`abyss-api v0.8.0` live):** 9 new RLS-locked `auth_*` tables + atomic single-use `consume_auth_credential` / `consume_auth_challenge` RPCs + Vault-backed Ed25519 signing with `kid` key rotation (`/auth/jwks`).
             - **Website (`https://abhayni.github.io/abyss-accounts/`):** Connection-code verification page (`?code=ABYS-XXXX`), device/session revocation manager, and RBAC Admin Security Dashboard.
 
             > All player-facing features remain **100% FREE**.

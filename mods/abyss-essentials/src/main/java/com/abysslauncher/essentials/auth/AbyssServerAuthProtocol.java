@@ -112,6 +112,20 @@ public final class AbyssServerAuthProtocol {
         URI base = session.portalUri();
         if (base == null) return encodeError("INVALID_PORTAL", PROTOCOL_VERSION_V2);
         try {
+            PortalSession active = session;
+            boolean refreshed = false;
+            if (active.hasRefreshToken() && active.isExpiringSoon(90L)) {
+                PortalAuthClient.RefreshResult rr = PortalAuthClient.refreshSessionSync(active);
+                if (rr.ok()) {
+                    active = rr.session();
+                    refreshed = true;
+                } else if (rr.revoked()) {
+                    return encodeError("SESSION_EXPIRED", PROTOCOL_VERSION_V2);
+                } else if (active.isExpiringSoon(0L)) {
+                    return encodeError("NETWORK_ERROR", PROTOCOL_VERSION_V2);
+                }
+            }
+
             String endpoint = base.toString().replaceAll("/+$", "") + "/auth/credential/issue";
             JsonObject reqBody = new JsonObject();
             reqBody.addProperty("serverId", ch.serverId());
@@ -122,15 +136,21 @@ public final class AbyssServerAuthProtocol {
                 reqBody.addProperty("mcUuid", mcUuid.trim());
             }
 
-            HttpRequest req = HttpRequest.newBuilder(URI.create(endpoint))
-                    .timeout(Duration.ofSeconds(4))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + session.token())
-                    .POST(HttpRequest.BodyPublishers.ofString(reqBody.toString(), StandardCharsets.UTF_8))
-                    .build();
-
-            HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            String payload = reqBody.toString();
+            HttpResponse<String> res = postJson(client, endpoint, active.token(), payload, Duration.ofSeconds(4));
             int code = res.statusCode();
+            if (code == 401 && !refreshed && active.hasRefreshToken()) {
+                PortalAuthClient.RefreshResult rr = PortalAuthClient.refreshSessionSync(active);
+                if (rr.ok()) {
+                    active = rr.session();
+                    res = postJson(client, endpoint, active.token(), payload, Duration.ofSeconds(4));
+                    code = res.statusCode();
+                } else if (rr.revoked()) {
+                    return encodeError("SESSION_EXPIRED", PROTOCOL_VERSION_V2);
+                } else {
+                    return encodeError("NETWORK_ERROR", PROTOCOL_VERSION_V2);
+                }
+            }
             if (code == 401) return encodeError("SESSION_EXPIRED", PROTOCOL_VERSION_V2);
             if (code == 403) return encodeError("ACCESS_DENIED", PROTOCOL_VERSION_V2);
             if (code < 200 || code >= 300) return encodeError("HTTP_" + code, PROTOCOL_VERSION_V2);
@@ -157,6 +177,20 @@ public final class AbyssServerAuthProtocol {
         if (base == null) return encodeError("INVALID_PORTAL");
 
         try {
+            PortalSession active = session;
+            boolean refreshed = false;
+            if (active.hasRefreshToken() && active.isExpiringSoon(90L)) {
+                PortalAuthClient.RefreshResult rr = PortalAuthClient.refreshSessionSync(active);
+                if (rr.ok()) {
+                    active = rr.session();
+                    refreshed = true;
+                } else if (rr.revoked()) {
+                    return encodeError("SESSION_EXPIRED");
+                } else if (active.isExpiringSoon(0L)) {
+                    return encodeError("NETWORK_ERROR");
+                }
+            }
+
             String endpoint = base.toString().replaceAll("/+$", "") + "/api/server-auth/ticket";
             JsonObject reqBody = new JsonObject();
             reqBody.addProperty("serverId", ch.serverId());
@@ -166,15 +200,21 @@ public final class AbyssServerAuthProtocol {
                 reqBody.addProperty("mcUuid", mcUuid.trim());
             }
 
-            HttpRequest req = HttpRequest.newBuilder(URI.create(endpoint))
-                    .timeout(Duration.ofSeconds(6))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + session.token())
-                    .POST(HttpRequest.BodyPublishers.ofString(reqBody.toString(), StandardCharsets.UTF_8))
-                    .build();
-
-            HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            String payload = reqBody.toString();
+            HttpResponse<String> res = postJson(client, endpoint, active.token(), payload, Duration.ofSeconds(6));
             int code = res.statusCode();
+            if (code == 401 && !refreshed && active.hasRefreshToken()) {
+                PortalAuthClient.RefreshResult rr = PortalAuthClient.refreshSessionSync(active);
+                if (rr.ok()) {
+                    active = rr.session();
+                    res = postJson(client, endpoint, active.token(), payload, Duration.ofSeconds(6));
+                    code = res.statusCode();
+                } else if (rr.revoked()) {
+                    return encodeError("SESSION_EXPIRED");
+                } else {
+                    return encodeError("NETWORK_ERROR");
+                }
+            }
             if (code == 401) return encodeError("SESSION_EXPIRED");
             if (code == 403) return encodeError("USERNAME_TAKEN");
             if (code == 409) return encodeError("CONFLICT");
@@ -188,6 +228,22 @@ public final class AbyssServerAuthProtocol {
         } catch (Exception ex) {
             return encodeError("NETWORK_ERROR");
         }
+    }
+
+    private static HttpResponse<String> postJson(
+            HttpClient client,
+            String endpoint,
+            String bearerToken,
+            String jsonBody,
+            Duration timeout
+    ) throws Exception {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(endpoint))
+                .timeout(timeout)
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + bearerToken)
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8))
+                .build();
+        return client.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
     private static String str(JsonObject o, String key) {

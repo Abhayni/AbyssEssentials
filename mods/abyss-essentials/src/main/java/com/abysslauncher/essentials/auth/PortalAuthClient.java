@@ -11,21 +11,23 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Pure-JVM HTTPS authentication client for in-game Abyss login.
- * Supports:
- *   1. Abyss ID / Username / Email + Password via POST /api/launcher/login
- *   2. Direct session token verification via GET /api/launcher/bootstrap
+ * Pure-JVM HTTPS authentication client for in-game Abyss login with automatic refresh-token rotation.
+ * Players stay logged in across restarts and 1-hour JWT expirations until they sign out, revoke their
+ * session, or change their password.
  *
  * SECURITY:
- *   - Never logs or persists user passwords.
+ *   - Never logs or persists user passwords or raw tokens.
+ *   - Single-flight refresh lock prevents concurrent double-refresh invalidating rotating tokens.
  *   - Strictly HTTPS, no redirects, 10s timeout, same-host pinned.
  */
 public final class PortalAuthClient {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final Gson GSON = new Gson();
+    private static final Object REFRESH_LOCK = new Object();
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(TIMEOUT)
             .followRedirects(HttpClient.Redirect.NEVER)
@@ -100,74 +102,94 @@ public final class PortalAuthClient {
                     if (token == null || token.isBlank()) {
                         return AuthResult.fail("Portal responded without a session token. Try Token Login.");
                     }
+                    String refreshToken = extractRefreshToken(json);
+                    long expiresAt = extractExpiresAt(json);
                     String username = extractUsername(json, id);
-                    return AuthResult.ok(new PortalSession(base, token), username);
+                    return AuthResult.ok(new PortalSession(base, token, refreshToken, expiresAt), username);
                 });
     }
 
-    private static CompletableFuture<AuthResult> loginWithSupabase(URI base, String email, String password) {
-        if (!email.contains("@")) {
-            return CompletableFuture.completedFuture(AuthResult.fail("Enter your registered email for Supabase sign-in."));
-        }
-        String apiKey = base.toString().startsWith(PortalSession.DEFAULT_SUPABASE_URL)
-                ? PortalSession.DEFAULT_SUPABASE_PUBLISHABLE_KEY
-                : "";
-        if (apiKey.isEmpty()) {
-            return CompletableFuture.completedFuture(AuthResult.fail("Custom Supabase URL requires Token Login tab."));
-        }
-        URI authUri = supabaseAuthTokenUri(base);
-        JsonObject body = new JsonObject();
-        body.addProperty("email", email);
-        body.addProperty("password", password);
-        HttpRequest req = HttpRequest.newBuilder(authUri)
-                .timeout(TIMEOUT)
-                .header("Accept", "application/json")
-                .header("Content-Type", "application/json")
-                .header("apikey", apiKey)
-                .POST(HttpRequest.BodyPublishers.ofString(GSON.toJson(body)))
-                .build();
+    /**
+     * Async single-flight session refresh using POST /api/launcher/refresh.
+     * Persists rotated tokens atomically to disk when successful.
+     */
+    public static CompletableFuture<RefreshResult> refreshSession(PortalSession current) {
+        return CompletableFuture.supplyAsync(() -> refreshSessionSync(current));
+    }
 
-        return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString())
-                .thenCompose(res -> {
-                    int code = res.statusCode();
-                    String text = res.body() == null ? "" : res.body();
-                    if (code < 200 || code >= 300) {
-                        return CompletableFuture.completedFuture(AuthResult.fail(friendlyError(code, text)));
-                    }
-                    String jwt = extractToken(parseObject(text));
-                    if (jwt == null || jwt.isBlank()) {
-                        return CompletableFuture.completedFuture(AuthResult.fail("Supabase returned no access token."));
-                    }
-                    URI loginUri = PortalApi.validateAndResolve(base, "/api/launcher/login");
-                    HttpRequest profileReq = HttpRequest.newBuilder(loginUri)
-                            .timeout(TIMEOUT)
-                            .header("Accept", "application/json")
-                            .header("Authorization", "Bearer " + jwt)
-                            .header("Content-Type", "application/json")
-                            .POST(HttpRequest.BodyPublishers.ofString("{}"))
-                            .build();
-                    return HTTP.sendAsync(profileReq, HttpResponse.BodyHandlers.ofString())
-                            .handle((pRes, pErr) -> {
-                                if (pErr != null || pRes == null) {
-                                    return AuthResult.ok(new PortalSession(base, jwt), email);
-                                }
-                                if (pRes.statusCode() == 404) {
-                                    return AuthResult.fail("Abyss profile not created yet. Register once on the launcher/web first.");
-                                }
-                                if (pRes.statusCode() < 200 || pRes.statusCode() >= 300) {
-                                    return AuthResult.fail(friendlyError(pRes.statusCode(), pRes.body() == null ? "" : pRes.body()));
-                                }
-                                String uname = extractUsername(parseObject(pRes.body()), email);
-                                return AuthResult.ok(new PortalSession(base, jwt), uname);
-                            });
-                })
-                .exceptionally(err -> {
-                    Throwable root = err.getCause() != null ? err.getCause() : err;
-                    boolean timeout = root instanceof HttpTimeoutException;
-                    return AuthResult.fail(timeout
-                            ? "Supabase login timed out. Check your connection."
-                            : "Cannot reach Supabase Auth.");
-                });
+    /** Synchronous single-flight session refresh for background workers. */
+    public static RefreshResult refreshSessionSync(PortalSession current) {
+        if (current == null || current.portalUri() == null || !current.hasRefreshToken()) {
+            return RefreshResult.revoked("No refresh token saved. Please sign in once.");
+        }
+        synchronized (REFRESH_LOCK) {
+            // Double-check disk in case another thread already rotated the token.
+            try {
+                Optional<PortalSession> disk = PortalSession.read();
+                if (disk.isPresent()
+                        && !disk.get().token().equals(current.token())
+                        && disk.get().hasRefreshToken()
+                        && !disk.get().isExpiringSoon(60L)) {
+                    return RefreshResult.ok(disk.get());
+                }
+            } catch (RuntimeException ignored) {
+                // FabricLoader unavailable in pure unit tests.
+            }
+
+            URI target;
+            try {
+                target = PortalApi.validateAndResolve(current.portalUri(), "/api/launcher/refresh");
+            } catch (IllegalArgumentException ex) {
+                return RefreshResult.transientFailure("Portal URL invalid.");
+            }
+            return refreshWithEndpointSync(HTTP, target, current, true);
+        }
+    }
+
+    /** Testable refresh helper using caller-supplied HttpClient and target URI. */
+    public static RefreshResult refreshWithEndpointSync(
+            HttpClient client, URI refreshUri, PortalSession current, boolean persistToDisk) {
+        if (current == null || !current.hasRefreshToken() || refreshUri == null) {
+            return RefreshResult.revoked("No refresh token available.");
+        }
+        try {
+            JsonObject body = new JsonObject();
+            body.addProperty("refreshToken", current.refreshToken());
+            HttpRequest req = HttpRequest.newBuilder(refreshUri)
+                    .timeout(TIMEOUT)
+                    .header("Accept", "application/json")
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(GSON.toJson(body)))
+                    .build();
+
+            HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
+            int code = res.statusCode();
+            String text = res.body() == null ? "" : res.body();
+            if (code == 401 || code == 403 || code == 400) {
+                return RefreshResult.revoked(friendlyError(code, text));
+            }
+            if (code < 200 || code >= 300) {
+                return RefreshResult.transientFailure("Portal temporarily unavailable (HTTP " + code + ").");
+            }
+            JsonObject json = parseObject(text);
+            String newToken = extractToken(json);
+            if (newToken == null || newToken.isBlank()) {
+                return RefreshResult.transientFailure("Portal returned no refreshed token.");
+            }
+            String newRefresh = extractRefreshToken(json);
+            if (newRefresh.isEmpty()) newRefresh = current.refreshToken();
+            long newExpiresAt = extractExpiresAt(json);
+            PortalSession refreshed = new PortalSession(current.portalUri(), newToken, newRefresh, newExpiresAt);
+            if (persistToDisk) {
+                PortalSession.persistRefreshed(current, refreshed);
+            }
+            return RefreshResult.ok(refreshed);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return RefreshResult.transientFailure("Refresh interrupted.");
+        } catch (Exception ex) {
+            return RefreshResult.transientFailure("Cannot reach Abyss Portal right now.");
+        }
     }
 
     public static CompletableFuture<AuthResult> verifyToken(String rawPortalUrl, String rawToken) {
@@ -230,6 +252,40 @@ public final class PortalAuthClient {
         return null;
     }
 
+    /** Extracts a refresh token from common portal/Supabase response JSON shapes. */
+    public static String extractRefreshToken(JsonObject json) {
+        if (json == null) return "";
+        for (String key : new String[]{"refreshToken", "refresh_token"}) {
+            String v = stringField(json, key);
+            if (!v.isEmpty()) return v;
+        }
+        if (json.has("session") && json.get("session").isJsonObject()) {
+            JsonObject session = json.getAsJsonObject("session");
+            for (String key : new String[]{"refreshToken", "refresh_token"}) {
+                String v = stringField(session, key);
+                if (!v.isEmpty()) return v;
+            }
+        }
+        return "";
+    }
+
+    /** Extracts epoch-second expiry timestamp from expiresAt/expires_at or expiresIn/expires_in. */
+    public static long extractExpiresAt(JsonObject json) {
+        if (json == null) return 0L;
+        for (String key : new String[]{"expiresAt", "expires_at"}) {
+            long v = longField(json, key);
+            if (v > 0L) return v > 10_000_000_000L ? v / 1000L : v;
+        }
+        for (String key : new String[]{"expiresIn", "expires_in"}) {
+            long secs = longField(json, key);
+            if (secs > 0L) return (System.currentTimeMillis() / 1000L) + secs;
+        }
+        if (json.has("session") && json.get("session").isJsonObject()) {
+            return extractExpiresAt(json.getAsJsonObject("session"));
+        }
+        return 0L;
+    }
+
     public static String extractUsername(JsonObject json, String fallback) {
         if (json != null && json.has("profile") && json.get("profile").isJsonObject()) {
             String u = stringField(json.getAsJsonObject("profile"), "username");
@@ -273,6 +329,31 @@ public final class PortalAuthClient {
                     ? obj.get(key).getAsString().trim() : "";
         } catch (RuntimeException ex) {
             return "";
+        }
+    }
+
+    private static long longField(JsonObject obj, String key) {
+        try {
+            return obj != null && obj.has(key) && !obj.get(key).isJsonNull() && obj.get(key).isJsonPrimitive()
+                    ? obj.get(key).getAsLong() : 0L;
+        } catch (RuntimeException ex) {
+            return 0L;
+        }
+    }
+
+    public enum RefreshStatus { OK, REVOKED_OR_CHANGED, TRANSIENT_FAILURE }
+
+    public record RefreshResult(RefreshStatus status, PortalSession session, String error) {
+        public boolean ok() { return status == RefreshStatus.OK && session != null; }
+        public boolean revoked() { return status == RefreshStatus.REVOKED_OR_CHANGED; }
+        public static RefreshResult ok(PortalSession session) {
+            return new RefreshResult(RefreshStatus.OK, session, "");
+        }
+        public static RefreshResult revoked(String error) {
+            return new RefreshResult(RefreshStatus.REVOKED_OR_CHANGED, null, error == null ? "Session revoked." : error);
+        }
+        public static RefreshResult transientFailure(String error) {
+            return new RefreshResult(RefreshStatus.TRANSIENT_FAILURE, null, error == null ? "Network unavailable." : error);
         }
     }
 
